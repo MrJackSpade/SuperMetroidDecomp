@@ -302,8 +302,8 @@ public sealed partial class EngineAssetWriter
     /// Starts an enemy's data file: its pictures are cut from the extracted sheet named for the old enemy, into a
     /// folder beside the file named as the file is.
     /// </summary>
+    /// <typeparam name="TValues">The class the Godot type that reads the file reads it as.</typeparam>
     /// <param name="file">The data file, as the Godot project names it.</param>
-    /// <param name="type">The Godot type that reads the file.</param>
     /// <param name="id">The old game's enemy.</param>
     /// <param name="sheets">
     /// The extracted sheets its pictures are on, where they are not the one sheet named as the old enemy is: the
@@ -316,7 +316,8 @@ public sealed partial class EngineAssetWriter
     /// places it with the look it is drawn in there, as <see cref="WriteRoomLooks"/> writes for the room generator.
     /// </remarks>
     /// <exception cref="InvalidDataException">Two of its looks differ in more than their colours.</exception>
-    internal EngineEnemy Enemy(string file, string type, EnemyDefinitionId id, params ReadOnlySpan<string> sheets)
+    internal EngineEnemy<TValues> Enemy<TValues>(string file, EnemyDefinitionId id, params ReadOnlySpan<string> sheets)
+        where TValues : EnemyValues, new()
     {
         string folder = file[..file.LastIndexOf('.')];
         if (sheets.Length > 0)
@@ -324,19 +325,19 @@ public sealed partial class EngineAssetWriter
             var named = new List<string>();
             foreach (string sheet in sheets)
                 named.Add(_sheets.EnemySheet(sheet));
-            return Enemy(file, type, id, named, new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [folder] = named }, cutsPictures: true);
+            return Enemy<TValues>(file, id, named, new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [folder] = named }, cutsPictures: true);
         }
 
         string enemy = EnemyDefinitionIdKeys.Written.Of(id);
         IReadOnlyList<EngineEnemyLook> looks = _sheets.EnemyLooks(enemy);
         if (looks.Count == 1)
-            return Enemy(file, type, id, [looks[0].Sheet], new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [folder] = [looks[0].Sheet] }, cutsPictures: true);
+            return Enemy<TValues>(file, id, [looks[0].Sheet], new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [folder] = [looks[0].Sheet] }, cutsPictures: true);
 
         // Its pictures are shown only from its looks' folders, so they are laid out under its own name and not cut there.
         var places = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         foreach (EngineEnemyLook look in looks)
             places[$"{folder}_{look.Word}"] = [look.Sheet];
-        EngineEnemy drawn = Enemy(file, type, id, [looks[0].Sheet], places, cutsPictures: false);
+        EngineEnemy<TValues> drawn = Enemy<TValues>(file, id, [looks[0].Sheet], places, cutsPictures: false);
         CutLooks(folder, enemy, looks, drawn.Pictures);
         return drawn.PictureSets(LookPlaceholder);
     }
@@ -379,10 +380,11 @@ public sealed partial class EngineAssetWriter
     /// place: its pictures are cut from the sheet those rooms draw it from, whatever other rooms draw it in.
     /// </summary>
     /// <exception cref="InvalidDataException">The rooms do not all draw it, or draw it in more than one look.</exception>
-    internal EngineEnemy EnemyPlacedIn(string file, string type, EnemyDefinitionId id, IEnumerable<string> populations)
+    internal EngineEnemy<TValues> EnemyPlacedIn<TValues>(string file, EnemyDefinitionId id, IEnumerable<string> populations)
+        where TValues : EnemyValues, new()
     {
         string sheet = _sheets.EnemySheetIn(EnemyDefinitionIdKeys.Written.Of(id), populations);
-        return Enemy(file, type, id, [sheet], new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [file[..file.LastIndexOf('.')]] = [sheet] }, cutsPictures: true);
+        return Enemy<TValues>(file, id, [sheet], new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [file[..file.LastIndexOf('.')]] = [sheet] }, cutsPictures: true);
     }
 
     /// <summary>What a picture's name holds where the word of the look it is shown in goes, after the enemy's folder and an underscore.</summary>
@@ -404,16 +406,10 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private void WriteRoomLooks()
     {
-        var written = new System.Text.Json.Nodes.JsonObject();
+        var written = new RoomLooksData();
         foreach ((string population, SortedDictionary<string, string> drawn) in _roomLooks)
-        {
-            var enemies = new System.Text.Json.Nodes.JsonObject();
-            foreach ((string enemy, string word) in drawn)
-                enemies[enemy] = word;
-            written[population] = enemies;
-        }
-
-        _tree.WriteData(RoomLooksFile, written);
+            written.Populations[population] = new Dictionary<string, string>(drawn, StringComparer.Ordinal);
+        _tree.WriteData(RoomLooksFile, written.Serialize());
     }
 
     /// <summary>
@@ -422,22 +418,23 @@ public sealed partial class EngineAssetWriter
     /// <paramref name="places"/> its pictures are shown from. Where <paramref name="cutsPictures"/> is not asked, they
     /// are only laid out there, for one shown from other folders alike.
     /// </summary>
-    private EngineEnemy Enemy(
-        string file, string type, EnemyDefinitionId id, IReadOnlyList<string> named, IReadOnlyDictionary<string, IReadOnlyList<string>> places, bool cutsPictures)
+    private EngineEnemy<TValues> Enemy<TValues>(
+        string file, EnemyDefinitionId id, IReadOnlyList<string> named, IReadOnlyDictionary<string, IReadOnlyList<string>> places, bool cutsPictures)
+        where TValues : EnemyValues, new()
     {
         const string family = AssetFamilyNames.EnemySheetDirectoryName;
         string folder = file[..file.LastIndexOf('.')];
         EngineSheetPictures pictures = cutsPictures ? _sheets.Cut(_tree, family, folder, [.. named]) : _sheets.LayOut(family, folder, [.. named]);
-        var enemy = new EngineEnemy(_tree, _sheets, file, type, id, pictures, places);
+        var enemy = new EngineEnemy<TValues>(_tree, _sheets, file, id, pictures, places);
 
         // The colours it is shown in on the updates its hurt flash shows: the cartridge's one flash shade over its
         // own pictures, each of their colours as a pale grey or white.
-        System.Text.Json.Nodes.JsonObject flash = ShadeChange(SuperMetroid.Core.Enemies.Drawing.EnemyShades.HurtFlash.Key, family, places);
+        ColourChangeData flash = ShadeChange(SuperMetroid.Core.Enemies.Drawing.EnemyShades.HurtFlash.Key, family, places);
 
         // One whose sheets give the flash no colours of its own (a statue, a Torizo, which show a hurt their own way)
         // says nothing, and is shown brighter by the engine.
-        if (flash.Any(place => place.Value is System.Text.Json.Nodes.JsonObject { Count: > 0 }))
-            enemy.Group("hurt_colours", flash);
+        if (flash.Any(place => place.Value.Count > 0))
+            enemy.Data.HurtColours = flash;
 
         // The colours it is shown in while it shows frozen: the cartridge's one frozen shade over its own pictures.
         // One whose sheets have no such shade, or give it no colours of its own, says nothing, and is tinted by the
@@ -445,9 +442,9 @@ public sealed partial class EngineAssetWriter
         string frozenShade = SuperMetroid.Core.Enemies.Drawing.EnemyShades.Frozen.Key;
         if (places.Values.SelectMany(sheets => sheets).All(sheet => _sheets.HasShade(family, sheet, frozenShade)))
         {
-            System.Text.Json.Nodes.JsonObject frozen = ShadeChange(frozenShade, family, places);
-            if (frozen.Any(place => place.Value is System.Text.Json.Nodes.JsonObject { Count: > 0 }))
-                enemy.Group("frozen_colours", frozen);
+            ColourChangeData frozen = ShadeChange(frozenShade, family, places);
+            if (frozen.Any(place => place.Value.Count > 0))
+                enemy.Data.FrozenColours = frozen;
         }
         return enemy;
     }

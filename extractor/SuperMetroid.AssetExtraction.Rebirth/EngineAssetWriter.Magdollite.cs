@@ -63,22 +63,22 @@ public sealed partial class EngineAssetWriter
             throw new InvalidDataException("The Magdollite's pillar does not wait as its shortest length.");
 
         MagdolliteApexGrowth growth = EnemyOverreadDecoding.Decode(_cartridge.Cartridge).MagdolliteApexGrowth;
-        EngineEnemy magdollite = Enemy("enemies/magdollite.json", "Magdollite", EnemyDefinitionId.Magdollite).BodyColliders("Hurtbox")
-            .Value("hidden_depth", MagdolliteMotionDefinitions.HiddenDepth)
-            .Value("sunk_depth", MagdolliteMotionDefinitions.SunkDepth)
-            .Value("surfaced_depth", MagdolliteMotionDefinitions.SurfacedDepth)
-            .Value("maximum_rise", MagdollitePhaseDefinitions.MaximumRise)
-            .Value("pillar_length", length)
-            .Value("most_lengths", pillars.Count)
-            .Value("attack_cooldown", MagdolliteMotionDefinitions.AttackCooldown)
-            .Value("attack_poll_updates", MagdolliteMotionDefinitions.AttackPollWait)
-            .Value("smallest_reach", MagdolliteMotionDefinitions.SmallestHeadRadius)
-            .Value("reach_past_hand", MagdolliteMotionDefinitions.HeadReachPastOverlay)
-            .Value("lava_drop", MagdolliteMotionDefinitions.LavaDrop)
-            .Value("glow_updates", MagdolliteMotionDefinitions.GlowFrameDuration)
-            .Value("throw_sound", EngineNames.Sound(MagdolliteSoundDefinitions.Throw))
+        var magdollite = Enemy<MagdolliteValues>("enemies/magdollite.json", EnemyDefinitionId.Magdollite).BodyColliders("Hurtbox")
+            .With(v => v.HiddenDepth = MagdolliteMotionDefinitions.HiddenDepth)
+            .With(v => v.SunkDepth = MagdolliteMotionDefinitions.SunkDepth)
+            .With(v => v.SurfacedDepth = MagdolliteMotionDefinitions.SurfacedDepth)
+            .With(v => v.MaximumRise = MagdollitePhaseDefinitions.MaximumRise)
+            .With(v => v.PillarLength = length)
+            .With(v => v.MostLengths = pillars.Count)
+            .With(v => v.AttackCooldown = MagdolliteMotionDefinitions.AttackCooldown)
+            .With(v => v.AttackPollUpdates = MagdolliteMotionDefinitions.AttackPollWait)
+            .With(v => v.SmallestReach = MagdolliteMotionDefinitions.SmallestHeadRadius)
+            .With(v => v.ReachPastHand = MagdolliteMotionDefinitions.HeadReachPastOverlay)
+            .With(v => v.LavaDrop = MagdolliteMotionDefinitions.LavaDrop)
+            .With(v => v.GlowUpdates = MagdolliteMotionDefinitions.GlowFrameDuration)
+            .With(v => v.ThrowSound = EngineNames.Sound(MagdolliteSoundDefinitions.Throw))
             // Whether a pillar at its full height grows a last length, by where the old game lists it among a room's enemies.
-            .Group("grows_at_full_height", new JsonArray([.. Enumerable.Range(0, EnemyPlaceOrder.Capacity).Select(place => (JsonNode)JsonValue.Create(growth.GrowsFinalSegment(place)))]))
+            .With(v => v.GrowsAtFullHeight = [.. Enumerable.Range(0, EnemyPlaceOrder.Capacity).Select(place => growth.GrowsFinalSegment(place))])
             .Looks(MagdolliteHeadAnimations.Segments, segment => MagdolliteHeadAnimations.StartingAt[segment], HeadCue,
                 ("idle_left", MagdolliteHeadSegment.LeftIdle), ("idle_right", MagdolliteHeadSegment.RightIdle),
                 ("submerge_left", MagdolliteHeadSegment.LeftSubmerge), ("submerge_right", MagdolliteHeadSegment.RightSubmerge),
@@ -105,16 +105,16 @@ public sealed partial class EngineAssetWriter
         }
 
         magdollite
-            .Group("glow", EngineNames.List(MagdolliteGlowAnimations.Cycle.Select(step =>
-                (JsonNode)ShadeChange(MagdolliteShades.Glow(step).Key, family, bodyPlaces))))
-            .Group("lava_glow", EngineNames.List(MagdolliteGlowAnimations.Cycle.Select(step =>
-                (JsonNode)ShadeChange(MagdolliteShades.Glow(step).Key, family, lavaPlaces))));
+            .With(v => v.Glow = EngineNames.List(MagdolliteGlowAnimations.Cycle.Select(step =>
+                ShadeChange(MagdolliteShades.Glow(step).Key, family, bodyPlaces))))
+            .With(v => v.LavaGlow = EngineNames.List(MagdolliteGlowAnimations.Cycle.Select(step =>
+                ShadeChange(MagdolliteShades.Glow(step).Key, family, lavaPlaces))));
 
         magdollite
             // Its lava flies level through everything until it is out of view; a shot destroys it, and it leaves what a Magdollite leaves.
             .Shot("lava", RoomEnemyProjectileKind.LavaThrownByMagdollite, static (thrower, shot, projectile) =>
             {
-                shot["speed"] = EngineNames.Number(MagdolliteMotionDefinitions.LavaThrowSpeed);
+                shot.Speed = EngineNames.Distance(MagdolliteMotionDefinitions.LavaThrowSpeed);
                 // Shot, it holds still as it was, and on its next update leaves its drop and is gone: the old shot
                 // animation shows no picture of its own and raises its drop and its end on its first update. That is
                 // what something shot down with no end of its own to play does, so it is given none.
@@ -129,12 +129,12 @@ public sealed partial class EngineAssetWriter
                     _ = thrower.SpawnedPicture($"lava_{side}", frame);
                 }
 
-                projectile["timeline"] = $"{thrower.Folder}/lava_{{side}}.json";
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
-                projectile["meeting_terrain"] = "passes_through";
+                projectile.Timeline = $"{thrower.Folder}/lava_{{side}}.json";
+                projectile.PictureOffset = EngineEnemy.NoOffset();
+                projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
                 EngineEnemy.GoneOutOfView(projectile);
                 if (Drops(thrower.Definition.Drops) is { } drops)
-                    projectile["drops"] = drops;
+                    projectile.Drops = drops;
             })
             .Write();
     }

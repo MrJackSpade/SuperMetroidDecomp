@@ -38,44 +38,44 @@ public sealed partial class EngineAssetWriter
         JsonObject Laid(string frame, string name)
         {
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MenuPictures, frame);
-            return new JsonObject
+            return new()
             {
-                ["picture"] = _sheets.WriteSprite(_tree, SpriteSheetId.MenuPictures, frame, $"{folder}/{name}.png"),
-                ["x"] = -originX,
-                ["y"] = -originY,
+                Picture = _sheets.WriteSprite(_tree, SpriteSheetId.MenuPictures, frame, $"{folder}/{name}.png"),
+                X = -originX,
+                Y = -originY,
             };
         }
 
-        var headings = new JsonObject();
+        var headings = new();
         foreach (GameOptionsPage page in Enum.GetValues<GameOptionsPage>())
         {
             string frame = GameOptionsNames.HeadingSpriteName(page);
             Offset16<ScreenPixels> anchor = placed.HeadingPosition(page);
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.GameOptions, frame);
-            headings[Named(page)] = new JsonObject
+            headings[Named(page)] = new()
             {
-                ["picture"] = _sheets.WriteSprite(_tree, SpriteSheetId.GameOptions, frame, $"{folder}/heading_{Named(page)}.png"),
-                ["x"] = anchor.X - originX,
-                ["y"] = anchor.Y - originY,
+                Picture = _sheets.WriteSprite(_tree, SpriteSheetId.GameOptions, frame, $"{folder}/heading_{Named(page)}.png"),
+                X = anchor.X - originX,
+                Y = anchor.Y - originY,
             };
         }
 
-        var special = new JsonObject();
-        var languages = new JsonObject();
-        var toggles = new JsonObject();
+        var special = new();
+        var languages = new();
+        var toggles = new();
         foreach (TextLanguage language in Enum.GetValues<TextLanguage>())
         {
             string name = Named(language);
             GameOptionsScreen screen = GameOptionsScreen.Shown(GameOptionsPage.Special, language);
-            special[name] = Laid(GameOptionsNames.PageFrame(screen), "special_" + name)["picture"]!.DeepClone();
+            special[name] = Laid(GameOptionsNames.PageFrame(screen), "special_" + name).Picture!.DeepClone();
             languages[name] = Laid(GameOptionsNames.LanguageFrame(language), "language_" + name);
-            var states = new JsonObject();
+            var states = new();
             foreach ((GameOptionsToggle toggle, string setting) in SpecialSettingNames)
             {
-                states[setting] = new JsonObject
+                states[setting] = new()
                 {
-                    ["on"] = Laid(GameOptionsNames.ToggleFrame(screen, toggle, true), $"{setting}_{name}_on"),
-                    ["off"] = Laid(GameOptionsNames.ToggleFrame(screen, toggle, false), $"{setting}_{name}_off"),
+                    On = Laid(GameOptionsNames.ToggleFrame(screen, toggle, true), $"{setting}_{name}_on"),
+                    Off = Laid(GameOptionsNames.ToggleFrame(screen, toggle, false), $"{setting}_{name}_off"),
                 };
             }
 
@@ -88,7 +88,7 @@ public sealed partial class EngineAssetWriter
             return At(at.X, at.Y);
         }
 
-        var places = new JsonObject
+        var places = new()
         {
             ["cursor_start_game"] = Cursor(new GameOptionsRow.OnPrimaryPage(GameOptionsPrimaryRow.StartGame)),
             ["cursor_english_text"] = Cursor(new GameOptionsRow.OnPrimaryPage(GameOptionsPrimaryRow.EnglishText)),
@@ -101,17 +101,17 @@ public sealed partial class EngineAssetWriter
         // The page of buttons: its picture in each language, which has its heading's words and its rows' words; the
         // cursor's place beside each of its rows, from the top; and where, on each action's row, the cartridge names
         // the button bound to it, which is where the Godot page writes the name of whatever button is.
-        var controller = new JsonObject();
+        var controller = new();
         foreach (TextLanguage language in Enum.GetValues<TextLanguage>())
         {
             controller[Named(language)] = Laid(
-                GameOptionsNames.PageFrame(GameOptionsScreen.Shown(GameOptionsPage.Controller, language)), "controller_" + Named(language))["picture"]!.DeepClone();
+                GameOptionsNames.PageFrame(GameOptionsScreen.Shown(GameOptionsPage.Controller, language)), "controller_" + Named(language)).Picture!.DeepClone();
         }
 
-        var buttonRows = new JsonArray();
+        var buttonRows = [];
         foreach (GameOptionsControllerRow row in GameOptionsPageRows.Controller)
             buttonRows.Add(Cursor(new GameOptionsRow.OnControllerPage(row)));
-        var buttonNames = new JsonArray();
+        var buttonNames = [];
         foreach (ControllerAction action in GameOptionsPageRows.ControllerActions)
         {
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MenuPictures, GameOptionsNames.ControllerLabelFrame(action, ControllerButton.A));
@@ -119,7 +119,7 @@ public sealed partial class EngineAssetWriter
         }
 
         // The settings of the special page, in the order of its rows.
-        var specialRows = new JsonArray();
+        var specialRows = [];
         foreach (GameOptionsSpecialRow row in GameOptionsPageRows.Special)
         {
             if (row == GameOptionsSpecialRow.Exit)
@@ -135,42 +135,42 @@ public sealed partial class EngineAssetWriter
         }
 
         EngineSheetPictures cursorPictures = _sheets.CutSprites(_tree, SpriteSheetId.GameOptions, folder + "/cursor", MenuMissileFrames.Names);
-        var cursorSteps = new JsonArray();
+        var cursorSteps = [];
         foreach (string frame in MenuMissileFrames.Names)
-            cursorSteps.Add(new JsonObject { ["picture"] = cursorPictures.Of(frame), ["updates"] = placed.CursorFrameDuration });
+            cursorSteps.Add(new() { Picture = cursorPictures.Of(frame), Updates = placed.CursorFrameDuration });
 
         string background = _sheets.WriteSprite(_tree, SpriteSheetId.MenuPictures, GameOptionsNames.BackgroundFrame, folder + "/background.png");
 
-        _tree.WriteData("menus/options.json", new JsonObject
+        _tree.WriteData("menus/options.json", new()
         {
-            ["backdrop"] = Colour(screens.Backdrops.Menus),
-            ["background"] = background,
-            ["background_stars_width"] = StarsBesidePlanet(background),
-            ["headings"] = headings,
+            Backdrop = Colour(screens.Backdrops.Menus),
+            Background = background,
+            BackgroundStarsWidth = StarsBesidePlanet(background),
+            Headings = headings,
 
             // The frame the special settings' heading is wrapped in, which the Godot game's own pages wrap theirs in at
             // any width: its edges are even between its corners.
-            ["heading_frame"] = headings[Named(GameOptionsPage.Special)]!["picture"]!.GetValue<string>(),
-            ["primary"] = _sheets.WriteSprite(
+            HeadingFrame = headings[Named(GameOptionsPage.Special)]!.Picture,
+            Primary = _sheets.WriteSprite(
                 _tree, SpriteSheetId.MenuPictures, GameOptionsNames.PageFrame(GameOptionsScreen.Shown(GameOptionsPage.Primary, TextLanguage.English)), folder + "/primary.png"),
-            ["special"] = special,
-            ["controller"] = controller,
-            ["button_rows"] = buttonRows,
-            ["button_names"] = buttonNames,
-            ["buttons_scroll"] = GameOptionsDefinitions.ControllerScrollLimit,
-            ["buttons_scroll_step"] = GameOptionsDefinitions.ControllerScrollPixelsPerFrame,
-            ["languages"] = languages,
-            ["toggles"] = toggles,
-            ["special_rows"] = specialRows,
-            ["places"] = places,
-            ["move_sound"] = EngineNames.Sound(SamusSound.MenuCursor),
-            ["select_sound"] = EngineNames.Sound(SamusSound.MenuConfirm),
-            ["entry_black_updates"] = GameOptionsDefinitions.BlackHoldUpdates,
+            Special = special,
+            Controller = controller,
+            ButtonRows = buttonRows,
+            ButtonNames = buttonNames,
+            ButtonsScroll = GameOptionsDefinitions.ControllerScrollLimit,
+            ButtonsScrollStep = GameOptionsDefinitions.ControllerScrollPixelsPerFrame,
+            Languages = languages,
+            Toggles = toggles,
+            SpecialRows = specialRows,
+            Places = places,
+            MoveSound = EngineNames.Sound(SamusSound.MenuCursor),
+            SelectSound = EngineNames.Sound(SamusSound.MenuConfirm),
+            EntryBlackUpdates = GameOptionsDefinitions.BlackHoldUpdates,
             // It fades a level of brightness an update.
-            ["fade_levels"] = SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull,
-            ["timelines"] = new JsonObject
+            FadeLevels = SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull,
+            Timelines = new()
             {
-                ["cursor"] = new JsonObject { ["steps"] = cursorSteps, ["loops_to"] = 0, ["offset"] = At(cursorPictures.OffsetX, cursorPictures.OffsetY) },
+                Cursor = new() { Steps = cursorSteps, LoopsTo = 0, Offset = At(cursorPictures.OffsetX, cursorPictures.OffsetY) },
             },
         });
     }

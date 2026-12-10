@@ -186,14 +186,14 @@ internal sealed partial class EngineSheets
 
         string picture = file[..file.LastIndexOf('.')] + ".png";
         tree.WritePicture(picture, width * characters.Count, height, strip);
-        var data = new System.Text.Json.Nodes.JsonObject
+        var data = new()
         {
-            ["picture"] = picture,
-            ["cell"] = new System.Text.Json.Nodes.JsonObject { ["width"] = width, ["height"] = height },
-            ["characters"] = new string([.. characters.Select(character => character.Character)]),
+            Picture = picture,
+            Cell = new() { Width = width, Height = height },
+            Characters = new string([.. characters.Select(character => character.Character)]),
         };
         if (lineHeight is { } apart)
-            data["line_height"] = apart;
+            data.LineHeight = apart;
         tree.WriteData(file, data);
     }
 }

@@ -18,7 +18,7 @@ public sealed partial class EngineAssetWriter
     /// by a picture for the way it was thrown. One thrown to a side is shown as <paramref name="left"/> or
     /// <paramref name="right"/>, which differ by whether the Cacatac is on the floor or the ceiling.
     /// </summary>
-    private static void CacatacSpike(EngineEnemy cacatac, System.Text.Json.Nodes.JsonObject projectile, string name, CacatacSpikeDirection left, CacatacSpikeDirection right)
+    private static void CacatacSpike(EngineEnemy<CacatacValues> cacatac, ProjectileData projectile, string name, CacatacSpikeDirection left, CacatacSpikeDirection right)
     {
         (string Direction, CacatacSpikeDirection Spike)[] thrown =
         [
@@ -28,9 +28,9 @@ public sealed partial class EngineAssetWriter
         ];
         foreach ((string direction, CacatacSpikeDirection spike) in thrown)
             cacatac.SpawnedTimeline($"{name}_{direction}", CacatacProjectileAnimations.Segments, CacatacProjectileAnimations.StartingAt[spike], EngineEnemy.EndsOnly);
-        projectile["timeline"] = $"{cacatac.Folder}/{name}_{{direction}}.json";
-        projectile["picture_offset"] = EngineEnemy.NoOffset();
-        projectile["meeting_terrain"] = "passes_through";
+        projectile.Timeline = $"{cacatac.Folder}/{name}_{{direction}}.json";
+        projectile.PictureOffset = EngineEnemy.NoOffset();
+        projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
         EngineEnemy.GoneOutOfView(projectile);
     }
 
@@ -38,13 +38,13 @@ public sealed partial class EngineAssetWriter
     /// What a Fune's or a Namihe's fireball is: it flies level through everything and is gone once out of view, shown
     /// by its pictures for the side it flies to.
     /// </summary>
-    private static void FuneFireball(EngineEnemy fune, System.Text.Json.Nodes.JsonObject projectile)
+    private static void FuneFireball(EngineEnemy<FuneValues> fune, ProjectileData projectile)
     {
         fune.SpawnedTimeline("fireball_left", FuneNamiheFireballAnimations.Segments, FuneNamiheFireballAnimations.StartingAt[FuneNamiheFireballSegment.Left], EngineEnemy.EndsOnly);
         fune.SpawnedTimeline("fireball_right", FuneNamiheFireballAnimations.Segments, FuneNamiheFireballAnimations.StartingAt[FuneNamiheFireballSegment.Right], EngineEnemy.EndsOnly);
-        projectile["timeline"] = $"{fune.Folder}/fireball_{{side}}.json";
-        projectile["picture_offset"] = EngineEnemy.NoOffset();
-        projectile["meeting_terrain"] = "passes_through";
+        projectile.Timeline = $"{fune.Folder}/fireball_{{side}}.json";
+        projectile.PictureOffset = EngineEnemy.NoOffset();
+        projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
         EngineEnemy.GoneOutOfView(projectile);
     }
 
@@ -52,26 +52,26 @@ public sealed partial class EngineAssetWriter
     private void WriteSpittingEnemies()
     {
         // The Alcoon: its leap out looks up, and coming down it looks ahead. Its fire is thrown up, level or down.
-        Enemy("enemies/alcoon.json", "Alcoon", EnemyDefinitionId.Alcoon).BodyColliders(Ordinary)
-            .Value("emerge_across_distance", AlcoonMotionDefinitions.EmergeXDistance)
-            .Value("emerge_down_distance", AlcoonMotionDefinitions.EmergeYDistance)
-            .Value("hide_distance", AlcoonMotionDefinitions.HideXDistance)
-            .Value("emerge_jump_speed", EngineNames.Number(-AlcoonMotionDefinitions.EmergeJumpVelocity))
-            .Value("hide_jump_speed", EngineNames.Number(-AlcoonMotionDefinitions.HideJumpVelocity))
-            .Value("gravity", EngineNames.Number(AlcoonMotionDefinitions.Gravity))
-            .Value("stride", Whole(AlcoonWalkDefinitions.StrideDistance))
-            .Value("muzzle_across", AlcoonFireballLaunchDefinitions.MuzzleFacingRight.X)
-            .Value("muzzle_up", -AlcoonFireballLaunchDefinitions.MuzzleFacingRight.Y)
-            .Value("emerge_sound", EngineNames.Sound(EnemySoundEffectDefinitions.AlcoonEmergeSound))
+        Enemy<AlcoonValues>("enemies/alcoon.json", EnemyDefinitionId.Alcoon).BodyColliders(Ordinary)
+            .With(v => v.EmergeAcrossDistance = AlcoonMotionDefinitions.EmergeXDistance)
+            .With(v => v.EmergeDownDistance = AlcoonMotionDefinitions.EmergeYDistance)
+            .With(v => v.HideDistance = AlcoonMotionDefinitions.HideXDistance)
+            .With(v => v.EmergeJumpSpeed = EngineNames.Number(-AlcoonMotionDefinitions.EmergeJumpVelocity))
+            .With(v => v.HideJumpSpeed = EngineNames.Number(-AlcoonMotionDefinitions.HideJumpVelocity))
+            .With(v => v.Gravity = EngineNames.Number(AlcoonMotionDefinitions.Gravity))
+            .With(v => v.Stride = Whole(AlcoonWalkDefinitions.StrideDistance))
+            .With(v => v.MuzzleAcross = AlcoonFireballLaunchDefinitions.MuzzleFacingRight.X)
+            .With(v => v.MuzzleUp = -AlcoonFireballLaunchDefinitions.MuzzleFacingRight.Y)
+            .With(v => v.EmergeSound = EngineNames.Sound(EnemySoundEffectDefinitions.AlcoonEmergeSound))
             // Each spit is heard whether or not the room has a place for its fireball.
-            .Value("fire_sound", EngineNames.Sound(EnemySoundEffectDefinitions.AlcoonFireSound))
+            .With(v => v.FireSound = EngineNames.Sound(EnemySoundEffectDefinitions.AlcoonFireSound))
             .Shot("fireball", RoomEnemyProjectileKind.AlcoonFireball, static (alcoon, shot, projectile) =>
             {
-                shot["speed"] = EngineNames.Number(AlcoonFireballLaunchDefinitions.LaunchSpeed);
-                shot["scene"] = "res://game/enemies/alcoon/alcoon_fireball.tscn";
-                projectile["timeline"] = alcoon.SpawnedTimeline("fireball", AlcoonFireballAnimations.Segments,
+                shot.Speed = EngineNames.Distance(AlcoonFireballLaunchDefinitions.LaunchSpeed);
+                shot.Scene = "res://game/enemies/alcoon/alcoon_fireball.tscn";
+                projectile.Timeline = alcoon.SpawnedTimeline("fireball", AlcoonFireballAnimations.Segments,
                     AlcoonFireballAnimations.StartingAt[AlcoonFireballSegment.Spinning], EngineEnemy.EndsOnly);
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
+                projectile.PictureOffset = EngineEnemy.NoOffset();
             })
             .ProjectileData("enemies/alcoon_fireball.json", "AlcoonFireball",
                 ("slowing", EngineNames.Number(AlcoonFireballLaunchDefinitions.Deceleration)),
@@ -92,10 +92,10 @@ public sealed partial class EngineAssetWriter
             .Write();
 
         // The Cacatac: each spike of its attack is thrown one way.
-        Enemy("enemies/cacatac.json", "Cacatac", EnemyDefinitionId.Cacatac).BodyColliders(Ordinary)
-            .Value("attack_chances", CacatacAttackDefinitions.Attacks.TakingValues)
-            .Value("spike_speed", EngineNames.Number(CacatacProjectileDefinitions.CardinalSpeed))
-            .Value("diagonal_spike_speed", EngineNames.Number(CacatacProjectileDefinitions.DiagonalSpeed))
+        Enemy<CacatacValues>("enemies/cacatac.json", EnemyDefinitionId.Cacatac).BodyColliders(Ordinary)
+            .With(v => v.AttackChances = CacatacAttackDefinitions.Attacks.TakingValues)
+            .With(v => v.SpikeSpeed = EngineNames.Number(CacatacProjectileDefinitions.CardinalSpeed))
+            .With(v => v.DiagonalSpikeSpeed = EngineNames.Number(CacatacProjectileDefinitions.DiagonalSpeed))
             .Shot("spike", RoomEnemyProjectileKind.CacatacSpike, static (cacatac, _, projectile) =>
                 CacatacSpike(cacatac, projectile, "spike", CacatacSpikeDirection.LeftFacingUp, CacatacSpikeDirection.RightFacingUp))
             .Shot("spike_from_ceiling", RoomEnemyProjectileKind.CacatacSpike, static (cacatac, _, projectile) =>
@@ -132,15 +132,15 @@ public sealed partial class EngineAssetWriter
             _ => throw new InvalidDataException($"A Fune's animation raises {cue}, which this does not know."),
         };
         // Every room places a Fune and a Namihe solid to Samus: a head in the wall she is stopped by and can stand on.
-        Enemy("enemies/fune.json", "Fune", EnemyDefinitionId.Fune).BodyColliders("Body", "Hurtbox", "Solid")
+        Enemy<FuneValues>("enemies/fune.json", EnemyDefinitionId.Fune).BodyColliders("Body", "Hurtbox", "Solid")
             .Shot("fireball", RoomEnemyProjectileKind.FuneFireball, static (fune, _, projectile) => FuneFireball(fune, projectile))
             .Looks(FuneNamiheAnimations.Segments, FuneNamiheAnimations.StartingWith, FuneCue,
                 ("idle_left", FuneNamiheSegment.FuneIdleLeft), ("idle_right", FuneNamiheSegment.FuneIdleRight),
                 ("active_left", FuneNamiheSegment.FuneActiveLeft), ("active_right", FuneNamiheSegment.FuneActiveRight))
             .Write();
-        Enemy("enemies/namihe.json", "Fune", EnemyDefinitionId.Namihe).BodyColliders("Body", "Hurtbox", "Solid")
+        Enemy<FuneValues>("enemies/namihe.json", EnemyDefinitionId.Namihe).BodyColliders("Body", "Hurtbox", "Solid")
             // The Namihe's mouth is lower in its pictures than the Fune's.
-            .Value("mouth_drop", 4)
+            .With(v => v.MouthDrop = 4)
             .Shot("fireball", RoomEnemyProjectileKind.NamiheFireball, static (namihe, _, projectile) => FuneFireball(namihe, projectile))
             .Looks(FuneNamiheAnimations.Segments, FuneNamiheAnimations.StartingWith, FuneCue,
                 ("idle_left", FuneNamiheSegment.NamiheIdleLeft), ("idle_right", FuneNamiheSegment.NamiheIdleRight),
@@ -148,9 +148,9 @@ public sealed partial class EngineAssetWriter
             .Write();
 
         // The Hibashi: each step of its eruption says how high the part of the flame that burns has climbed.
-        Enemy("enemies/hibashi.json", "Hibashi", EnemyDefinitionId.Hibashi)
-            .Value("first_wait", HibashiDefinitions.FirstWait)
-            .Value("half_width", HibashiDefinitions.RestoredHalfWidth)
+        Enemy<HibashiValues>("enemies/hibashi.json", EnemyDefinitionId.Hibashi)
+            .With(v => v.FirstWait = HibashiDefinitions.FirstWait)
+            .With(v => v.HalfWidth = HibashiDefinitions.RestoredHalfWidth)
             .Looks(HibashiAnimations.Segments, HibashiAnimations.StartingWith,
                 static (HibashiCue cue) => cue switch
                 {
@@ -163,21 +163,21 @@ public sealed partial class EngineAssetWriter
             .Write();
 
         // The Evir, and the spine ball it holds, which is an enemy of its own.
-        Enemy("enemies/evir.json", "Evir", EnemyDefinitionId.Evir).BodyColliders(Ordinary)
-            .Value("arms_across", EvirMotionDefinitions.ArmsFacingRight.X)
-            .Value("arms_down", EvirMotionDefinitions.ArmsFacingRight.Y)
-            .Value("grip_across", EvirMotionDefinitions.IdleSpitFacingRight.X)
-            .Value("grip_down", EvirMotionDefinitions.IdleSpitFacingRight.Y)
+        Enemy<EvirValues>("enemies/evir.json", EnemyDefinitionId.Evir).BodyColliders(Ordinary)
+            .With(v => v.ArmsAcross = EvirMotionDefinitions.ArmsFacingRight.X)
+            .With(v => v.ArmsDown = EvirMotionDefinitions.ArmsFacingRight.Y)
+            .With(v => v.GripAcross = EvirMotionDefinitions.IdleSpitFacingRight.X)
+            .With(v => v.GripDown = EvirMotionDefinitions.IdleSpitFacingRight.Y)
             .Looks(EvirAnimations.Segments, EvirAnimations.StartingWith,
                 static (EvirCue cue) => cue.Kind == EvirCueKind.PlaySpitSound ? EngineNames.SoundCue(EnemySoundEffectDefinitions.EvirSpitSound) : null,
                 ("body_left", EvirSegment.BodyFacingLeft), ("body_right", EvirSegment.BodyFacingRight),
                 ("arms_left", EvirSegment.ArmsFacingLeft), ("arms_right", EvirSegment.ArmsFacingRight))
             .Write();
-        Enemy("enemies/evir_spit.json", "EvirSpit", EnemyDefinitionId.EvirProjectile).BodyColliders(Ordinary)
-            .Value("throw_distance", EvirMotionDefinitions.SpitActivationDistance)
-            .Value("speed", EvirMotionDefinitions.SpitSpeed)
-            .Value("regrow_margin", EvirMotionDefinitions.SpitRegenerationMargin)
-            .Value("regrow_distance", EvirMotionDefinitions.RegenerationStartDistance)
+        Enemy<EvirSpitValues>("enemies/evir_spit.json", EnemyDefinitionId.EvirProjectile).BodyColliders(Ordinary)
+            .With(v => v.ThrowDistance = EvirMotionDefinitions.SpitActivationDistance)
+            .With(v => v.Speed = EvirMotionDefinitions.SpitSpeed)
+            .With(v => v.RegrowMargin = EvirMotionDefinitions.SpitRegenerationMargin)
+            .With(v => v.RegrowDistance = EvirMotionDefinitions.RegenerationStartDistance)
             .Looks(EvirAnimations.Segments, EvirAnimations.StartingWith,
                 static (EvirCue cue) => cue.Kind switch
                 {
@@ -191,26 +191,26 @@ public sealed partial class EngineAssetWriter
             .Write();
 
         // The Kzan's top is what Samus stands on and its underside what hurts; both are sized as the old game sizes it.
-        Enemy("enemies/kzan.json", "Kzan", EnemyDefinitionId.KzanTop).BodyColliders("Solid", "Hitbox", "Hurtbox")
-            .Value("rise_wait", KzanMotionDefinitions.RiseWait)
-            .Value("rise_speed", EngineNames.Number(-KzanMotionDefinitions.RisingStep))
-            .Value("fall_quickening", EngineNames.Number(KzanMotionDefinitions.FallAcceleration))
-            .Value("fastest_fall", EngineNames.Number(KzanMotionDefinitions.FastestFall))
-            .Value("landing_sound", EngineNames.Sound(EnemySoundEffectDefinitions.KzanLandingSoundEffect))
+        Enemy<KzanValues>("enemies/kzan.json", EnemyDefinitionId.KzanTop).BodyColliders("Solid", "Hitbox", "Hurtbox")
+            .With(v => v.RiseWait = KzanMotionDefinitions.RiseWait)
+            .With(v => v.RiseSpeed = EngineNames.Number(-KzanMotionDefinitions.RisingStep))
+            .With(v => v.FallQuickening = EngineNames.Number(KzanMotionDefinitions.FallAcceleration))
+            .With(v => v.FastestFall = EngineNames.Number(KzanMotionDefinitions.FastestFall))
+            .With(v => v.LandingSound = EngineNames.Sound(EnemySoundEffectDefinitions.KzanLandingSoundEffect))
             .Looks(KzanAnimations.Segments, KzanAnimations.StartingWith, ("idle", KzanSegment.Idle))
             .Write();
-        Enemy("enemies/polyp.json", "Polyp", EnemyDefinitionId.Polyp)
-            .Value("first_launch_mark", EngineNames.Marks(PolypLaunchDefinitions.FirstLaunchPlace))
-            .Value("reach", PolypLaunchDefinitions.LaunchReach)
+        Enemy<PolypValues>("enemies/polyp.json", EnemyDefinitionId.Polyp)
+            .With(v => v.FirstLaunchMark = EngineNames.Marks(PolypLaunchDefinitions.FirstLaunchPlace))
+            .With(v => v.Reach = PolypLaunchDefinitions.LaunchReach)
             // The sixteen speeds across a rock may be lobbed with and the eight waits between rocks, each picked by a number drawn.
-            .Group("rock_drifts", EngineNames.List(EngineNames.Each(PolypLaunchDefinitions.XVelocity).Select(EngineNames.Number)))
-            .Group("cooldowns", EngineNames.List(EngineNames.Each(PolypLaunchDefinitions.Cooldown)))
+            .With(v => v.RockDrifts = EngineNames.List(EngineNames.Each(PolypLaunchDefinitions.XVelocity).Select(EngineNames.Number)))
+            .With(v => v.Cooldowns = EngineNames.List(EngineNames.Each(PolypLaunchDefinitions.Cooldown)))
             .Shot("rock", RoomEnemyProjectileKind.PolypRock, static (polyp, shot, projectile) =>
             {
-                shot["scene"] = "res://game/enemies/polyp/polyp_rock.tscn";
-                projectile["timeline"] = polyp.SpawnedTimeline("rock", PolypRockAnimations.Segments, PolypRockAnimations.StartingAt[PolypRockSegment.LavaRock], EngineEnemy.EndsOnly);
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
-                projectile["meeting_terrain"] = "passes_through";
+                shot.Scene = "res://game/enemies/polyp/polyp_rock.tscn";
+                projectile.Timeline = polyp.SpawnedTimeline("rock", PolypRockAnimations.Segments, PolypRockAnimations.StartingAt[PolypRockSegment.LavaRock], EngineEnemy.EndsOnly);
+                projectile.PictureOffset = EngineEnemy.NoOffset();
+                projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
                 EngineEnemy.GoneOutOfView(projectile);
             })
             .ProjectileData("enemies/polyp_rock.json", "PolypRock",

@@ -16,11 +16,12 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>The data file of a creature that was one of the old game's enemies: its pictures, where they lie, and its body.</summary>
-    private EngineObjectFile Creature(string file, string type, EnemyDefinitionId id, out EngineSheetPictures pictures)
+    private EngineObjectFile<TValues> Creature<TValues>(string file, EnemyDefinitionId id, out EngineSheetPictures pictures)
+        where TValues : RoomObjectValues, new()
     {
         pictures = EnemyPictures(file[..file.LastIndexOf('.')], EnemyDefinitionIdKeys.Written.Of(id));
         Extent16<RoomPixels> radius = RoomEnemyDefinitionCatalog.ById[id].Radius;
-        return new EngineObjectFile(_tree, file, type)
+        return new EngineObjectFile<TValues>(_tree, file)
             .PictureOffset(pictures)
             .Collider("Body", -radius.X, -radius.Y, 2 * radius.X, 2 * radius.Y);
     }
@@ -36,7 +37,7 @@ public sealed partial class EngineAssetWriter
 
     private void WriteDachora()
     {
-        EngineObjectFile dachora = Creature("objects/dachora.json", "Dachora", EnemyDefinitionId.Dachora, out EngineSheetPictures pictures);
+        var dachora = Creature<DachoraValues>("objects/dachora.json", EnemyDefinitionId.Dachora, out EngineSheetPictures pictures);
         JsonObject Look(DachoraSegment segment) => EngineTimelines.Of(
             DachoraAnimations.Segments, DachoraAnimations.StartingWith(segment), frame => PictureOf(pictures, frame), static (NoAnimationCue _) => null);
 
@@ -62,30 +63,30 @@ public sealed partial class EngineAssetWriter
         string sheet = _sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.Dachora));
         JsonArray Glow(DachoraColourPhase phase)
         {
-            var frames = new JsonArray();
+            var frames = [];
             for (int frame = 0; frame < DachoraColorDefinitions.AnimatedFrameCount; frame++)
                 frames.Add(EnemySheetSwaps(sheet, DachoraShades.Of(phase, frame).Key));
             return frames;
         }
 
         dachora
-            .Group("glow_colours", new JsonObject { ["speed"] = Glow(DachoraColourPhase.Speed), ["shine"] = Glow(DachoraColourPhase.Shine) })
+            .With(v => v.GlowColours = new() { Speed = Glow(DachoraColourPhase.Speed), Shine = Glow(DachoraColourPhase.Shine) })
             // The echoes it leaves as it shoots up play its shinespark's timeline: how long each lasts, and how many
             // updates apart it leaves them (it waits so many updates between one and the next).
-            .Value("echo_updates", DachoraTimingDefinitions.EchoLifetime)
-            .Value("echo_spacing", DachoraTimingDefinitions.EchoPlacementInterval + 1)
-            .Value("activation_sound", EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraActivationSound))
-            .Value("speed_sound", EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraSpeedBoosterSound))
-            .Value("speed_stop_sound", EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraSpeedBoosterSoundStop))
-            .Value("charge_sound", EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraChargeSound))
-            .Value("launch_sound", EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraLaunchSound))
-            .Value("ceiling_sound", EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraCeilingImpactSound))
+            .With(v => v.EchoUpdates = DachoraTimingDefinitions.EchoLifetime)
+            .With(v => v.EchoSpacing = DachoraTimingDefinitions.EchoPlacementInterval + 1)
+            .With(v => v.ActivationSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraActivationSound))
+            .With(v => v.SpeedSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraSpeedBoosterSound))
+            .With(v => v.SpeedStopSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraSpeedBoosterSoundStop))
+            .With(v => v.ChargeSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraChargeSound))
+            .With(v => v.LaunchSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraLaunchSound))
+            .With(v => v.CeilingSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.DachoraCeilingImpactSound))
             .Write();
     }
 
     private void WriteEtecoon()
     {
-        EngineObjectFile etecoon = Creature("objects/etecoon.json", "Etecoon", EnemyDefinitionId.Etecoon, out EngineSheetPictures pictures);
+        var etecoon = Creature<EtecoonValues>("objects/etecoon.json", EnemyDefinitionId.Etecoon, out EngineSheetPictures pictures);
         string Picture(EnemyFrameId frame) => PictureOf(pictures, frame);
         JsonObject Of(Animation<EtecoonSegment> animation) =>
             EngineTimelines.Of(EtecoonAnimations.Segments, animation, Picture, static (NoAnimationCue _) => null);
@@ -118,9 +119,9 @@ public sealed partial class EngineAssetWriter
             .Timeline("wall_jump_left", Look(EtecoonSegment.WallJumpLeft))
             .Timeline("wall_jump_right", Look(EtecoonSegment.WallJumpRight))
             // Nothing turns its wake away.
-            .Value("wake_sound", EngineNames.Sound(EnemySoundEffectDefinitions.EtecoonWakeSound, SoundRequestPriority.Essential))
-            .Value("jump_sound", EngineNames.SoundOrStop(EnemySoundEffectDefinitions.EtecoonJumpSound))
-            .Value("wall_sound", EngineNames.SoundOrStop(EnemySoundEffectDefinitions.EtecoonWallSound))
+            .With(v => v.WakeSound = EngineNames.Sound(EnemySoundEffectDefinitions.EtecoonWakeSound, SoundRequestPriority.Essential))
+            .With(v => v.JumpSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.EtecoonJumpSound))
+            .With(v => v.WallSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.EtecoonWallSound))
             .Write();
     }
 
@@ -131,7 +132,7 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private void WriteEscapeDachora()
     {
-        EngineObjectFile dachora = Creature("objects/escape_dachora.json", "EscapeDachora", EnemyDefinitionId.DachoraEscape, out EngineSheetPictures pictures);
+        var dachora = Creature<RoomObjectValues>("objects/escape_dachora.json", EnemyDefinitionId.DachoraEscape, out EngineSheetPictures pictures);
         string Picture(EnemyFrameId frame) => PictureOf(pictures, frame);
         static string Cue(EscapeDachoraCue cue) => cue switch
         {
@@ -149,11 +150,11 @@ public sealed partial class EngineAssetWriter
         int laps = lapsLeft.Plays;
 
         // Each slow lap's end names which lap of its side it was, counted from one.
-        JsonObject lowTide = EngineTimelines.Of(EscapeDachoraAnimations.Segments, EscapeDachoraAnimations.RunningAroundLowTide, Picture, Cue);
+        TimelineData lowTide = EngineTimelines.Of(EscapeDachoraAnimations.Segments, EscapeDachoraAnimations.RunningAroundLowTide, Picture, Cue);
         var ended = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (JsonNode? step in lowTide["steps"]!.AsArray())
+        foreach (var step in lowTide.Steps)
         {
-            if (step!["cues"] is not JsonArray cues)
+            if (step!.Cues is not JsonArray cues)
                 continue;
             for (int index = 0; index < cues.Count; index++)
             {
@@ -195,7 +196,7 @@ public sealed partial class EngineAssetWriter
     {
         // It stands solid to no one: the old one is set up solid to Samus and ignoring her at once, so it is never one
         // of the enemies she meets, and gives her no solid body.
-        EngineObjectFile etecoon = Creature("objects/escape_etecoon.json", "EscapeEtecoon", EnemyDefinitionId.EtecoonEscape, out EngineSheetPictures pictures);
+        var etecoon = Creature<RoomObjectValues>("objects/escape_etecoon.json", EnemyDefinitionId.EtecoonEscape, out EngineSheetPictures pictures);
         static string Cue(EscapeEtecoonCue cue) => cue switch
         {
             EscapeEtecoonCue.LowTideRunStarts run => $"low_tide_run:{EngineNames.Side(run.Running)}",

@@ -71,17 +71,17 @@ public sealed partial class EngineAssetWriter
     {
         var pauses = new MessageBoxPauses();
         begin(pauses);
-        var updates = new JsonArray();
+        var updates = [];
         while (!pauses.IsOver)
         {
             MessageBoxFrameAudio update = pauses.Advance();
             if (update.MusicQueuePasses > 1)
                 throw new InvalidDataException("An update of a message box's pause gives the music more than one turn.");
-            updates.Add(new JsonObject
+            updates.Add(new()
             {
-                ["music"] = update.MusicQueuePasses != 0,
-                ["sound_turns"] = update.SoundQueuePasses,
-                ["opens_room"] = update.AdvancesLiquidWaveAndStatueDescent,
+                Music = update.MusicQueuePasses != 0,
+                SoundTurns = update.SoundQueuePasses,
+                OpensRoom = update.AdvancesLiquidWaveAndStatueDescent,
             });
         }
 
@@ -153,26 +153,26 @@ public sealed partial class EngineAssetWriter
         }
 
         (int firstRead, int betweenReads) = QuestionReads();
-        _tree.WriteData(MessageBoxFile, new JsonObject
+        _tree.WriteData(MessageBoxFile, new()
         {
-            ["pictures"] = folder,
-            ["centre_y"] = GameplayMessageBoxDefinitions.Layout.WindowCenterY,
-            ["full_radius"] = GameplayMessageBoxDefinitions.Timing.MaximumRadiusPixels,
-            ["radius_step"] = GameplayMessageBoxDefinitions.Timing.RadiusStepPixels,
+            Pictures = folder,
+            CentreY = GameplayMessageBoxDefinitions.Layout.WindowCenterY,
+            FullRadius = GameplayMessageBoxDefinitions.Timing.MaximumRadiusPixels,
+            RadiusStep = GameplayMessageBoxDefinitions.Timing.RadiusStepPixels,
             // The old box's first update of nothing is the update of play that asked for it, which the Godot game
             // stops part way through; and the rest of that update is played on the last update of nothing once
             // the box has closed.
-            ["before_opening"] = PauseOf(pauses => pauses.BeginBeforeOpening()),
-            ["after_closing"] = PauseOf(pauses => pauses.BeginAfterClosing()),
+            BeforeOpening = PauseOf(pauses => pauses.BeginBeforeOpening()),
+            AfterClosing = PauseOf(pauses => pauses.BeginAfterClosing()),
             // The old game asks every library of sounds to stop as a box opens over play.
-            ["silences_sounds"] = true,
-            ["first_read_updates"] = firstRead,
-            ["updates_between_reads"] = betweenReads,
+            SilencesSounds = true,
+            FirstReadUpdates = firstRead,
+            UpdatesBetweenReads = betweenReads,
             // The old question's choice is moved by the menus' left and right, and by select: select is the button the
             // old game gives the choosing of an item to.
-            ["move_actions"] = new JsonArray("menu_left", "menu_right", "item_select"),
-            ["move_sound"] = EngineNames.Sound(SamusSound.MenuCursor),
-            ["written"] = WriteMessageLettering(family, Layouts.GraphicsSets),
+            MoveActions = ["menu_left", "menu_right", "item_select"],
+            MoveSound = EngineNames.Sound(SamusSound.MenuCursor),
+            Written = WriteMessageLettering(family, Layouts.GraphicsSets),
         });
     }
 }

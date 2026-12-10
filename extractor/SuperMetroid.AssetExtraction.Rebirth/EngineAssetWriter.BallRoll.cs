@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Samus.Poses;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Samus.Artwork;
@@ -26,7 +25,7 @@ public sealed partial class EngineAssetWriter
     /// "ball_roll": the "look" its timelines show and the ball's "radius" in pixels, by which the game reads how far it
     /// has turned from how far it has rolled.
     /// </summary>
-    private JsonObject WriteBallRoll(JsonObject timelines)
+    private BallRollData WriteBallRoll(Dictionary<string, TimelineData> timelines)
     {
         int? radius = null;
         foreach ((string side, P pose) in (ReadOnlySpan<(string, P)>)[("right", P.MorphBallGroundRightPose), ("left", P.MorphBallGroundLeftPose)])
@@ -37,11 +36,11 @@ public sealed partial class EngineAssetWriter
             radius = sideRadius;
         }
 
-        return new JsonObject { ["look"] = BallLook, ["radius"] = radius!.Value };
+        return new BallRollData { Look = BallLook, Radius = radius!.Value };
     }
 
     /// <summary>Writes the ball facing <paramref name="side"/> turned through a whole turn, and its timeline; returns its radius.</summary>
-    private int WriteBallRolled(string side, P pose, JsonObject timelines)
+    private int WriteBallRolled(string side, P pose, Dictionary<string, TimelineData> timelines)
     {
         List<SamusStep> steps = SamusPlayed(pose).Steps;
         int width = SamusPictures.Width, height = SamusPictures.Height;
@@ -103,9 +102,9 @@ public sealed partial class EngineAssetWriter
         int count = (int)Math.Round(2 * Math.PI * radius);
         double middleX = (left + right) / 2.0, middleY = (top + bottom) / 2.0;
         (RgbaPixel highlight, RgbaPixel panel, bool[] lit) = BallLight(first, stays, brightest, width, middleX, middleY);
-        JsonObject lifted = SamusStepWritten(steps[0]);
+        TimelineStepData lifted = SamusStepWritten(steps[0]);
         var written = new Dictionary<string, string>(StringComparer.Ordinal);
-        var shown = new List<JsonObject>();
+        var shown = new List<TimelineStepData>();
         for (int step = 0; step < count; step++)
         {
             // Turned clockwise on the screen, as rolling to the right turns it: each pixel shows what lay where it
@@ -138,9 +137,7 @@ public sealed partial class EngineAssetWriter
                 written[key] = path;
             }
 
-            var shownStep = (JsonObject)lifted.DeepClone();
-            shownStep["picture"] = path;
-            shownStep["updates"] = 1;
+            var shownStep = new TimelineStepData { Picture = path, Updates = 1, Cues = lifted.Cues, Offset = lifted.Offset, Pictures = lifted.Pictures };
             shown.Add(shownStep);
         }
 

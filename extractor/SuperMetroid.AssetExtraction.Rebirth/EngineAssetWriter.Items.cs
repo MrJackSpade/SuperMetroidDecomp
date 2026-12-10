@@ -64,34 +64,34 @@ public sealed partial class EngineAssetWriter
 
             string looks = $"items/{name}_looks.json";
             _tree.WriteData(looks, EngineTimelines.Of(
-                CollectibleSequenceAnimations.Segments, CollectibleSequenceAnimations.Exposed, Look, static (CollectiblePhase _) => null));
+                CollectibleSequenceAnimations.Segments, CollectibleSequenceAnimations.Exposed, Look, static (CollectiblePhase _) => null).Serialize());
 
-            var type = new JsonObject
+            var type = new()
             {
-                ["name"] = name,
-                ["message"] = MessageName(item.Message),
-                ["message_hold_updates"] = GameplayMessageBoxDefinitions.Messages[item.Message].MinimumDisplayFrames
+                Name = name,
+                Message = MessageName(item.Message),
+                MessageHoldUpdates = GameplayMessageBoxDefinitions.Messages[item.Message].MinimumDisplayFrames
                     ?? throw new InvalidDataException($"The message of the item {kind} has no time it stays up."),
-                ["fanfare"] = MusicName(AudioQueueDefinitions.PermanentItemTrack),
-                ["timeline"] = looks,
+                Fanfare = MusicName(AudioQueueDefinitions.PermanentItemTrack),
+                Timeline = looks,
 
                 // A bomb's or a Power Bomb's strike on the block an item lies in raises a room object (#4108).
-                ["struck_by"] = new JsonArray("bomb", "power_bomb"),
+                StruckBy = ["bomb", "power_bomb"],
             };
             if (grant.Equipment.Length > 0)
-                type["grants_equipment"] = grant.Equipment;
+                type.GrantsEquipment = grant.Equipment;
             if (grant.Expands.Length > 0)
             {
-                type["expands"] = grant.Expands;
-                type["expands_by"] = grant.By;
+                type.Expands = grant.Expands;
+                type.ExpandsBy = grant.By;
                 if (grant.Adds is { } given)
-                    type["adds"] = given;
+                    type.Adds = given;
                 if (grant.Fills)
-                    type["fills"] = true;
+                    type.Fills = true;
             }
 
             if (grant.SwitchesOff.Length > 0)
-                type["switches_off"] = new JsonArray([.. grant.SwitchesOff.Select(off => (JsonNode)off)]);
+                type.SwitchesOff = [.. grant.SwitchesOff.Select(off => off)];
             _tree.WriteData($"items/{name}.json", type);
         }
 
@@ -110,26 +110,26 @@ public sealed partial class EngineAssetWriter
         // air on the cartridge, and the burst's own frame a solid block.
         static JsonObject Bursting(JsonObject timeline)
         {
-            foreach (JsonNode? step in timeline["steps"]!.AsArray())
-                step!["cues"] = new JsonArray(step["picture"]!.GetValue<string>().Length == 0 ? "passable" : "blocking");
+            foreach (var step in timeline.Steps)
+                step!.Cues = [step.Picture.Length == 0 ? "passable" : "blocking"];
             return timeline;
         }
 
         const int block = EngineRoomObjects.Block;
-        var burstBy = new JsonObject();
-        foreach (JsonNode? weapon in EngineLayouts.AnyWeapon())
+        var burstBy = new();
+        foreach (var weapon in EngineLayouts.AnyWeapon())
             burstBy[weapon!.GetValue<string>()] = 1;
-        new EngineObjectFile(_tree, "objects/item_shell.json", "Barrier")
-            .Value("health", 1)
-            .Value("any_hit", 0)
-            .Group("damaged_by", burstBy)
+        new EngineObjectFile<BarrierValues>(_tree, "objects/item_shell.json")
+            .With(v => v.MaxHealth = 1)
+            .With(v => v.AnyHit = 0)
+            .With(v => v.DamagedBy = burstBy)
             .Collider("Solid", 0, 0, block, block)
             .Collider("Hurtbox", 0, 0, block, block)
             .Timeline("closed", EngineTimelines.Of(
                 CollectibleSequenceAnimations.Segments, CollectibleSequenceAnimations.OrbPulsing, Orb, static (CollectiblePhase _) => null))
             .Timeline("opening", Bursting(EngineTimelines.Of(
                 CollectibleSequenceAnimations.Segments, CollectibleSequenceAnimations.OrbBurst, Orb, static (CollectiblePhase _) => null)))
-            .Timeline("open", new JsonObject { ["steps"] = new JsonArray(new JsonObject { ["picture"] = "", ["updates"] = 1 }), ["loops_to"] = 0 })
+            .Timeline("open", new() { Steps = [new() { Picture = "", Updates = 1 }], LoopsTo = 0 })
             .Write();
     }
 }

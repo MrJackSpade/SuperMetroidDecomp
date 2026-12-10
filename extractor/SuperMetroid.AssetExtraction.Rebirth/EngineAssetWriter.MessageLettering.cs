@@ -129,11 +129,11 @@ public sealed partial class EngineAssetWriter
 
             string file = $"{LetteringFolder}/{name}.json";
             _tree.WritePicture($"{LetteringFolder}/{name}.png", Cell * characters.Count, Cell, strip);
-            _tree.WriteData(file, new JsonObject
+            _tree.WriteData(file, new()
             {
-                ["picture"] = $"{LetteringFolder}/{name}.png",
-                ["cell"] = new JsonObject { ["width"] = Cell, ["height"] = Cell },
-                ["characters"] = new string([.. characters.Select(character => character.Character)]),
+                Picture = $"{LetteringFolder}/{name}.png",
+                Cell = new() { Width = Cell, Height = Cell },
+                Characters = new string([.. characters.Select(character => character.Character)]),
             });
             return file;
         }
@@ -148,14 +148,14 @@ public sealed partial class EngineAssetWriter
             return path;
         }
 
-        var glyphs = new JsonObject();
+        var glyphs = new();
         foreach (ControllerButton button in GameplayMessageBoxDefinitions.Buttons.GlyphOrder)
         {
             glyphs[ControlName(button)] = Cut(
                 "button_" + ButtonPictureName(button), Picture(first, new ShownMessage(GameplayMessageId.MissileTank, button, null)), ButtonColumn, 1, ButtonRow, 1);
         }
 
-        var icons = new JsonObject();
+        var icons = new();
         foreach ((GameplayMessageId message, (int column, int columns, int row, int rows)) in IconCells)
         {
             var form = new ShownMessage(message, ControllerButton.X, null);
@@ -165,15 +165,15 @@ public sealed partial class EngineAssetWriter
             icons[MessageName(message)] = Cut(MessageName(message) + "_icon", picture, column, columns, row, rows);
         }
 
-        return new JsonObject
+        return new()
         {
-            ["title_font"] = WriteLetteringFont("title_font", titleInk),
-            ["text_font"] = WriteLetteringFont("text_font", wordInk),
-            ["box"] = Cut("box", energyTank, energyTank.Width / 2 / Cell, 1, 0, 1),
-            ["width"] = WrittenBoxWidth,
-            ["margin"] = WrittenBoxMargin,
-            ["glyphs"] = glyphs,
-            ["icons"] = icons,
+            TitleFont = WriteLetteringFont("title_font", titleInk),
+            TextFont = WriteLetteringFont("text_font", wordInk),
+            Box = Cut("box", energyTank, energyTank.Width / 2 / Cell, 1, 0, 1),
+            Width = WrittenBoxWidth,
+            Margin = WrittenBoxMargin,
+            Glyphs = glyphs,
+            Icons = icons,
         };
     }
 

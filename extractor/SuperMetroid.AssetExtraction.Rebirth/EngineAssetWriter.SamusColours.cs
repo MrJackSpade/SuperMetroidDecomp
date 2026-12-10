@@ -57,7 +57,7 @@ public sealed partial class EngineAssetWriter
     {
         string deathSheet = SpriteSheetDefinitions.FileNames[SpriteSheetId.SamusDeath];
         string grappleSheet = SpriteSheetDefinitions.FileNames[SpriteSheetId.Grapple];
-        var shades = new JsonObject();
+        var shades = new();
         // The colouring each written shade is, by the name it is written under.
         var shadeNamed = new Dictionary<string, PictureShade>(StringComparer.Ordinal);
 
@@ -95,18 +95,18 @@ public sealed partial class EngineAssetWriter
         {
             (List<IAnimationBeat<PictureShade, NoAnimationCue>> lead, List<IAnimationBeat<PictureShade, NoAnimationCue>>? cycle) =
                 EngineTimelines.Played(SamusGlowAnimationDefinitions.Segments, animation);
-            var steps = new JsonArray();
+            var steps = [];
             bool laidOver = glow.Glow is SamusGlow.CrystalFlashBody or SamusGlow.CrystalFlashBubble;
             foreach (IAnimationBeat<PictureShade, NoAnimationCue> beat in lead.Concat(cycle ?? []))
             {
                 if (beat is not AnimationBeat<PictureShade, NoAnimationCue>.Frame shown)
                     throw new InvalidDataException($"Samus's glow {glow} has a beat this does not know: {beat.GetType().Name}.");
-                steps.Add(new JsonObject { ["shade"] = Shade(shown.Shown, laidOver), ["updates"] = shown.Duration });
+                steps.Add(new() { Shade = Shade(shown.Shown, laidOver), Updates = shown.Duration });
             }
 
-            var written = new JsonObject { ["steps"] = steps };
+            var written = new() { Steps = steps };
             if (cycle is not null)
-                written["loops_from"] = lead.Count;
+                written.LoopsFrom = lead.Count;
             glows.Add(EngineSheets.FileName(glow.Glow.ToString()) + (glow.Suit is { } suit ? "_" + SuitName(suit) : ""), written);
         }
 
@@ -119,14 +119,14 @@ public sealed partial class EngineAssetWriter
             (SamusSuit.Gravity, SuperMetroid.Core.World.SavedGameAppearanceDefinitions.GravitySuitGlow),
         })
         {
-            var steps = new JsonArray();
+            var steps = [];
             foreach ((PictureShade shade, int updates) in ColourFramesPlayedOnce(effect))
-                steps.Add(new JsonObject { ["shade"] = Shade(shade), ["updates"] = updates });
-            glows.Add("loading_" + SuitName(suit), new JsonObject { ["steps"] = steps });
+                steps.Add(new() { Shade = Shade(shade), Updates = updates });
+            glows.Add("loading_" + SuitName(suit), new() { Steps = steps });
         }
 
-        var suits = new JsonObject();
-        var drainFlash = new JsonObject();
+        var suits = new();
+        var drainFlash = new();
         foreach ((string name, SamusSuit suit) in SamusSuits)
         {
             suits[name] = Shade(SamusShades.Suit(suit));
@@ -134,7 +134,7 @@ public sealed partial class EngineAssetWriter
         }
 
         // Her beams' colours, for each set of beams she can have switched on, named as the old game names the set.
-        var beams = new JsonObject();
+        var beams = new();
         foreach (SuperMetroid.Core.Progression.SamusBeamCombination combination in Enum.GetValues<SuperMetroid.Core.Progression.SamusBeamCombination>())
             beams[EngineSheets.FileName(combination.ToString())] = Shade(SamusShades.Beam(combination));
         // Her death's colourings, step by step: her suit's in each suit, those of her body without the suit, and those
@@ -156,19 +156,19 @@ public sealed partial class EngineAssetWriter
             return name;
         }
 
-        var deathSuits = new JsonObject();
+        var deathSuits = new();
         foreach ((string name, SamusSuit suit) in SamusSuits)
         {
-            var steps = new JsonArray();
+            var steps = [];
             foreach (SuperMetroid.Core.Samus.Death.SamusDeathShade step in SuperMetroid.Core.Samus.Death.SamusDeathShade.All)
                 steps.Add(DeathShade(SamusShades.DeathSuit(suit, step)));
             deathSuits[name] = steps;
         }
 
-        var deathSuitless = new JsonArray();
+        var deathSuitless = [];
         foreach (SuperMetroid.Core.Samus.Death.SamusDeathShade step in SuperMetroid.Core.Samus.Death.SamusDeathShade.All)
             deathSuitless.Add(DeathShade(SamusShades.DeathSuitless(step)));
-        var deathWhiteout = new JsonArray();
+        var deathWhiteout = [];
         foreach (SuperMetroid.Core.Samus.Death.SamusWhiteoutShade step in SuperMetroid.Core.Samus.Death.SamusWhiteoutShade.All)
             deathWhiteout.Add(DeathShade(SamusShades.DeathWhiteout(step)));
 
@@ -183,7 +183,7 @@ public sealed partial class EngineAssetWriter
             string picture = SamusPicture(frame);
             if (picture.Length == 0)
                 throw new InvalidDataException($"Samus's body frame {frame} is pictured coloured, but shows nothing.");
-            var names = new JsonArray([.. colouring.Select(shade => (JsonNode)Shade(shade, laidOver: true))]);
+            var names = [.. colouring.Select(shade => Shade(shade, laidOver: true))];
             if (pictured.TryGetValue(picture, out JsonArray? other) && other.ToJsonString() != names.ToJsonString())
                 throw new InvalidDataException($"Samus's body picture {picture} is pictured in two colourings.");
             pictured[picture] = names;
@@ -198,30 +198,30 @@ public sealed partial class EngineAssetWriter
                 continue;
             if (!frames.TryGetValue(picture, out JsonArray? read))
                 frames.Add(picture, read = []);
-            read.Add(new JsonArray(pose, animationFrame));
+            read.Add([pose, animationFrame]);
         }
-        var cartridge = new JsonObject
+        var cartridge = new()
         {
-            ["shades"] = CartridgeShades(samus.Readings, shadeNamed),
-            ["pictured"] = new JsonObject([.. pictured.Select(entry => KeyValuePair.Create(entry.Key, (JsonNode?)entry.Value))]),
-            ["unpictured"] = Shade(SamusShades.Suit(SamusSuit.Power)),
-            ["frames"] = new JsonObject([.. frames.Select(entry => KeyValuePair.Create(entry.Key, (JsonNode?)entry.Value))]),
+            Shades = CartridgeShades(samus.Readings, shadeNamed),
+            Pictured = new()([.. pictured.Select(entry => KeyValuePair.Create(entry.Key, (JsonNode?)entry.Value))]),
+            Unpictured = Shade(SamusShades.Suit(SamusSuit.Power)),
+            Frames = new()([.. frames.Select(entry => KeyValuePair.Create(entry.Key, (JsonNode?)entry.Value))]),
         };
-        var glowsWritten = new JsonObject();
+        var glowsWritten = new();
         foreach ((string name, JsonObject glow) in glows)
             glowsWritten[name] = glow;
-        _tree.WriteData("samus/colours.json", new JsonObject
+        _tree.WriteData("samus/colours.json", new()
         {
-            ["starting"] = starting,
-            ["starting_beams"] = startingBeams,
-            ["beams"] = beams,
-            ["suits"] = suits,
-            ["hurt"] = hurt,
-            ["drain_flash"] = drainFlash,
-            ["death"] = new JsonObject { ["suits"] = deathSuits, ["suitless"] = deathSuitless, ["whiteout"] = deathWhiteout },
-            ["glows"] = glowsWritten,
-            ["shades"] = shades,
-            ["cartridge"] = cartridge,
+            Starting = starting,
+            StartingBeams = startingBeams,
+            Beams = beams,
+            Suits = suits,
+            Hurt = hurt,
+            DrainFlash = drainFlash,
+            Death = new() { Suits = deathSuits, Suitless = deathSuitless, Whiteout = deathWhiteout },
+            Glows = glowsWritten,
+            Shades = shades,
+            Cartridge = cartridge,
         });
     }
 
@@ -233,20 +233,20 @@ public sealed partial class EngineAssetWriter
     private static JsonObject CartridgeShades(IReadOnlyList<SamusShadeReading> readings, IReadOnlyDictionary<string, PictureShade> written)
     {
         var byShade = readings.ToDictionary(reading => reading.Shade.Shade);
-        var shades = new JsonObject();
+        var shades = new();
         foreach ((string name, PictureShade shade) in written.OrderBy(entry => entry.Key, StringComparer.Ordinal))
         {
             if (!byShade.TryGetValue(shade, out SamusShadeReading? reading))
                 throw new InvalidDataException($"Samus's shade {name} is none of her sheets' shades.");
-            var inks = new JsonObject();
+            var inks = new();
             foreach ((int ink, RgbColor colour) in reading.Shade.InkColours)
             {
-                var given = new JsonObject
+                var given = new()
                 {
-                    ["colour"] = ((colour.Red << 16) | (colour.Green << 8) | colour.Blue).ToString("x6", System.Globalization.CultureInfo.InvariantCulture),
+                    Colour = ((colour.Red << 16) | (colour.Green << 8) | colour.Blue).ToString("x6", System.Globalization.CultureInfo.InvariantCulture),
                 };
                 if (reading.Addresses.TryGetValue(ink, out int address))
-                    given["address"] = address.ToString("x6", System.Globalization.CultureInfo.InvariantCulture);
+                    given.Address = address.ToString("x6", System.Globalization.CultureInfo.InvariantCulture);
                 inks[ink.ToString(System.Globalization.CultureInfo.InvariantCulture)] = given;
             }
             shades[name] = inks;

@@ -2,8 +2,8 @@ using System.Buffers;
 using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
-using System.Text.Json;
-using System.Text.Json.Nodes;
+using System.Text;
+using Rebirth.Values;
 using SuperMetroid.AssetExtraction.Artwork;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Spatial;
@@ -479,19 +479,16 @@ internal sealed partial class EngineAssetTree : IDisposable
             Put(PictureFile(id), picture.Encoded, onDisk);
         }
 
-        var pictures = new JsonObject();
+        var pictures = new PictureNamesData();
         foreach ((string name, string id, PictureTurn turn) in shown.OrderBy(each => each.Name, StringComparer.Ordinal))
         {
             // The name shows its picture turned from the least turn; the file holds it turned another way: undone, then turned.
             PictureTurn fromFile = PictureTurns.After(turn, PictureTurns.Undoing(_stored[id].Kept));
             (int width, int height) = sizes[name];
-            pictures[name] = new JsonObject { ["id"] = id, ["turn"] = (int)fromFile, ["size"] = new JsonArray(width, height) };
+            pictures.Pictures[name] = new PictureNameData { Id = id, Turn = (int)fromFile, Size = [width, height] };
         }
 
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
-            new JsonObject { ["pictures"] = pictures }.WriteTo(writer);
-        Write(PictureNamesPath, stream.ToArray());
+        Write(PictureNamesPath, Encoding.UTF8.GetBytes(pictures.Serialize()));
     }
 
     /// <summary>
@@ -570,16 +567,12 @@ internal sealed partial class EngineAssetTree : IDisposable
         GiveStored(path, width, height, grey: true, greys, greys.Length, (turnedSize, turned) => RgbaPng.EncodeGrey(turnedSize, turned, Buffers), static () => { });
     }
 
-    /// <summary>Writes a data file.</summary>
+    /// <summary>Writes a data file: <paramref name="json"/>, the class the Godot game reads it as, serialized.</summary>
     /// <exception cref="InvalidOperationException">Different data was already written at the path.</exception>
-    internal void WriteData(string path, JsonObject data)
+    internal void WriteData(string path, string json)
     {
-        ArgumentNullException.ThrowIfNull(data);
-        EngineDefaults.Check(path, data);
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
-            data.WriteTo(writer);
-        Write(path, stream.ToArray());
+        ArgumentNullException.ThrowIfNull(json);
+        Write(path, Encoding.UTF8.GetBytes(json));
     }
 
     /// <summary>Writes a file's bytes, once; writing the same bytes again changes nothing.</summary>

@@ -28,7 +28,7 @@ public sealed partial class EngineAssetWriter
     private JsonArray AreaMapLabels(ScreenContent screens, AreaId area, string revealedBy, MapSpriteScreen screen, string folder)
     {
         MapLandmarkPositions places = screens.Maps.Landmarks;
-        var labels = new JsonArray();
+        var labels = [];
 
         // A map sprite in one of its colourings, written once, and where its corner lies when it is drawn at a place.
         JsonObject Label(MapSpriteId sprite, MapSpriteColouring colouring, Position16<MapPixels> at)
@@ -38,7 +38,7 @@ public sealed partial class EngineAssetWriter
             string picture = _sheets.WriteSprite(
                 _tree, SpriteSheetId.MapSprites, frame, $"{folder}/{EngineSheets.FileName(frame)}_{Named(colouring)}.png",
                 MapSpriteShades.Drawn(screen, colouring).Key);
-            return new JsonObject { ["x"] = at.X - originX, ["y"] = at.Y - originY, ["picture"] = picture };
+            return new() { X = at.X - originX, Y = at.Y - originY, Picture = picture };
         }
 
         foreach (MapBossMarker marker in MapLandmarks.BossMarkers(area))
@@ -46,14 +46,14 @@ public sealed partial class EngineAssetWriter
             Position16<MapPixels> at = places.Get(marker.Id);
             string defeated = EngineSheets.FileName(marker.Boss.ToString()) + "_defeated";
             JsonObject alive = Label(MapSpriteId.MarkerBoss, MapSpriteColouring.Markers, at);
-            alive["when"] = revealedBy;
-            alive["unless"] = defeated;
+            alive.When = revealedBy;
+            alive.Unless = defeated;
             labels.Add(alive);
             JsonObject cross = Label(MapSpriteId.MarkerDefeatedBoss, MapSpriteColouring.Markers, at);
-            cross["when"] = defeated;
+            cross.When = defeated;
             labels.Add(cross);
             JsonObject beaten = Label(MapSpriteId.MarkerBoss, MapSpriteColouring.DefeatedBossMarker, at);
-            beaten["when"] = defeated;
+            beaten.When = defeated;
             labels.Add(beaten);
         }
 
@@ -63,7 +63,7 @@ public sealed partial class EngineAssetWriter
         foreach (MapElevatorLabel elevator in MapLandmarks.Elevators(zebes))
         {
             JsonObject label = Label(MapLandmarks.ElevatorPicture(elevator.Destination), MapSpriteColouring.Labels, places.Get(elevator.Id));
-            label["when"] = revealedBy;
+            label.When = revealedBy;
             labels.Add(label);
         }
 

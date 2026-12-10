@@ -21,33 +21,33 @@ public sealed partial class EngineAssetWriter
     /// <summary>Writes the enemies whose old cues are a kind and nothing more.</summary>
     private void WriteCuedEnemies()
     {
-        Enemy("enemies/beetom.json", "Beetom", EnemyDefinitionId.Beetom).BodyColliders(Ordinary)
-            .Value("bite_every", BeetomCadenceDefinitions.DrainDamage.Period)
-            .Value("feeding_sound_every", BeetomCadenceDefinitions.DrainSound.Period)
-            .Value("feeding_sound_least_energy", BeetomCadenceDefinitions.DrainSoundLeastHealth)
-            .Value("cling_above", BeetomMotionDefinitions.DrainHoldAbove)
-            .Value("crawl_speed", EngineNames.Number(BeetomMotionDefinitions.CrawlSpeed))
-            .Value("crawl_updates", BeetomMotionDefinitions.CrawlDuration)
-            .Value("idle_updates", BeetomMotionDefinitions.IdleDuration)
-            .Value("ledge_reach", BeetomMotionDefinitions.LedgeProbeReach)
-            .Value("drop_speed", EngineNames.Number(BeetomMotionDefinitions.DropSpeed))
-            .Value("fastest_mark", EngineNames.Marks(BeetomMotionDefinitions.MaximumYSpeedCurvePlace))
-            .Value("flung_marks", BeetomMotionDefinitions.FlungFallingMarks)
-            .Value("flung_speed", EngineNames.Number(BeetomMotionDefinitions.FlungSpeed))
-            .Value("thrown_distance", BeetomMotionDefinitions.EscapeThrow)
-            .Value("shake_off_count", BeetomMotionDefinitions.MashCount)
-            .Value("hop_speed", EngineNames.Number(BeetomMotionDefinitions.HopSpeed))
-            .Value("short_hop_height", Whole(BeetomLeapDefinitions.ShortLeap.Height))
-            .Value("short_hop_marks", BeetomMotionDefinitions.ShortHopMarks)
-            .Value("long_hop_height", Whole(BeetomLeapDefinitions.LongLeap.Height))
-            .Value("long_hop_marks", BeetomMotionDefinitions.LongHopMarks)
-            .Value("lunge_distance", BeetomMotionDefinitions.ProximityDistance)
-            .Value("lunge_height", Whole(BeetomLeapDefinitions.Lunge.Height))
-            .Value("lunge_aim_marks", EngineNames.Marks(BeetomLeapDefinitions.Lunge.StepPerPass))
-            .Value("lunge_rising_marks", BeetomMotionDefinitions.LungeRisingMarks)
-            .Value("lunge_falling_marks", BeetomMotionDefinitions.LungeFallingMarks)
-            .Value("lunge_speed", EngineNames.Number(BeetomMotionDefinitions.LungeSpeed))
-            .Value("feeding_sound", EngineNames.Sound(RoomSound.IncrementalEnergy))
+        Enemy<BeetomValues>("enemies/beetom.json", EnemyDefinitionId.Beetom).BodyColliders(Ordinary)
+            .With(v => v.BiteEvery = BeetomCadenceDefinitions.DrainDamage.Period)
+            .With(v => v.FeedingSoundEvery = BeetomCadenceDefinitions.DrainSound.Period)
+            .With(v => v.FeedingSoundLeastEnergy = BeetomCadenceDefinitions.DrainSoundLeastHealth)
+            .With(v => v.ClingAbove = BeetomMotionDefinitions.DrainHoldAbove)
+            .With(v => v.CrawlSpeed = EngineNames.Number(BeetomMotionDefinitions.CrawlSpeed))
+            .With(v => v.CrawlUpdates = BeetomMotionDefinitions.CrawlDuration)
+            .With(v => v.IdleUpdates = BeetomMotionDefinitions.IdleDuration)
+            .With(v => v.LedgeReach = BeetomMotionDefinitions.LedgeProbeReach)
+            .With(v => v.DropSpeed = EngineNames.Number(BeetomMotionDefinitions.DropSpeed))
+            .With(v => v.FastestMark = EngineNames.Marks(BeetomMotionDefinitions.MaximumYSpeedCurvePlace))
+            .With(v => v.FlungMarks = BeetomMotionDefinitions.FlungFallingMarks)
+            .With(v => v.FlungSpeed = EngineNames.Number(BeetomMotionDefinitions.FlungSpeed))
+            .With(v => v.ThrownDistance = BeetomMotionDefinitions.EscapeThrow)
+            .With(v => v.ShakeOffCount = BeetomMotionDefinitions.MashCount)
+            .With(v => v.HopSpeed = EngineNames.Number(BeetomMotionDefinitions.HopSpeed))
+            .With(v => v.ShortHopHeight = Whole(BeetomLeapDefinitions.ShortLeap.Height))
+            .With(v => v.ShortHopMarks = BeetomMotionDefinitions.ShortHopMarks)
+            .With(v => v.LongHopHeight = Whole(BeetomLeapDefinitions.LongLeap.Height))
+            .With(v => v.LongHopMarks = BeetomMotionDefinitions.LongHopMarks)
+            .With(v => v.LungeDistance = BeetomMotionDefinitions.ProximityDistance)
+            .With(v => v.LungeHeight = Whole(BeetomLeapDefinitions.Lunge.Height))
+            .With(v => v.LungeAimMarks = EngineNames.Marks(BeetomLeapDefinitions.Lunge.StepPerPass))
+            .With(v => v.LungeRisingMarks = BeetomMotionDefinitions.LungeRisingMarks)
+            .With(v => v.LungeFallingMarks = BeetomMotionDefinitions.LungeFallingMarks)
+            .With(v => v.LungeSpeed = EngineNames.Number(BeetomMotionDefinitions.LungeSpeed))
+            .With(v => v.FeedingSound = EngineNames.Sound(RoomSound.IncrementalEnergy))
             .Looks(BeetomAnimations.Segments, BeetomAnimations.StartingWith,
                 static (BeetomCue cue) => cue.Kind == BeetomCueKind.ProcessOffScreen ? EngineNames.AlwaysActive : EngineNames.NotAlwaysActive,
                 ("crawling_left", BeetomSegment.CrawlingLeft), ("crawling_right", BeetomSegment.CrawlingRight),
@@ -55,7 +55,7 @@ public sealed partial class EngineAssetWriter
                 ("draining_left", BeetomSegment.DrainingLeft), ("draining_right", BeetomSegment.DrainingRight))
             .Write();
 
-        Enemy("enemies/boyon.json", "Boyon", EnemyDefinitionId.Boyon).BodyColliders(Ordinary)
+        Enemy<EnemyValues>("enemies/boyon.json", EnemyDefinitionId.Boyon).BodyColliders(Ordinary)
             .Looks(BoyonAnimations.Segments, BoyonAnimations.StartingWith,
                 static (BoyonCue cue) => cue.Kind switch
                 {
@@ -67,44 +67,44 @@ public sealed partial class EngineAssetWriter
                 ("idle", BoyonSegment.Idle), ("bouncing", BoyonSegment.Bouncing))
             .Write();
 
-        var fallingPaths = new System.Text.Json.Nodes.JsonObject();
+        var fallingPaths = new();
         foreach (ChootFallingPath path in Enum.GetValues<ChootFallingPath>())
         {
             ChootFallingPathDefinition fall = ChootFallingPathDefinitions.Paths[path];
-            fallingPaths[EngineSheets.FileName(path.ToString())] = new System.Text.Json.Nodes.JsonObject
+            fallingPaths[EngineSheets.FileName(path.ToString())] = new()
             {
-                ["loop_fall"] = fall.LoopYDistance,
-                ["samples"] = EngineNames.List(fall.Samples.Select(sample => (System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonObject
+                LoopFall = fall.LoopYDistance,
+                Samples = EngineNames.List(fall.Samples.Select(sample => (System.Text.Json.Nodes.JsonNode)new()
                 {
-                    ["x"] = sample.Offset.X, ["y"] = sample.Offset.Y, ["updates"] = sample.Updates,
+                    X = sample.Offset.X, Y = sample.Offset.Y, Updates = sample.Updates,
                 })),
             };
         }
 
-        Enemy("enemies/choot.json", "Choot", EnemyDefinitionId.Choot).BodyColliders(Ordinary)
-            .Value("reach", ChootMotionDefinitions.ActivationDistance)
-            .Value("ascent_step", MarkParts(ChootMotionDefinitions.AscentStep))
-            .Group("falling_paths", fallingPaths)
+        Enemy<ChootValues>("enemies/choot.json", EnemyDefinitionId.Choot).BodyColliders(Ordinary)
+            .With(v => v.Reach = ChootMotionDefinitions.ActivationDistance)
+            .With(v => v.AscentStep = MarkParts(ChootMotionDefinitions.AscentStep))
+            .With(v => v.FallingPaths = fallingPaths)
             .Looks(ChootAnimations.Segments, ChootAnimations.StartingWith,
                 static (ChootCue cue) => cue.Kind == ChootCueKind.ProcessOffScreen ? EngineNames.AlwaysActive : EngineNames.NotAlwaysActive,
                 ("idle", ChootSegment.Idle), ("jumping", ChootSegment.Jumping), ("falling", ChootSegment.Falling))
             .Write();
 
         // The Dragon's attack tells it when it has spat its last.
-        Enemy("enemies/dragon.json", "Dragon", EnemyDefinitionId.Dragon).BodyColliders(Ordinary)
-            .Value("rise_updates", DragonTimingDefinitions.RiseOrSinkDuration)
-            .Value("shots_per_attack", DragonTimingDefinitions.ShotsPerAttack)
-            .Value("wait_before_sinking", DragonTimingDefinitions.WaitBeforeSink)
-            .Value("wait_before_rising", DragonTimingDefinitions.WaitBeforeRise)
-            .Value("fireball_rise", EngineNames.Number(-DragonFireballDefinitions.LaunchRise))
-            .Value("muzzle_across", DragonFireballDefinitions.MuzzleFacingRight.X)
-            .Value("muzzle_up", -DragonFireballDefinitions.MuzzleFacingRight.Y)
+        Enemy<DragonValues>("enemies/dragon.json", EnemyDefinitionId.Dragon).BodyColliders(Ordinary)
+            .With(v => v.RiseUpdates = DragonTimingDefinitions.RiseOrSinkDuration)
+            .With(v => v.ShotsPerAttack = DragonTimingDefinitions.ShotsPerAttack)
+            .With(v => v.WaitBeforeSinking = DragonTimingDefinitions.WaitBeforeSink)
+            .With(v => v.WaitBeforeRising = DragonTimingDefinitions.WaitBeforeRise)
+            .With(v => v.FireballRise = EngineNames.Number(-DragonFireballDefinitions.LaunchRise))
+            .With(v => v.MuzzleAcross = DragonFireballDefinitions.MuzzleFacingRight.X)
+            .With(v => v.MuzzleUp = -DragonFireballDefinitions.MuzzleFacingRight.Y)
             // Each spit is heard whether or not the room has a place for its fireball.
-            .Value("spit_sound", EngineNames.Sound(EnemySoundEffectDefinitions.DragonFireballSound))
+            .With(v => v.SpitSound = EngineNames.Sound(EnemySoundEffectDefinitions.DragonFireballSound))
             // Its fireball rises and falls through everything, shown by other pictures once it falls.
             .Shot("fireball", RoomEnemyProjectileKind.DragonFireball, static (dragon, shot, projectile) =>
             {
-                shot["speed"] = EngineNames.Number(DragonFireballDefinitions.SidewaysSpeed);
+                shot.Speed = EngineNames.Distance(DragonFireballDefinitions.SidewaysSpeed);
                 foreach ((string name, DragonFireballSegment segment) in new[]
                          {
                              ("fireball_rising_left", DragonFireballSegment.RisingLeft), ("fireball_rising_right", DragonFireballSegment.RisingRight),
@@ -114,12 +114,12 @@ public sealed partial class EngineAssetWriter
                     dragon.SpawnedTimeline(name, DragonFireballAnimations.Segments, DragonFireballAnimations.StartingAt[segment], EngineEnemy.EndsOnly);
                 }
 
-                projectile["timeline"] = $"{dragon.Folder}/fireball_rising_{{side}}.json";
-                projectile["falling_timeline"] = $"{dragon.Folder}/fireball_falling_{{side}}.json";
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
-                projectile["motion"] = "falling";
-                projectile["acceleration"] = EngineNames.Number(DragonFireballDefinitions.Gravity);
-                projectile["meeting_terrain"] = "passes_through";
+                projectile.Timeline = $"{dragon.Folder}/fireball_rising_{{side}}.json";
+                projectile.FallingTimeline = $"{dragon.Folder}/fireball_falling_{{side}}.json";
+                projectile.PictureOffset = EngineEnemy.NoOffset();
+                projectile.Motion = ProjectileMoves.Falling;
+                projectile.Acceleration = EngineNames.Distance(DragonFireballDefinitions.Gravity);
+                projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
                 EngineEnemy.GoneFarBelowView(projectile);
             })
             .Looks(DragonAnimations.Segments, DragonAnimations.StartingWith, static (DragonCue _) => "spit",
@@ -128,36 +128,36 @@ public sealed partial class EngineAssetWriter
                 ("attack_left", DragonSegment.AttackingFacingLeft), ("attack_right", DragonSegment.AttackingFacingRight))
             .Write();
 
-        Enemy("enemies/skultera.json", "Skultera", EnemyDefinitionId.Skultera).BodyColliders(Ordinary)
+        Enemy<EnemyValues>("enemies/skultera.json", EnemyDefinitionId.Skultera).BodyColliders(Ordinary)
             .Looks(SkulteraAnimations.Segments, SkulteraAnimations.StartingWith, static (SkulteraCue _) => "turned",
                 ("swimming_left", SkulteraSegment.SwimmingLeft), ("swimming_right", SkulteraSegment.SwimmingRight),
                 ("turning_left", SkulteraSegment.TurningLeft), ("turning_right", SkulteraSegment.TurningRight))
             .Write();
 
         // The Waver's roll is over when its timeline is; the Godot game asks the timeline, not a cue.
-        Enemy("enemies/waver.json", "Waver", EnemyDefinitionId.Waver).BodyColliders(Ordinary)
-            .Value("speed", EngineNames.Number(WaverMotionDefinitions.HorizontalSpeed))
-            .Value("wave_height", WaverMotionDefinitions.WaveHeight)
-            .Value("wave_step", WholeSteps(WaverMotionDefinitions.WaveStep))
-            .Value("spins_at", (int)WaverMotionDefinitions.SpinPlaceInHalfTurn.RawValue)
+        Enemy<WaverValues>("enemies/waver.json", EnemyDefinitionId.Waver).BodyColliders(Ordinary)
+            .With(v => v.Speed = EngineNames.Number(WaverMotionDefinitions.HorizontalSpeed))
+            .With(v => v.WaveHeight = WaverMotionDefinitions.WaveHeight)
+            .With(v => v.WaveStep = WholeSteps(WaverMotionDefinitions.WaveStep))
+            .With(v => v.SpinsAt = (int)WaverMotionDefinitions.SpinPlaceInHalfTurn.RawValue)
             .Looks(WaverAnimations.Segments, WaverAnimations.StartingWith, static (WaverCue _) => null,
                 ("steady_left", WaverSegment.SteadyFacingLeft), ("steady_right", WaverSegment.SteadyFacingRight),
                 ("spin_left", WaverSegment.SpinningFacingLeft), ("spin_right", WaverSegment.SpinningFacingRight))
             .Write();
 
         // A Zoa's animations say how fast it goes from then on.
-        Enemy("enemies/zoa.json", "Zoa", EnemyDefinitionId.Zoa).BodyColliders(Ordinary)
-            .Value("reach", ZoaSpeedDefinitions.ActivationDistance)
-            .Value("rise_speed", EngineNames.Number(ZoaSpeedDefinitions.RisingSpeed))
+        Enemy<ZoaValues>("enemies/zoa.json", EnemyDefinitionId.Zoa).BodyColliders(Ordinary)
+            .With(v => v.Reach = ZoaSpeedDefinitions.ActivationDistance)
+            .With(v => v.RiseSpeed = EngineNames.Number(ZoaSpeedDefinitions.RisingSpeed))
             .Looks(ZoaAnimations.Segments, ZoaAnimations.StartingWith, static (ZoaCue cue) => "speed:" + EngineNames.InCue(cue.LaunchSpeed),
                 ("shooting_left", ZoaSegment.FacingLeftShooting), ("shooting_right", ZoaSegment.FacingRightShooting),
                 ("rising_left", ZoaSegment.FacingLeftRising), ("rising_right", ZoaSegment.FacingRightRising))
             .Write();
 
         // An Owtch's walk says which way it walks.
-        Enemy("enemies/owtch.json", "Owtch", EnemyDefinitionId.Owtch).BodyColliders("Hurtbox")
-            .Value("burial_depth", OwtchMovementDefinitions.MaximumBurialDepth)
-            .Value("sink_chance", OwtchMovementDefinitions.Sinks.TakingValues)
+        Enemy<OwtchValues>("enemies/owtch.json", EnemyDefinitionId.Owtch).BodyColliders("Hurtbox")
+            .With(v => v.BurialDepth = OwtchMovementDefinitions.MaximumBurialDepth)
+            .With(v => v.SinkChance = OwtchMovementDefinitions.Sinks.TakingValues)
             .Looks(OwtchAnimations.Segments, OwtchAnimations.StartingWith, static (OwtchCue cue) => "move:" + EngineNames.Side(cue.Direction),
                 ("moving_left", OwtchSegment.MovingLeft), ("moving_right", OwtchSegment.MovingRight))
             .Write();
@@ -181,37 +181,37 @@ public sealed partial class EngineAssetWriter
                  })
         {
             // The debris it throws up: two pieces to each side, an outer and an inner, which fall through everything.
-            var pieces = new System.Text.Json.Nodes.JsonArray();
+            var pieces = [];
             foreach (PixelVelocity<RoomPixels> thrown in new[] { MetalParticleBurstDefinitions.OuterRightVelocity, MetalParticleBurstDefinitions.InnerRightVelocity })
             {
-                pieces.Add(new System.Text.Json.Nodes.JsonObject
+                pieces.Add(new()
                 {
-                    ["side"] = MetalParticleBurstDefinitions.SideOffset,
-                    ["across"] = EngineNames.Number(thrown.X),
-                    ["up"] = EngineNames.Number(-thrown.Y),
+                    Side = MetalParticleBurstDefinitions.SideOffset,
+                    Across = EngineNames.Number(thrown.X),
+                    Up = EngineNames.Number(-thrown.Y),
                 });
             }
 
-            Enemy($"enemies/{file}.json", "Diver", id).BodyColliders(Ordinary)
-                .Value("reach", reach)
-                .Value("dive_speed", diveSpeed)
-                .Value("distance_per_speed", distancePerSpeed)
-                .Value("drift", drift)
-                .Value("burrow_updates", burrowUpdates)
-                .Value("debris_at", debrisAt)
-                .Group("debris", pieces)
+            Enemy<DiverValues>($"enemies/{file}.json", id).BodyColliders(Ordinary)
+                .With(v => v.Reach = reach)
+                .With(v => v.DiveSpeed = diveSpeed)
+                .With(v => v.DistancePerSpeed = distancePerSpeed)
+                .With(v => v.Drift = drift)
+                .With(v => v.BurrowUpdates = burrowUpdates)
+                .With(v => v.DebrisAt = debrisAt)
+                .With(v => v.Debris = pieces)
                 .Shot("debris", RoomEnemyProjectileKind.SkreeMetareeParticle, (diver, _, projectile) =>
                 {
-                    projectile["timeline"] = diver.SpawnedTimeline("debris", SkreeMetareeParticleAnimations.Segments,
+                    projectile.Timeline = diver.SpawnedTimeline("debris", SkreeMetareeParticleAnimations.Segments,
                         SkreeMetareeParticleAnimations.StartingAt[debris], EngineEnemy.EndsOnly);
-                    projectile["picture_offset"] = EngineEnemy.NoOffset();
-                    projectile["motion"] = "falling";
-                    projectile["acceleration"] = EngineNames.Number(MetalParticleBurstDefinitions.Gravity);
-                    projectile["meeting_terrain"] = "passes_through";
+                    projectile.PictureOffset = EngineEnemy.NoOffset();
+                    projectile.Motion = ProjectileMoves.Falling;
+                    projectile.Acceleration = EngineNames.Distance(MetalParticleBurstDefinitions.Gravity);
+                    projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
                     EngineEnemy.GoneOutOfView(projectile);
                 })
-                .Value("dive_sound", EngineNames.Sound(EnemySoundEffectDefinitions.DiveSound))
-                .Value("burrow_sound", EngineNames.Sound(EnemySoundEffectDefinitions.BurrowSound))
+                .With(v => v.DiveSound = EngineNames.Sound(EnemySoundEffectDefinitions.DiveSound))
+                .With(v => v.BurrowSound = EngineNames.Sound(EnemySoundEffectDefinitions.BurrowSound))
                 .Looks(SkreeMetareeAnimations.Segments, SkreeMetareeAnimations.StartingWith,
                     static (SkreeMetareeCue cue) => cue.Kind == SkreeMetareeCueKind.SetAttackReady ? "ready" : EngineNames.AlwaysActive,
                     ("idle", idle), ("windup", windup), ("dive", dive))
@@ -228,13 +228,13 @@ public sealed partial class EngineAssetWriter
         {
             HopperKind kind = HopperKindDefinitions.Kinds[id];
             HopperSegment Of(HopperSurface surface, HopperPhase phase) => HopperAnimationDefinitions.Animations[new(kind, surface, phase)];
-            Enemy($"enemies/{file}.json", "Hopper", id).BodyColliders(Ordinary)
-                .Value("across_speed", HopperHopDefinitions.HorizontalSpeed)
-                .Value("small_hop_height", Whole(HopperHopDefinitions.SmallHop.Height))
-                .Value("small_hop_step", MarkParts(HopperHopDefinitions.SmallHop.StepPerPass))
-                .Value("big_hop_height", Whole(HopperHopDefinitions.BigHop.Height))
-                .Value("big_hop_step", MarkParts(HopperHopDefinitions.BigHop.StepPerPass))
-                .Value("fastest_mark", EngineNames.Marks(HopperHopDefinitions.FastestReturnPlace))
+            Enemy<HopperValues>($"enemies/{file}.json", id).BodyColliders(Ordinary)
+                .With(v => v.AcrossSpeed = HopperHopDefinitions.HorizontalSpeed)
+                .With(v => v.SmallHopHeight = Whole(HopperHopDefinitions.SmallHop.Height))
+                .With(v => v.SmallHopStep = MarkParts(HopperHopDefinitions.SmallHop.StepPerPass))
+                .With(v => v.BigHopHeight = Whole(HopperHopDefinitions.BigHop.Height))
+                .With(v => v.BigHopStep = MarkParts(HopperHopDefinitions.BigHop.StepPerPass))
+                .With(v => v.FastestMark = EngineNames.Marks(HopperHopDefinitions.FastestReturnPlace))
                 .Looks(HopperAnimations.Segments, HopperAnimations.StartingWith,
                     static (HopperCue cue) => cue switch
                     {

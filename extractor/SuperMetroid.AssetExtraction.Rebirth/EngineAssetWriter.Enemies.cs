@@ -50,7 +50,7 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>The Atomic: its four ways of spinning.</summary>
     private void WriteAtomic() =>
-        Enemy("enemies/atomic.json", "Atomic", EnemyDefinitionId.Atomic).BodyColliders(Ordinary)
+        Enemy<EnemyValues>("enemies/atomic.json", EnemyDefinitionId.Atomic).BodyColliders(Ordinary)
             .Looks(AtomicAnimations.Segments, AtomicAnimations.StartingWith,
                 ("up_right_turning", AtomicSegment.UpRightTurning), ("up_left_turning", AtomicSegment.UpLeftTurning),
                 ("up_right_turning_back", AtomicSegment.UpRightTurningBack), ("up_left_turning_back", AtomicSegment.UpLeftTurningBack))
@@ -72,14 +72,14 @@ public sealed partial class EngineAssetWriter
         ];
         foreach ((string file, EnemyDefinitionId id, CrawlerAnimationFamily family) in kinds)
         {
-            EngineEnemy crawler = Enemy($"enemies/{file}.json", "Crawler", id).BodyColliders(Ordinary);
+            var crawler = Enemy<CrawlerValues>($"enemies/{file}.json", id).BodyColliders(Ordinary);
 
             // It lets go of its surface as the shake of a super missile striking a wall begins, and at no other.
-            crawler.Data["falls_with_shake"] = Shake(SuperMissileDefinitions.WallImpactEarthquake, SuperMissileDefinitions.EarthquakeDuration);
+            crawler.Data.FallsWithShake = Shake(SuperMissileDefinitions.WallImpactEarthquake, SuperMissileDefinitions.EarthquakeDuration);
             crawler
-                .Value("landing_speed", EngineNames.Number(CrawlerMotionDefinitions.DefaultCrawlSpeed.X))
+                .With(v => v.LandingSpeed = EngineNames.Number(CrawlerMotionDefinitions.DefaultCrawlSpeed.X))
                 // The orange Zoomer is the one that turns toward Samus.
-                .Value("pursues", id == EnemyDefinitionId.OrangeZoomer)
+                .With(v => v.Pursues = id == EnemyDefinitionId.OrangeZoomer)
                 .Looks(CrawlerAnimations.Segments, CrawlerAnimations.StartingWith,
                     ("floor", CrawlerSurfaceAnimations.AnimationFor(family, CrawlerSurfaceOrientation.OnFloor)),
                     ("ceiling", CrawlerSurfaceAnimations.AnimationFor(family, CrawlerSurfaceOrientation.OnCeiling)),
@@ -92,36 +92,36 @@ public sealed partial class EngineAssetWriter
     /// <summary>The enemies whose animations raise nothing the Godot game hears, and whose values are their types' own.</summary>
     private void WriteSimpleEnemies()
     {
-        Enemy("enemies/boulder.json", "Boulder", EnemyDefinitionId.Boulder).BodyColliders(Ordinary)
-            .Value("first_rebound_mark", EngineNames.Marks(BoulderMotionDefinitions.FirstReboundBounceSpeed))
-            .Value("fastest_bouncing_mark", EngineNames.Marks(BoulderMotionDefinitions.MaximumBouncingSpeed))
-            .Value("bouncing_travel_step", MarkParts(BoulderMotionDefinitions.BouncingTravelSpeedStep))
-            .Value("rolling_travel_step", MarkParts(BoulderMotionDefinitions.RollingTravelSpeedStep))
-            .Value("fastest_rolling_mark", EngineNames.Marks(BoulderMotionDefinitions.MaximumRollingTravelSpeed))
-            .Value("ground_reach", BoulderMotionDefinitions.RollingGroundReach)
-            .Value("break_effect", DustFile(BoulderMotionDefinitions.BreakDust))
-            .Value("break_sound", EngineNames.Sound(EnemySoundEffectDefinitions.BoulderBreakSound))
-            .Value("impact_sound", EngineNames.Sound(EnemySoundEffectDefinitions.BoulderImpactSound))
+        Enemy<BoulderValues>("enemies/boulder.json", EnemyDefinitionId.Boulder).BodyColliders(Ordinary)
+            .With(v => v.FirstReboundMark = EngineNames.Marks(BoulderMotionDefinitions.FirstReboundBounceSpeed))
+            .With(v => v.FastestBouncingMark = EngineNames.Marks(BoulderMotionDefinitions.MaximumBouncingSpeed))
+            .With(v => v.BouncingTravelStep = MarkParts(BoulderMotionDefinitions.BouncingTravelSpeedStep))
+            .With(v => v.RollingTravelStep = MarkParts(BoulderMotionDefinitions.RollingTravelSpeedStep))
+            .With(v => v.FastestRollingMark = EngineNames.Marks(BoulderMotionDefinitions.MaximumRollingTravelSpeed))
+            .With(v => v.GroundReach = BoulderMotionDefinitions.RollingGroundReach)
+            .With(v => v.BreakEffect = DustFile(BoulderMotionDefinitions.BreakDust))
+            .With(v => v.BreakSound = EngineNames.Sound(EnemySoundEffectDefinitions.BoulderBreakSound))
+            .With(v => v.ImpactSound = EngineNames.Sound(EnemySoundEffectDefinitions.BoulderImpactSound))
             // Where on the curve each of its rebounds starts, one for each time it lands; after the last it rolls.
-            .Group("rebound_marks", EngineNames.List(Enumerable.Range(0, BoulderBounces.ImpactCount).Select(landed => EngineNames.Marks(BoulderBounces.RestartPlace(landed)))))
+            .With(v => v.ReboundMarks = EngineNames.List(Enumerable.Range(0, BoulderBounces.ImpactCount).Select(landed => EngineNames.Marks(BoulderBounces.RestartPlace(landed)))))
             .Looks(BoulderAnimations.Segments, BoulderAnimations.StartingWith, ("left", BoulderSegment.Left), ("right", BoulderSegment.Right))
             .Write();
-        Enemy("enemies/bull.json", "Bull", EnemyDefinitionId.Bull).BodyColliders(Ordinary)
-            .Value("acceleration_step", EngineNames.Number(BullMovementDefinitions.AccelerationStep))
-            .Value("kick_acceleration", EngineNames.Number(BullMovementDefinitions.ShotKickAcceleration))
-            .Value("kick_speed", EngineNames.Number(BullMovementDefinitions.ShotKickSpeed))
-            .Value("kick_guard_updates", BullMovementDefinitions.ShotReactionGuardDuration)
-            .Value("off_target_turn", (int)BullMovementDefinitions.OffTargetTurn.RawValue)
-            .Value("wait_updates", BullMovementDefinitions.MovementDelay)
+        Enemy<BullValues>("enemies/bull.json", EnemyDefinitionId.Bull).BodyColliders(Ordinary)
+            .With(v => v.AccelerationStep = EngineNames.Number(BullMovementDefinitions.AccelerationStep))
+            .With(v => v.KickAcceleration = EngineNames.Number(BullMovementDefinitions.ShotKickAcceleration))
+            .With(v => v.KickSpeed = EngineNames.Number(BullMovementDefinitions.ShotKickSpeed))
+            .With(v => v.KickGuardUpdates = BullMovementDefinitions.ShotReactionGuardDuration)
+            .With(v => v.OffTargetTurn = (int)BullMovementDefinitions.OffTargetTurn.RawValue)
+            .With(v => v.WaitUpdates = BullMovementDefinitions.MovementDelay)
             .Looks(BullAnimations.Segments, BullAnimations.StartingWith, ("idle", BullSegment.Idle))
             .Timeline("shot", BullAnimations.Segments, BullAnimations.Shot)
             .Write();
-        Enemy("enemies/multiviola.json", "Multiviola", EnemyDefinitionId.Multiviola).BodyColliders(Ordinary)
+        Enemy<EnemyValues>("enemies/multiviola.json", EnemyDefinitionId.Multiviola).BodyColliders(Ordinary)
             .Looks(MultiviolaAnimations.Segments, MultiviolaAnimations.StartingWith, ("flying", MultiviolaSegment.Flying))
             .Write();
-        Enemy("enemies/fireflea.json", "Fireflea", EnemyDefinitionId.Fireflea).BodyColliders(Ordinary)
+        Enemy<FirefleaValues>("enemies/fireflea.json", EnemyDefinitionId.Fireflea).BodyColliders(Ordinary)
             // The second death its touch runs on a place her body's blow already emptied names the small explosion.
-            .Value("second_death_effect", DeathFile(EnemyDeathExplosion.Small))
+            .With(v => v.SecondDeathEffect = DeathFile(EnemyDeathExplosion.Small))
             .Looks(FirefleaAnimations.Segments, FirefleaAnimations.StartingWith, ("flying", FirefleaSegment.BrightestWingbeat))
             .Write();
         foreach ((string file, EnemyDefinitionId id) in new[]
@@ -129,35 +129,35 @@ public sealed partial class EngineAssetWriter
                      ("mellow", EnemyDefinitionId.Mellow), ("mella", EnemyDefinitionId.Mella), ("maridia_fly", EnemyDefinitionId.MaridiaFly),
                  })
         {
-            Enemy($"enemies/{file}.json", "Fly", id).BodyColliders(Ordinary)
-                .Value("reach", FlyMotionDefinitions.AttackHorizontalRange)
-                .Value("wheel_step", FlyMotionDefinitions.CircleTurnSteps)
-                .Value("rest_updates", FlyMotionDefinitions.AttackCooldown)
-                .Value("dive_across_speed", FlyMotionDefinitions.DiveAcrossSpeed)
-                .Value("dive_down_speed", FlyMotionDefinitions.DiveDownSpeed)
+            Enemy<FlyValues>($"enemies/{file}.json", id).BodyColliders(Ordinary)
+                .With(v => v.Reach = FlyMotionDefinitions.AttackHorizontalRange)
+                .With(v => v.WheelStep = FlyMotionDefinitions.CircleTurnSteps)
+                .With(v => v.RestUpdates = FlyMotionDefinitions.AttackCooldown)
+                .With(v => v.DiveAcrossSpeed = FlyMotionDefinitions.DiveAcrossSpeed)
+                .With(v => v.DiveDownSpeed = FlyMotionDefinitions.DiveDownSpeed)
                 .Looks(FlyAnimations.Segments, FlyAnimations.StartingWith, ("flying", FlySegment.Flight))
                 .Write();
         }
 
         // Every room that places a Kago places it solid to Samus: she stands on it and is stopped by it.
-        WithKagoBug(Enemy("enemies/kago.json", "Kago", EnemyDefinitionId.Kago).BodyColliders("Body", "Solid", "Hurtbox")
-            .Value("shake_strength", ShakeStrength(KagoDefinitions.ShotQuake))
-            .Value("shake_updates", KagoDefinitions.ShotQuakeDuration)
-            .Value("shake_way", ShakeWayName(KagoDefinitions.ShotQuake))
-            .Value("shake_reach", ShakeReachName(KagoDefinitions.ShotQuake))
+        WithKagoBug(Enemy<KagoValues>("enemies/kago.json", EnemyDefinitionId.Kago).BodyColliders("Body", "Solid", "Hurtbox")
+            .With(v => v.ShakeStrength = ShakeStrength(KagoDefinitions.ShotQuake))
+            .With(v => v.ShakeUpdates = KagoDefinitions.ShotQuakeDuration)
+            .With(v => v.ShakeWay = ShakeWayOf(KagoDefinitions.ShotQuake))
+            .With(v => v.ShakeReach = ShakeReachOf(KagoDefinitions.ShotQuake))
             .Looks(KagoAnimations.Segments, KagoAnimations.StartingWith, ("slow", KagoSegment.Slow), ("fast", KagoSegment.Fast)))
             .Write();
-        Enemy("enemies/mochtroid.json", "Mochtroid", EnemyDefinitionId.Mochtroid).BodyColliders(Ordinary)
-            .Value("attached_speed", Whole(MochtroidBehaviorDefinitions.AttachedSpeed))
-            .Value("bite_every", MochtroidBehaviorDefinitions.AttachedDrainPeriod)
-            .Value("fastest_flight", Whole(MochtroidBehaviorDefinitions.FastestFlight))
-            .Value("feeding_sound_every", MetroidCadenceDefinitions.DrainSound.Period)
-            .Value("feeding_sound_least_energy", MetroidBehaviorDefinitions.DrainSoundLeastHealth)
-            .Value("feeding_sound", EngineNames.Sound(RoomSound.IncrementalEnergy))
+        Enemy<MochtroidValues>("enemies/mochtroid.json", EnemyDefinitionId.Mochtroid).BodyColliders(Ordinary)
+            .With(v => v.AttachedSpeed = Whole(MochtroidBehaviorDefinitions.AttachedSpeed))
+            .With(v => v.BiteEvery = MochtroidBehaviorDefinitions.AttachedDrainPeriod)
+            .With(v => v.FastestFlight = Whole(MochtroidBehaviorDefinitions.FastestFlight))
+            .With(v => v.FeedingSoundEvery = MetroidCadenceDefinitions.DrainSound.Period)
+            .With(v => v.FeedingSoundLeastEnergy = MetroidBehaviorDefinitions.DrainSoundLeastHealth)
+            .With(v => v.FeedingSound = EngineNames.Sound(RoomSound.IncrementalEnergy))
             .Looks(MochtroidAnimations.Segments, MochtroidAnimations.StartingWith,
                 ("free", MochtroidSegment.FreeFlight), ("attached", MochtroidSegment.Attached))
             .Write();
-        var hops = new System.Text.Json.Nodes.JsonObject();
+        var hops = new();
         foreach ((string name, PuyoHopType type) in new[]
                  {
                      ("small", PuyoHopType.NormalSmall), ("big", PuyoHopType.NormalBig), ("long", PuyoHopType.NormalLong), ("giant", PuyoHopType.Giant),
@@ -166,36 +166,36 @@ public sealed partial class EngineAssetWriter
                  })
         {
             PuyoHopDefinition hop = PuyoHopDefinitions.Hops[type];
-            hops[name] = new System.Text.Json.Nodes.JsonObject
+            hops[name] = new()
             {
-                ["height"] = hop.JumpHeight,
-                ["across"] = hop.XPixels,
+                Height = hop.JumpHeight,
+                Across = hop.XPixels,
                 // Both steps are in the parts of a mark the Godot game's curve counts by, which are the old game's.
-                ["search_step"] = hop.LaunchSearchStep.InTwoHundredFiftySixthsOfMark,
-                ["curve_step"] = hop.CurveStep.InTwoHundredFiftySixthsOfMark,
-                ["drop_speed"] = EngineNames.Number(hop.DropSpeed),
+                SearchStep = hop.LaunchSearchStep.InTwoHundredFiftySixthsOfMark,
+                CurveStep = hop.CurveStep.InTwoHundredFiftySixthsOfMark,
+                DropSpeed = EngineNames.Number(hop.DropSpeed),
             };
         }
 
-        Enemy("enemies/puyo.json", "Puyo", EnemyDefinitionId.Puyo).BodyColliders(Ordinary)
-            .Group("hops", hops)
+        Enemy<PuyoValues>("enemies/puyo.json", EnemyDefinitionId.Puyo).BodyColliders(Ordinary)
+            .With(v => v.Hops = hops)
             .Looks(PuyoAnimations.Segments, PuyoAnimations.StartingWith,
                 ("grounded_slow", PuyoSegment.GroundedSlow), ("grounded_medium", PuyoSegment.GroundedMedium),
                 ("grounded_fast", PuyoSegment.GroundedFast), ("upright", PuyoSegment.Upright),
                 ("tilted_left", PuyoSegment.TiltedLeft), ("tilted_right", PuyoSegment.TiltedRight),
                 ("tilted_far_left", PuyoSegment.TiltedFarLeft), ("tilted_far_right", PuyoSegment.TiltedFarRight))
             .Write();
-        Enemy("enemies/dead_torizo.json", "DeadTorizo", EnemyDefinitionId.CorpseTorizo).BodyColliders("Body", "Hurtbox", "Solid")
+        Enemy<DeadTorizoValues>("enemies/dead_torizo.json", EnemyDefinitionId.CorpseTorizo).BodyColliders("Body", "Hurtbox", "Solid")
 
-            .Value("rows", DeadTorizoCorpseDefinitions.RowCount)
-            .Value("sand_rows", DeadTorizoCorpseDefinitions.SandRowCount)
-            .Value("sand_lines", DeadTorizoCorpseDefinitions.SandLines)
-            .Value("sand_line_updates", DeadTorizoCorpseDefinitions.RotUpdatesPerSandLine)
-            .Value("dust_effect", DustFile(DustExplosionAnimation.CorpseDustCloud))
-            .Value("dust_sound", EngineNames.Sound(EnemySound.LiquidDamage))
-            .Group("touch_areas", EngineNames.List(DeadTorizoTouchDefinitions.TouchHitboxes.ToArray().Select(area => (System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonObject
+            .With(v => v.Rows = DeadTorizoCorpseDefinitions.RowCount)
+            .With(v => v.SandRows = DeadTorizoCorpseDefinitions.SandRowCount)
+            .With(v => v.SandLines = DeadTorizoCorpseDefinitions.SandLines)
+            .With(v => v.SandLineUpdates = DeadTorizoCorpseDefinitions.RotUpdatesPerSandLine)
+            .With(v => v.DustEffect = DustFile(DustExplosionAnimation.CorpseDustCloud))
+            .With(v => v.DustSound = EngineNames.Sound(EnemySound.LiquidDamage))
+            .With(v => v.TouchAreas = EngineNames.List(DeadTorizoTouchDefinitions.TouchHitboxes.ToArray().Select(area => (System.Text.Json.Nodes.JsonNode)new()
             {
-                ["left"] = area.Left, ["top"] = area.Top, ["right"] = area.Right, ["bottom"] = area.Bottom,
+                Left = area.Left, Top = area.Top, Right = area.Right, Bottom = area.Bottom,
             })))
             .Looks(DeadTorizoAnimations.Segments, DeadTorizoAnimations.StartingWith, ("corpse", DeadTorizoSegment.Stationary))
             .Write();
@@ -208,8 +208,8 @@ public sealed partial class EngineAssetWriter
                      ("grapple_ripper", EnemyDefinitionId.GrappleRipper, RipperSegment.GrappleRipperMovingLeft, RipperSegment.GrappleRipperMovingRight),
                  })
         {
-            Enemy($"enemies/{file}.json", "Ripper", id).BodyColliders(Ordinary)
-                .Value("can_be_latched", id == EnemyDefinitionId.GrappleRipper)
+            Enemy<RipperValues>($"enemies/{file}.json", id).BodyColliders(Ordinary)
+                .With(v => v.Latchable = id == EnemyDefinitionId.GrappleRipper)
                 .Looks(RipperAnimations.Segments, RipperAnimations.StartingWith, ("left", left), ("right", right))
                 .Write();
         }
@@ -218,38 +218,38 @@ public sealed partial class EngineAssetWriter
     /// <summary>The bugs that live in pipes: four kinds over three Godot types.</summary>
     private void WritePipeBugs()
     {
-        Enemy("enemies/zeb.json", "PipeBug", EnemyDefinitionId.Zeb).BodyColliders("Hurtbox")
-            .Value("emergence_height", PipeBugDefinitions.BrinstarEmergenceHeight)
-            .Value("flight_step", PipeBugDefinitions.BrinstarFlightStep)
-            .Value("respawn_wait", PipeBugDefinitions.BrinstarRespawnWait)
-            .Value("trigger_top", PipeBugDefinitions.BrinstarTriggerTop)
-            .Value("trigger_width", PipeBugDefinitions.BrinstarTriggerWidth)
+        Enemy<PipeBugValues>("enemies/zeb.json", EnemyDefinitionId.Zeb).BodyColliders("Hurtbox")
+            .With(v => v.EmergenceHeight = PipeBugDefinitions.BrinstarEmergenceHeight)
+            .With(v => v.FlightStep = PipeBugDefinitions.BrinstarFlightStep)
+            .With(v => v.RespawnWait = PipeBugDefinitions.BrinstarRespawnWait)
+            .With(v => v.TriggerTop = PipeBugDefinitions.BrinstarTriggerTop)
+            .With(v => v.TriggerWidth = PipeBugDefinitions.BrinstarTriggerWidth)
             .Looks(PipeBugAnimations.Segments, PipeBugAnimations.StartingWith,
                 ("rising_left", PipeBugSegment.ZebRisingLeft), ("rising_right", PipeBugSegment.ZebRisingRight),
                 ("shooting_left", PipeBugSegment.ZebShootingLeft), ("shooting_right", PipeBugSegment.ZebShootingRight))
             .Write();
-        Enemy("enemies/zebbo.json", "PipeBug", EnemyDefinitionId.Zebbo).BodyColliders("Hurtbox")
-            .Value("emergence_height", PipeBugDefinitions.BrinstarEmergenceHeight)
-            .Value("flight_step", PipeBugDefinitions.BrinstarFlightStep)
-            .Value("respawn_wait", PipeBugDefinitions.BrinstarRespawnWait)
-            .Value("trigger_top", PipeBugDefinitions.BrinstarTriggerTop)
-            .Value("trigger_width", PipeBugDefinitions.BrinstarTriggerWidth)
+        Enemy<PipeBugValues>("enemies/zebbo.json", EnemyDefinitionId.Zebbo).BodyColliders("Hurtbox")
+            .With(v => v.EmergenceHeight = PipeBugDefinitions.BrinstarEmergenceHeight)
+            .With(v => v.FlightStep = PipeBugDefinitions.BrinstarFlightStep)
+            .With(v => v.RespawnWait = PipeBugDefinitions.BrinstarRespawnWait)
+            .With(v => v.TriggerTop = PipeBugDefinitions.BrinstarTriggerTop)
+            .With(v => v.TriggerWidth = PipeBugDefinitions.BrinstarTriggerWidth)
             .Looks(PipeBugAnimations.Segments, PipeBugAnimations.StartingWith,
                 ("rising_left", PipeBugSegment.ZebboRisingLeft), ("rising_right", PipeBugSegment.ZebboRisingRight),
                 ("shooting_left", PipeBugSegment.ZebboShootingLeft), ("shooting_right", PipeBugSegment.ZebboShootingRight))
             .Write();
-        Enemy("enemies/gamet.json", "Gamet", EnemyDefinitionId.Gamet).BodyColliders("Hurtbox")
-            .Value("rise_speed", Whole(PipeBugDefinitions.NorfairRiseSpeed))
+        Enemy<GametValues>("enemies/gamet.json", EnemyDefinitionId.Gamet).BodyColliders("Hurtbox")
+            .With(v => v.RiseSpeed = Whole(PipeBugDefinitions.NorfairRiseSpeed))
             .Looks(PipeBugAnimations.Segments, PipeBugAnimations.StartingWith,
                 ("rising_left", PipeBugSegment.GametRisingLeft), ("rising_right", PipeBugSegment.GametRisingRight),
                 ("flying_left", PipeBugSegment.GametFlyingLeft), ("flying_right", PipeBugSegment.GametFlyingRight))
             .Write();
-        Enemy("enemies/geega.json", "Geega", EnemyDefinitionId.Geega).BodyColliders("Hurtbox")
-            .Value("emergence_delay", PipeBugDefinitions.YellowEmergenceDelay)
-            .Value("swoop_distance", PipeBugDefinitions.YellowArcTriggerDistance)
-            .Value("swoop_start_mark", EngineNames.Marks(PipeBugDefinitions.YellowArcStart))
-            .Value("trigger_distance", PipeBugDefinitions.YellowTriggerDistance)
-            .Value("trigger_height", PipeBugDefinitions.YellowTriggerHeight)
+        Enemy<GeegaValues>("enemies/geega.json", EnemyDefinitionId.Geega).BodyColliders("Hurtbox")
+            .With(v => v.EmergenceDelay = PipeBugDefinitions.YellowEmergenceDelay)
+            .With(v => v.SwoopDistance = PipeBugDefinitions.YellowArcTriggerDistance)
+            .With(v => v.SwoopStartMark = EngineNames.Marks(PipeBugDefinitions.YellowArcStart))
+            .With(v => v.TriggerDistance = PipeBugDefinitions.YellowTriggerDistance)
+            .With(v => v.TriggerHeight = PipeBugDefinitions.YellowTriggerHeight)
             .Looks(PipeBugAnimations.Segments, PipeBugAnimations.StartingWith,
                 ("flying_left", PipeBugSegment.GeegaFlyingLeft), ("flying_right", PipeBugSegment.GeegaFlyingRight),
                 ("arcing_left", PipeBugSegment.GeegaArcingLeft), ("arcing_right", PipeBugSegment.GeegaArcingRight))
@@ -272,14 +272,14 @@ public sealed partial class EngineAssetWriter
                      ("kamer", EnemyDefinitionId.Kamer, ShutterSegment.KamerPlatform),
                  })
         {
-            Enemy($"enemies/{file}.json", "Shutter", id).BodyColliders("Body", "Hurtbox", "Solid")
-                .Value("activation_sound", EngineNames.Sound(ShutterMovingSound))
+            Enemy<ShutterValues>($"enemies/{file}.json", id).BodyColliders("Body", "Hurtbox", "Solid")
+                .With(v => v.ActivationSound = EngineNames.Sound(ShutterMovingSound))
                 .Looks(ShutterAnimations.Segments, ShutterAnimations.StartingWith, ("idle", look))
                 .Write();
         }
 
-        Enemy("enemies/shutter_growing.json", "GrowingShutter", EnemyDefinitionId.ShutterGrowing).BodyColliders("Body", "Hurtbox", "Solid")
-            .Value("activation_sound", EngineNames.Sound(ShutterMovingSound))
+        Enemy<GrowingShutterValues>("enemies/shutter_growing.json", EnemyDefinitionId.ShutterGrowing).BodyColliders("Body", "Hurtbox", "Solid")
+            .With(v => v.ActivationSound = EngineNames.Sound(ShutterMovingSound))
             .Looks(ShutterAnimations.Segments, ShutterAnimations.StartingWith,
                 ("quarter", ShutterSegment.QuarterGrown), ("half", ShutterSegment.HalfGrown),
                 ("three_quarters", ShutterSegment.ThreeQuartersGrown), ("full", ShutterSegment.FullyGrown))

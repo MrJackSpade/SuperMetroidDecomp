@@ -23,7 +23,7 @@ public sealed partial class EngineAssetWriter
         const string directory = AssetFamilyNames.RoomObjectStationVisualDirectoryName, folder = "objects/station";
         const int block = EngineRoomObjects.Block;
         static string Frame(StationDraw draw) => EngineSheets.FileName(draw.ToString()).Replace('_', '-');
-        static JsonObject At(int x, int y) => new() { ["x"] = x, ["y"] = y };
+        static JsonObject At(int x, int y) => new() { X = x, Y = y };
 
         // A station's display, placed from the station's own top-left corner. The Godot game's station stands where
         // Samus uses it from: one she runs against at the block of its left arm, in the arms' row; one she stands in
@@ -42,8 +42,8 @@ public sealed partial class EngineAssetWriter
                     throw new InvalidDataException($"The station frames {first} and {other} of one animation do not cover the same blocks.");
             }
 
-            JsonObject timeline = EngineTimelines.Of(lead, cycle, draw => RoomObjects.Picture(directory, Frame(draw), folder), static (NoAnimationCue _) => null);
-            timeline["offset"] = At(stationX + left * block, stationY + top * block);
+            TimelineData timeline = EngineTimelines.Of(lead, cycle, draw => RoomObjects.Picture(directory, Frame(draw), folder), static (NoAnimationCue _) => null);
+            timeline.Offset = At(stationX + left * block, stationY + top * block);
             return timeline;
         }
 
@@ -62,17 +62,17 @@ public sealed partial class EngineAssetWriter
             string band = EnemySheetDefinitions.ProjectileFrameName(EnemyProjectileFrameId.SaveStationElectricityBand);
             EngineSheetPictures pictures = _sheets.CutSpawned(_tree, "objects/station/electricity", EngineSheets.SharedSpawner, [band]);
             Offset16<RoomBlocks> from = SaveStationElectricityDefinitions.BlocksFromTrigger;
-            var steps = new JsonArray();
+            var steps = [];
             foreach (IAnimationBeat<Offset16<RoomPixels>, EnemyProjectileCommonCue> beat in lead)
             {
                 switch (beat)
                 {
                     case AnimationBeat<Offset16<RoomPixels>, EnemyProjectileCommonCue>.Frame frame:
-                        steps.Add(new JsonObject
+                        steps.Add(new()
                         {
-                            ["picture"] = pictures.Of(band),
-                            ["updates"] = frame.Duration,
-                            ["offset"] = At(frame.Shown.X, frame.Shown.Y),
+                            Picture = pictures.Of(band),
+                            Updates = frame.Duration,
+                            Offset = At(frame.Shown.X, frame.Shown.Y),
                         });
                         break;
                     case AnimationBeat<Offset16<RoomPixels>, EnemyProjectileCommonCue>.Event { Raised: EnemyProjectileCommonCue.Signal { Kind: EnemyProjectileCommonCueKind.Delete } }:
@@ -83,10 +83,10 @@ public sealed partial class EngineAssetWriter
                 }
             }
 
-            _tree.WriteData("objects/save_station_electricity.json", new JsonObject
+            _tree.WriteData("objects/save_station_electricity.json", new()
             {
-                ["steps"] = steps,
-                ["offset"] = At(savePadX + from.X * block + pictures.OffsetX, savePadY + from.Y * block + pictures.OffsetY),
+                Steps = steps,
+                Offset = At(savePadX + from.X * block + pictures.OffsetX, savePadY + from.Y * block + pictures.OffsetY),
             });
         }
 
@@ -110,10 +110,10 @@ public sealed partial class EngineAssetWriter
                 string Pose(StationAccessPose pose) => RoomObjects.Picture(
                     directory, Frame(pose == StationAccessPose.Extended ? arm.Extended : arm.Retracted), folder, OwnBlock,
                     name: $"{Frame(pose == StationAccessPose.Extended ? arm.Extended : arm.Retracted)}-arm");
-                JsonObject timeline = EngineTimelines.Of(
+                TimelineData timeline = EngineTimelines.Of(
                     StationAccessTimingDefinitions.Segments, StationAccessTimingDefinitions.Use, Pose,
                     static (StationAccessCue cue) => cue == StationAccessCue.Disengages ? EngineNames.SoundCue(EnemySound.StationDisengaged) : null);
-                timeline["offset"] = At((rule.ColumnsToAccessOn(side) - rule.LeftOffset) * block, 0);
+                timeline.Offset = At((rule.ColumnsToAccessOn(side) - rule.LeftOffset) * block, 0);
                 _tree.WriteData($"objects/{name}_arm_{EngineNames.Side(side)}.json", timeline);
             }
         }

@@ -178,14 +178,14 @@ public sealed partial class EngineAssetWriter
         JsonObject timeline = BlockAnimationLoopDefinitions.EffectOverlayAnimations.TryGetValue(effect.Type, out BlockAnimation animation)
             ? EngineTimelines.Of<ArtworkFrame, NoAnimationCue>([], BlockAnimationLoopDefinitions.IdleLoops[animation].Select(IAnimationBeat<ArtworkFrame, NoAnimationCue> (beat) => beat),
                 frame => Picture(animation, frame.Name, "_" + EngineSheets.FileName(frame.Name)), _ => null)
-            : new JsonObject
+            : new()
             {
-                ["steps"] = new JsonArray(new JsonObject { ["picture"] = Picture(null, "", ""), ["updates"] = 1 }),
-                ["loops_to"] = 0,
+                Steps = [new() { Picture = Picture(null, "", ""), Updates = 1 }],
+                LoopsTo = 0,
             };
         (int placedX, int placedY) = placed ?? throw new InvalidDataException($"The effect {effect.Type} shows no picture of {subject}.");
         if ((placedX, placedY) != (0, 0))
-            timeline["offset"] = new JsonObject { ["x"] = -placedX, ["y"] = -placedY };
+            timeline.Offset = new() { X = -placedX, Y = -placedY };
         return timeline;
     }
 
@@ -254,46 +254,46 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static JsonObject BackdropWave(IEnumerable<int> offsets, int updates, bool down, bool belowSurface, int shownAtStart) => new()
     {
-        ["offsets"] = new JsonArray([.. offsets.Select(offset => (JsonNode)offset)]),
-        ["updates"] = updates,
-        ["down"] = down,
-        ["below_surface"] = belowSurface,
-        ["moves_down"] = !belowSurface,
-        ["shown_at_start"] = shownAtStart,
+        Offsets = [.. offsets.Select(offset => offset)],
+        Updates = updates,
+        Down = down,
+        BelowSurface = belowSurface,
+        MovesDown = !belowSurface,
+        ShownAtStart = shownAtStart,
     };
 
     /// <summary>The data of a liquid's type: what it does to Samus, and how it looks.</summary>
     private static JsonObject LiquidType(RoomEffectDefinition effect, JsonObject surface, JsonObject body)
     {
         string kind = LiquidKind(effect.Type);
-        var type = new JsonObject
+        var type = new()
         {
-            ["name"] = kind,
+            Name = kind,
 
             // Samus has her own way of moving in each liquid, so none slows her by a share of her speed in air.
-            ["speed_times"] = 1,
-            ["speed_over"] = 1,
-            ["slowing_cancelled_by"] = new JsonArray(GravitySuit),
-            ["surface"] = surface,
-            ["body"] = body,
-            ["blend"] = BlendName(effect),
-            ["drift"] = effect.Liquid is RoomWater ? -WaterWaveDefinitions.SurfaceDriftSpeed.Pixels : 0m,
+            SpeedTimes = 1,
+            SpeedOver = 1,
+            SlowingCancelledBy = [GravitySuit],
+            Surface = surface,
+            Body = body,
+            Blend = BlendName(effect),
+            Drift = effect.Liquid is RoomWater ? -WaterWaveDefinitions.SurfaceDriftSpeed.Pixels : 0m,
         };
         switch (effect.Type)
         {
             case RoomFxType.Lava:
-                type["damage_hundredths"] = Hundredths(SamusLiquidDamageDefinitions.Lava);
-                type["damage_cancelled_by"] = new JsonArray(GravitySuit);
-                type["splash"] = SamusParticleFile(SamusParticleKind.LavaSpray);
+                type.DamageHundredths = Hundredths(SamusLiquidDamageDefinitions.Lava);
+                type.DamageCancelledBy = [GravitySuit];
+                type.Splash = SamusParticleFile(SamusParticleKind.LavaSpray);
                 break;
             case RoomFxType.Acid:
-                type["damage_hundredths"] = Hundredths(SamusLiquidDamageDefinitions.Acid);
-                type["splash"] = SamusParticleFile(SamusParticleKind.LavaSpray);
+                type.DamageHundredths = Hundredths(SamusLiquidDamageDefinitions.Acid);
+                type.Splash = SamusParticleFile(SamusParticleKind.LavaSpray);
                 break;
             default:
-                type["splash"] = SamusParticleFile(SamusParticleKind.DivingSplash);
-                type["splash_sound"] = EngineNames.Sound(EnemySound.SplashIn);
-                type["splash_out_sound"] = EngineNames.Sound(EnemySound.SplashOut);
+                type.Splash = SamusParticleFile(SamusParticleKind.DivingSplash);
+                type.SplashSound = EngineNames.Sound(EnemySound.SplashIn);
+                type.SplashOutSound = EngineNames.Sound(EnemySound.SplashOut);
                 break;
         }
 
@@ -313,21 +313,21 @@ public sealed partial class EngineAssetWriter
             RoomFxType.Fog => (-AtmosphereDriftDefinitions.FogDriftSpeed, AtmosphereDriftDefinitions.FogRiseSpeed, true),
             _ => throw new InvalidDataException($"How the overlay of the effect {effect.Type} moves is not known."),
         };
-        var look = new JsonObject
+        var look = new()
         {
-            ["timeline"] = timeline,
-            ["drift"] = new JsonObject { ["x"] = across.Pixels, ["y"] = down.Pixels },
-            ["follows_room"] = followsRoom ? 1 : 0,
-            ["blend"] = BlendName(effect),
-            ["behind"] = effect.EffectBlend is OverlayBehindRoomBlend,
+            Timeline = timeline,
+            Drift = new() { X = across.Pixels, Y = down.Pixels },
+            FollowsRoom = followsRoom ? 1 : 0,
+            Blend = BlendName(effect),
+            Behind = effect.EffectBlend is OverlayBehindRoomBlend,
         };
         if (effect.Type == RoomFxType.Rain)
         {
-            var winds = new JsonArray();
+            var winds = [];
             foreach (RainWind wind in Enum.GetValues<RainWind>())
                 winds.Add(-AtmosphereDrift.RainHorizontalVelocity(wind).Pixels);
-            look["winds"] = winds;
-            look["winds_from"] = SuperMetroid.Core.Compatibility.RainWindRandomRoll.Wind.Shift;
+            look.Winds = winds;
+            look.WindsFrom = SuperMetroid.Core.Compatibility.RainWindRandomRoll.Wind.Shift;
         }
 
         return look;
@@ -356,17 +356,17 @@ public sealed partial class EngineAssetWriter
             }
 
             _tree.WritePicture($"effects/{name}.png", width, height, pixels);
-            _tree.WriteData($"effects/{name}.json", new JsonObject
+            _tree.WriteData($"effects/{name}.json", new()
             {
-                ["timeline"] = new JsonObject
+                Timeline = new()
                 {
-                    ["steps"] = new JsonArray(new JsonObject { ["picture"] = $"effects/{name}.png", ["updates"] = 1 }),
-                    ["loops_to"] = 0,
+                    Steps = [new() { Picture = $"effects/{name}.png", Updates = 1 }],
+                    LoopsTo = 0,
                 },
-                ["drift"] = new JsonObject { ["x"] = 0, ["y"] = 0 },
-                ["follows_room"] = 0,
-                ["blend"] = "add",
-                ["behind"] = false,
+                Drift = new() { X = 0, Y = 0 },
+                FollowsRoom = 0,
+                Blend = OverlayBlend.Add,
+                Behind = false,
             });
         }
     }

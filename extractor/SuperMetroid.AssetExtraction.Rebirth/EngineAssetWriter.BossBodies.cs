@@ -78,22 +78,22 @@ public sealed partial class EngineAssetWriter
             return picture;
         }
 
-        JsonObject timeline = EngineTimelines.Of(segments, animation, Picture, cue);
+        TimelineData timeline = EngineTimelines.Of(segments, animation, Picture, cue);
         // The whole timeline lies where its first picture does; a step whose picture lies elsewhere says how far off.
         (int X, int Y)? first = null;
-        foreach (JsonNode? step in timeline["steps"]!.AsArray())
+        foreach (var step in timeline.Steps)
         {
-            string picture = step!["picture"]!.GetValue<string>();
+            string picture = step!.Picture;
             if (picture.Length == 0)
                 continue;
             (int X, int Y) anchor = anchors[picture];
             first ??= anchor;
             if (anchor != first)
-                step["offset"] = new JsonObject { ["x"] = anchor.X - first.Value.X, ["y"] = anchor.Y - first.Value.Y };
+                step.Offset = new() { X = anchor.X - first.Value.X, Y = anchor.Y - first.Value.Y };
         }
 
         if (first is { } placed && placed != origin)
-            timeline["offset"] = new JsonObject { ["x"] = placed.X - origin.X, ["y"] = placed.Y - origin.Y };
+            timeline.Offset = new() { X = placed.X - origin.X, Y = placed.Y - origin.Y };
         return timeline;
     }
 
@@ -101,11 +101,12 @@ public sealed partial class EngineAssetWriter
     /// Starts the data file of a boss whose body is on a sheet of its own. Every picture of it is measured from the
     /// corner of <paramref name="main"/>, the frame its own visual shows.
     /// </summary>
-    private EngineEnemy BossWithBody(string file, string type, EnemyDefinitionId id, BossBody body, EnemyFrameId main)
+    private EngineEnemy<TValues> BossWithBody<TValues>(string file, EnemyDefinitionId id, BossBody body, EnemyFrameId main)
+        where TValues : EnemyValues, new()
     {
-        var boss = new EngineEnemy(_tree, _sheets, file, type, id, body.Pictures, EngineEnemy.NoPlaces);
+        var boss = new EngineEnemy<TValues>(_tree, _sheets, file, id, body.Pictures, EngineEnemy.NoPlaces);
         (int x, int y) = body.Anchor(main);
-        boss.Data["picture_offset"] = new JsonObject { ["x"] = x, ["y"] = y };
+        boss.Data.PictureOffset = new() { X = x, Y = y };
         return boss;
     }
 }

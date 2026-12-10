@@ -26,24 +26,24 @@ public sealed partial class EngineAssetWriter
         _ => throw new InvalidDataException($"A shake of the room is of a strength this does not know: {shake.Strength}."),
     };
 
-    /// <summary>The way one of the old game's shakes goes, in the Godot game's word for it.</summary>
+    /// <summary>The way one of the old game's shakes goes, as the Godot game names it.</summary>
     /// <exception cref="InvalidDataException">The shake goes a way this does not know.</exception>
-    private static string ShakeWayName(EarthquakeShake shake) => shake.Direction switch
+    private static ShakeWay ShakeWayOf(EarthquakeShake shake) => shake.Direction switch
     {
-        EarthquakeDirection.Horizontal => "across",
-        EarthquakeDirection.Vertical => "down",
-        EarthquakeDirection.Diagonal => "both",
+        EarthquakeDirection.Horizontal => ShakeWay.Across,
+        EarthquakeDirection.Vertical => ShakeWay.Down,
+        EarthquakeDirection.Diagonal => ShakeWay.Both,
         _ => throw new InvalidDataException($"A shake of the room goes a way this does not know: {shake.Direction}."),
     };
 
-    /// <summary>What of the room one of the old game's shakes throws about, in the Godot game's word for it.</summary>
+    /// <summary>What of the room one of the old game's shakes throws about, as the Godot game names it.</summary>
     /// <exception cref="InvalidDataException">The shake reaches what this does not know.</exception>
-    private static string ShakeReachName(EarthquakeShake shake) => shake.Reach switch
+    private static ShakeReach ShakeReachOf(EarthquakeShake shake) => shake.Reach switch
     {
-        EarthquakeReach.RoomBlocks => "tiles",
-        EarthquakeReach.RoomBlocksAndScenery => "tiles_and_backdrops",
-        EarthquakeReach.RoomBlocksSceneryAndEnemies => "everything",
-        EarthquakeReach.SceneryAndEnemies => "backdrops_and_things",
+        EarthquakeReach.RoomBlocks => ShakeReach.Tiles,
+        EarthquakeReach.RoomBlocksAndScenery => ShakeReach.TilesAndBackdrops,
+        EarthquakeReach.RoomBlocksSceneryAndEnemies => ShakeReach.Everything,
+        EarthquakeReach.SceneryAndEnemies => ShakeReach.BackdropsAndThings,
         _ => throw new InvalidDataException($"A shake of the room reaches what this does not know: {shake.Reach}."),
     };
 }

@@ -10,13 +10,9 @@ public sealed partial class KagoValues : EnemyValues
     /// <summary>How many updates each hit shakes the room for.</summary>
     public int ShakeUpdates { get; set; } = 16;
 
-    /// <summary>The way each hit shakes the room: "across", "down" or "both".</summary>
-    [Rebirth.Json.JsonName("shake_way")]
-    public string ShakeWayName { get; set; } = "across";
+    /// <summary>The way each hit shakes the room.</summary>
+    public ShakeWay ShakeWay { get; set; } = ShakeWay.Across;
 
-    /// <summary>
-    /// What of the room each hit shakes: "tiles", "tiles_and_backdrops", "everything" or "backdrops_and_things".
-    /// </summary>
-    [Rebirth.Json.JsonName("shake_reach")]
-    public string ShakeReachName { get; set; } = "tiles";
+    /// <summary>What of the room each hit shakes.</summary>
+    public ShakeReach ShakeReach { get; set; } = ShakeReach.Tiles;
 }

@@ -1,7 +1,6 @@
 using SuperMetroid.Core.Audio;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Spatial;
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Compatibility;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Progression;
@@ -55,18 +54,18 @@ public sealed partial class EngineAssetWriter
     /// list at all (<see cref="SamusPoseInputList.NoInputTransitions"/>), so that nothing changes her pose until the
     /// turn ends, as the engine names them. Her movement through the turn still reads the way held.
     /// </summary>
-    private static JsonArray JumplessTurnAims() => EngineNames.List(new (P Pose, string Aim)[]
+    private static List<Aim> JumplessTurnAims() => EngineNames.List(new (P Pose, Aim Aim)[]
         {
-            (P.TurningRightToLeftPose, "forward"),
-            (P.TurningRightToLeftAimUpPose, "up"),
-            (P.TurningRightToLeftAimDiagonalUpPose, "diagonal_up"),
-            (P.TurningRightToLeftAimDiagonalDownPose, "diagonal_down"),
+            (P.TurningRightToLeftPose, Aim.Forward),
+            (P.TurningRightToLeftAimUpPose, Aim.Up),
+            (P.TurningRightToLeftAimDiagonalUpPose, Aim.DiagonalUp),
+            (P.TurningRightToLeftAimDiagonalDownPose, Aim.DiagonalDown),
         }
         .Where(turn => SamusPoseDefinitions.Poses[turn.Pose].Inputs == SamusPoseInputList.NoInputTransitions)
-        .Select(turn => (JsonNode)JsonValue.Create(turn.Aim)));
+        .Select(turn => turn.Aim));
 
     /// <summary>How many updates each picture of one segment of a pose's animation is held, in order: what a timed change of hers is counted by.</summary>
-    private static JsonArray SamusPictureUpdates(P pose, Seg segment) => EngineNames.List(SamusPoseTraits.Of(pose).Animation.Segment(segment).Delays);
+    private static int[] SamusPictureUpdates(P pose, Seg segment) => [.. SamusPoseTraits.Of(pose).Animation.Segment(segment).Delays];
 
     /// <summary>
     /// Which of a spin's pictures <paramref name="place"/> is, counted from the spin's first: every picture of the
@@ -126,35 +125,35 @@ public sealed partial class EngineAssetWriter
         : throw new InvalidDataException("An angle lies between two steps of a turn, where a whole step was wanted.");
 
     /// <summary>One set of move values.</summary>
-    private static JsonObject Moves(SamusHorizontalSpeeds speeds) => new()
+    private static MoveData Moves(SamusHorizontalSpeeds speeds) => new()
     {
-        ["acceleration"] = Number(speeds.Acceleration),
-        ["top_speed"] = Number(speeds.MaximumSpeed),
-        ["deceleration"] = Number(speeds.Deceleration),
+        Acceleration = Number(speeds.Acceleration),
+        TopSpeed = Number(speeds.MaximumSpeed),
+        Deceleration = Number(speeds.Deceleration),
     };
 
     /// <summary>Where shots leave her in one stance, by the way she faces and her aim.</summary>
-    private static JsonObject Origins(SamusProjectileDirectionMap<Offset16<RoomPixels>> places)
+    private static Dictionary<string, Dictionary<string, Point>> Origins(SamusProjectileDirectionMap<Offset16<RoomPixels>> places)
     {
-        var right = new JsonObject();
-        var left = new JsonObject();
+        var right = new Dictionary<string, Point>(StringComparer.Ordinal);
+        var left = new Dictionary<string, Point>(StringComparer.Ordinal);
         foreach ((string aim, SamusProjectileDirection toRight, SamusProjectileDirection toLeft) in SamusAims)
         {
-            right[aim] = new JsonObject { ["x"] = places.For(toRight).X, ["y"] = places.For(toRight).Y };
-            left[aim] = new JsonObject { ["x"] = places.For(toLeft).X, ["y"] = places.For(toLeft).Y };
+            right[aim] = new() { X = places.For(toRight).X, Y = places.For(toRight).Y };
+            left[aim] = new() { X = places.For(toLeft).X, Y = places.For(toLeft).Y };
         }
 
-        return new JsonObject { ["right"] = right, ["left"] = left };
+        return new(StringComparer.Ordinal) { ["right"] = right, ["left"] = left };
     }
 
     /// <summary>How she moves in each medium.</summary>
-    private static JsonObject SamusMediumsWritten()
+    private static Dictionary<string, PlayerMediumData> SamusMediumsWritten()
     {
-        var mediums = new JsonObject();
+        var mediums = new Dictionary<string, PlayerMediumData>(StringComparer.Ordinal);
         foreach ((string name, SamusLiquidMedium medium) in SamusMediums)
         {
             IReadOnlyDictionary<M, SamusHorizontalSpeeds> speeds = SamusHorizontalSpeedDefinitions.ByMedium[medium];
-            var moves = new JsonObject();
+            var moves = new Dictionary<string, MoveData>(StringComparer.Ordinal);
             foreach ((string state, M movement) in SamusMoves)
                 moves[state] = Moves(speeds[movement]);
 
@@ -169,18 +168,18 @@ public sealed partial class EngineAssetWriter
             int pictureHold = !liquid ? 0
                 : medium == SamusLiquidMedium.Water ? SamusAnimationDelayDefinitions.WaterAnimationDelay
                 : SamusAnimationDelayDefinitions.LavaOrAcidAnimationDelay;
-            mediums[name] = new JsonObject
+            mediums[name] = new PlayerMediumData
             {
-                ["gravity"] = Number(SamusVerticalMotionDefinitions.Gravities[medium]),
-                ["fall_speed_limit"] = SamusVerticalMotionDefinitions.TerminalFallWholeSpeed,
-                ["jump_speed"] = Number(SamusVerticalMotionDefinitions.UnassistedLaunchSpeeds[medium][SamusLaunchKind.Jump]),
-                ["boosted_jump_speed"] = Number(SamusVerticalMotionDefinitions.HighJumpLaunchSpeeds[medium][SamusLaunchKind.Jump]),
-                ["wall_jump_speed"] = Number(SamusVerticalMotionDefinitions.UnassistedLaunchSpeeds[medium][SamusLaunchKind.WallJump]),
-                ["boosted_wall_jump_speed"] = Number(SamusVerticalMotionDefinitions.HighJumpLaunchSpeeds[medium][SamusLaunchKind.WallJump]),
-                ["knockback_up_speed"] = Number(SamusVerticalMotionDefinitions.KnockbackSpeeds[medium]),
-                ["moves"] = moves,
-                ["picture_hold"] = pictureHold,
-                ["speeds"] = new JsonObject
+                Gravity = Number(SamusVerticalMotionDefinitions.Gravities[medium]),
+                FallSpeedLimit = SamusVerticalMotionDefinitions.TerminalFallWholeSpeed,
+                JumpSpeed = Number(SamusVerticalMotionDefinitions.UnassistedLaunchSpeeds[medium][SamusLaunchKind.Jump]),
+                BoostedJumpSpeed = Number(SamusVerticalMotionDefinitions.HighJumpLaunchSpeeds[medium][SamusLaunchKind.Jump]),
+                WallJumpSpeed = Number(SamusVerticalMotionDefinitions.UnassistedLaunchSpeeds[medium][SamusLaunchKind.WallJump]),
+                BoostedWallJumpSpeed = Number(SamusVerticalMotionDefinitions.HighJumpLaunchSpeeds[medium][SamusLaunchKind.WallJump]),
+                KnockbackUpSpeed = Number(SamusVerticalMotionDefinitions.KnockbackSpeeds[medium]),
+                Moves = moves,
+                PictureHold = pictureHold,
+                Speeds = new(StringComparer.Ordinal)
                 {
                     ["bomb_jump"] = Number(SamusVerticalMotionDefinitions.BombJumpSpeeds[medium]),
                     ["space_jump_least_fall"] = Number(liquid
@@ -204,9 +203,6 @@ public sealed partial class EngineAssetWriter
         WriteSamusBombs();
         WriteSamusSpecialShots();
 
-        var weapons = new JsonArray();
-        foreach (string weapon in SamusWeaponFiles)
-            weapons.Add(weapon);
 
         // The speed booster's boost is counted in strides of her run. Each stage has its own pace for the stride's
         // pictures and its own count of strides.
@@ -219,152 +215,152 @@ public sealed partial class EngineAssetWriter
             boostCounts.Add(timing.Boost!.CountdownAfterAdvance);
         }
 
-        var file = new EngineObjectFile(_tree, "samus/samus.json", "Samus");
-        file.Value("half_width", SamusPoseCollisionDefinitions.HorizontalRadius)
-            .Value("knockback_updates", EnemyCollisionDefinitions.SamusTouchKnockbackUpdates)
-            .Value("most_whole_across", SuperMetroid.Core.Samus.Movement.SamusHorizontalSpeedDefinitions.LargestWholeDisplacement)
-            .Value("invincible_updates", EnemyCollisionDefinitions.SamusTouchInvincibilityUpdates)
-            .Value("hazard_knockback_updates", SpikeHazardDefinitions.KnockbackFrames)
-            .Value("hazard_invincible_updates", SpikeHazardDefinitions.InvincibilityFrames)
+        var file = new SamusValues();
+        file.With(v => v.HalfWidth = SamusPoseCollisionDefinitions.HorizontalRadius)
+            .With(v => v.KnockbackUpdates = EnemyCollisionDefinitions.SamusTouchKnockbackUpdates)
+            .With(v => v.MostWholeAcross = SuperMetroid.Core.Samus.Movement.SamusHorizontalSpeedDefinitions.LargestWholeDisplacement)
+            .With(v => v.InvincibleUpdates = EnemyCollisionDefinitions.SamusTouchInvincibilityUpdates)
+            .With(v => v.HazardKnockbackUpdates = SpikeHazardDefinitions.KnockbackFrames)
+            .With(v => v.HazardInvincibleUpdates = SpikeHazardDefinitions.InvincibilityFrames)
 
             // The old game sounds heat and a liquid's harm alike: the same sound, on the same updates, above the same energy.
-            .Value("room_damage_sound", EngineNames.Sound(RoomSound.IncrementalEnergy))
-            .Value("room_damage_sound_every", SamusCadenceDefinitions.LiquidDamageSound.Period)
-            .Value("room_damage_sound_least_energy", SamusLiquidDamageDefinitions.DamageSoundLeastEnergy)
-            .Value("turn_pictures", SamusPictureUpdates(P.TurningRightToLeftPose, Seg.Main))
-            .Value("jumpless_turn_aims", JumplessTurnAims())
-            .Value("fast_fall_look_speed", SamusMovementDefinitions.FastFallAnimationSpeed)
-            .Value("land_effect", SamusParticleFile(SamusParticleKind.Dust))
+            .With(v => v.RoomDamageSound = EngineNames.Sound(RoomSound.IncrementalEnergy))
+            .With(v => v.RoomDamageSoundEvery = SamusCadenceDefinitions.LiquidDamageSound.Period)
+            .With(v => v.RoomDamageSoundLeastEnergy = SamusLiquidDamageDefinitions.DamageSoundLeastEnergy)
+            .With(v => v.TurnPictures = SamusPictureUpdates(P.TurningRightToLeftPose, Seg.Main))
+            .With(v => v.JumplessTurnAims = JumplessTurnAims())
+            .With(v => v.FastFallLookSpeed = SamusMovementDefinitions.FastFallAnimationSpeed)
+            .With(v => v.LandEffect = SamusParticleFile(SamusParticleKind.Dust))
 
             // Her breath under water: a bubble on the clock's cadence, which holds the next off while it shows.
-            .Value("breath_bubble_effect", SamusParticleFile(SamusParticleKind.Bubbles))
-            .Value("breath_bubble_every", BreathBubbleEvery())
-            .Value("breath_bubble_hold_updates", SamusParticle.UpdatesUntilFinished(
+            .With(v => v.BreathBubbleEffect = SamusParticleFile(SamusParticleKind.Bubbles))
+            .With(v => v.BreathBubbleEvery = BreathBubbleEvery())
+            .With(v => v.BreathBubbleHoldUpdates = SamusParticle.UpdatesUntilFinished(
                 SamusParticleKind.Bubbles, SuperMetroid.Core.Animation.AnimationPlace.StartOfAnimation, SamusLiquidParticleDefinitions.AtOnce))
-            .Value("breath_mouth_above_top", SamusLiquidParticleDefinitions.BreathTestAboveTop)
-            .Value("breath_bubble_below_top", SamusLiquidParticleDefinitions.BubbleBelowTop)
-            .Value("breath_low_sound", EngineNames.Sound(EnemySound.LowBubbles))
-            .Value("breath_high_sound", EngineNames.Sound(EnemySound.HighBubbles))
+            .With(v => v.BreathMouthAboveTop = SamusLiquidParticleDefinitions.BreathTestAboveTop)
+            .With(v => v.BreathBubbleBelowTop = SamusLiquidParticleDefinitions.BubbleBelowTop)
+            .With(v => v.BreathLowSound = EngineNames.Sound(EnemySound.LowBubbles))
+            .With(v => v.BreathHighSound = EngineNames.Sound(EnemySound.HighBubbles))
 
             // She climbs as steeply as the old game's sloped shapes step from one pixel column to the next.
-            .Value("climb_per_pixel", SteepestSlopeStep())
-            .Value("starting_energy", SamusEnergyDefinitions.StartingEnergy)
+            .With(v => v.ClimbPerPixel = SteepestSlopeStep())
+            .With(v => v.StartingEnergy = SamusEnergyDefinitions.StartingEnergy)
 
             // What she can do, and the equipment each thing needs: the Godot game's own names.
-            .Value("can_crouch", true)
-            .Value("crouch_while_running", true)
-            .Value("can_crawl", true)
-            .Value("crawl_needs", "morph_ball")
-            .Value("can_jump_while_crawling", true)
-            .Value("jump_while_crawling_needs", "spring_ball")
-            .Value("jump_boost_needs", "hi_jump_boots")
-            .Value("dash_action", "run")
-            .Value("dash_boost_needs", "speed_booster")
+            .With(v => v.CanCrouch = true)
+            .With(v => v.CrouchWhileRunning = true)
+            .With(v => v.CanCrawl = true)
+            .With(v => v.CrawlNeeds = "morph_ball")
+            .With(v => v.CanJumpWhileCrawling = true)
+            .With(v => v.JumpWhileCrawlingNeeds = "spring_ball")
+            .With(v => v.JumpBoostNeeds = "hi_jump_boots")
+            .With(v => v.DashAction = "run")
+            .With(v => v.DashBoostNeeds = "speed_booster")
 
             // A wall jump: she leaves the wall with no speed given her across and gains it by the wall jump's own
             // values for as long as the jump is held. The spin is ready to jump off a wall it has found for as long as
             // its ready picture is shown.
-            .Value("wall_jump_reach", SamusMovementDefinitions.WallJumpReachPixels)
-            .Value("wall_jump_ready_pictures", SamusPictureUpdates(P.SpinJumpRightPose, Seg.WallJumpReady))
+            .With(v => v.WallJumpReach = SamusMovementDefinitions.WallJumpReachPixels)
+            .With(v => v.WallJumpReadyPictures = SamusPictureUpdates(P.SpinJumpRightPose, Seg.WallJumpReady))
 
             // A wall jump kicks up the dust a landing raises, behind her as she leaves the wall.
-            .Value("wall_jump_effect", SamusParticleFile(SamusWallJumpDustDefinitions.Particle.Kind))
-            .Value("wall_jump_effect_behind", SamusWallJumpDustDefinitions.HorizontalOffset)
+            .With(v => v.WallJumpEffect = SamusParticleFile(SamusWallJumpDustDefinitions.Particle.Kind))
+            .With(v => v.WallJumpEffectBehind = SamusWallJumpDustDefinitions.HorizontalOffset)
 
             // Crouching, standing up, curling up and uncurling each last as long as the pose between is shown, and a
             // jump from a plain crouch starts lifted.
-            .Value("crouch_pictures", SamusPictureUpdates(P.CrouchingTransitionRightPose, Seg.Main))
-            .Value("stand_pictures", SamusPictureUpdates(P.StandingTransitionRightPose, Seg.Main))
-            .Value("crawl_enter_pictures", SamusPictureUpdates(P.MorphingTransitionRightPose, Seg.Main))
-            .Value("crawl_leave_pictures", SamusPictureUpdates(P.UnmorphingTransitionRightPose, Seg.Main))
-            .Value("crouch_jump_lift", SamusPoseCollisionDefinitions.CrouchJumpLift)
+            .With(v => v.CrouchPictures = SamusPictureUpdates(P.CrouchingTransitionRightPose, Seg.Main))
+            .With(v => v.StandPictures = SamusPictureUpdates(P.StandingTransitionRightPose, Seg.Main))
+            .With(v => v.CrawlEnterPictures = SamusPictureUpdates(P.MorphingTransitionRightPose, Seg.Main))
+            .With(v => v.CrawlLeavePictures = SamusPictureUpdates(P.UnmorphingTransitionRightPose, Seg.Main))
+            .With(v => v.CrouchJumpLift = SamusPoseCollisionDefinitions.CrouchJumpLift)
 
             // A jump from standing is gathered for as long as its first pose is shown. A jump held for fewer updates
             // than the old limit as she lands or finishes a turn counts as pressed afresh.
-            .Value("jump_start_pictures", SamusPictureUpdates(P.NeutralJumpTransitionRightPose, Seg.Main))
-            .Value("jump_buffer_updates", SamusAutoJumpDefinitions.TimerComparisonLimit)
-            .Value("landing_pictures", SamusPictureUpdates(P.NormalLandingRightPose, Seg.Main))
-            .Value("spin_landing_pictures", SamusPictureUpdates(P.SpinLandingRightPose, Seg.Main))
+            .With(v => v.JumpStartPictures = SamusPictureUpdates(P.NeutralJumpTransitionRightPose, Seg.Main))
+            .With(v => v.JumpBufferUpdates = SamusAutoJumpDefinitions.TimerComparisonLimit)
+            .With(v => v.LandingPictures = SamusPictureUpdates(P.NormalLandingRightPose, Seg.Main))
+            .With(v => v.SpinLandingPictures = SamusPictureUpdates(P.SpinLandingRightPose, Seg.Main))
 
             // Letting go of the jump while she rises stops her rise at once.
-            .Value("jump_cut_speed", Number(SamusVerticalVelocity.FallFromRest.Speed))
-            .Value("crawl_bounce_speed", Number(SamusVerticalMotionDefinitions.BallBounceSpeed))
-            .Value("crawl_second_bounce_speed", Number(SamusVerticalMotionDefinitions.SecondBallBounceSpeed))
-            .Value("crawl_bounce_fall_speed", SamusMovementDefinitions.FirstBallBounceMinimumSpeed)
-            .Value("dash_acceleration", Number(SamusMovementDefinitions.HorizontalMotion.ExtraRunAcceleration))
-            .Value("dash_cap", Number(SamusHorizontalSpeedDefinitions.UnboostedExtraRunSpeedCap))
-            .Value("boosted_dash_cap", Number(SamusHorizontalSpeedDefinitions.BoostedExtraRunSpeedCap))
-            .Value("weapons", weapons)
-            .Value("varia_damage_over", SamusSuitDamageDefinitions.VariaDivisor)
-            .Value("gravity_damage_over", SamusSuitDamageDefinitions.GravityDivisor)
-            .Value("low_energy", SamusEnergyDefinitions.HealthyEnergy - 1)
-            .Value("run_stride_updates", EngineNames.List(SamusPoseTraits.Of(P.MovingRightNormalPose).Animation.Segment(Seg.Run).Delays))
-            .Value("dash_stride_updates", EngineNames.List(SamusRunningCadenceDefinitions.Timings[SamusRunningCadence.Ordinary].Delays))
-            .Value("boost_stride_updates", EngineNames.List(boostStrides))
-            .Value("boost_stride_counts", EngineNames.List(boostCounts))
-            .Value("stored_shine_updates", ShinesparkDefinitions.StoredShineFrames)
-            .Value("stored_shine_sound_updates", ShinesparkDefinitions.StoredShineSoundDelayFrames)
-            .Value("wall_jump_launch_updates", SamusPoseTraits.Of(P.WallJumpRightPose).Animation.Segment(Seg.Launch).Delays.Sum())
-            .Value("spin_start_updates", SamusPoseTraits.Of(P.ScrewAttackRightPose).Animation.Segment(Seg.SpinStart).Delays.Sum())
+            .With(v => v.JumpCutSpeed = Number(SamusVerticalVelocity.FallFromRest.Speed))
+            .With(v => v.CrawlBounceSpeed = Number(SamusVerticalMotionDefinitions.BallBounceSpeed))
+            .With(v => v.CrawlSecondBounceSpeed = Number(SamusVerticalMotionDefinitions.SecondBallBounceSpeed))
+            .With(v => v.CrawlBounceFallSpeed = SamusMovementDefinitions.FirstBallBounceMinimumSpeed)
+            .With(v => v.DashAcceleration = Number(SamusMovementDefinitions.HorizontalMotion.ExtraRunAcceleration))
+            .With(v => v.DashCap = Number(SamusHorizontalSpeedDefinitions.UnboostedExtraRunSpeedCap))
+            .With(v => v.BoostedDashCap = Number(SamusHorizontalSpeedDefinitions.BoostedExtraRunSpeedCap))
+            .With(v => v.WeaponFiles = [.. SamusWeaponFiles])
+            .With(v => v.VariaDamageOver = SamusSuitDamageDefinitions.VariaDivisor)
+            .With(v => v.GravityDamageOver = SamusSuitDamageDefinitions.GravityDivisor)
+            .With(v => v.LowEnergy = SamusEnergyDefinitions.HealthyEnergy - 1)
+            .With(v => v.RunStrideUpdates = [.. SamusPoseTraits.Of(P.MovingRightNormalPose).Animation.Segment(Seg.Run).Delays])
+            .With(v => v.DashStrideUpdates = [.. SamusRunningCadenceDefinitions.Timings[SamusRunningCadence.Ordinary].Delays])
+            .With(v => v.BoostStrideUpdates = [.. boostStrides])
+            .With(v => v.BoostStrideCounts = [.. boostCounts])
+            .With(v => v.StoredShineUpdates = ShinesparkDefinitions.StoredShineFrames)
+            .With(v => v.StoredShineSoundUpdates = ShinesparkDefinitions.StoredShineSoundDelayFrames)
+            .With(v => v.WallJumpLaunchUpdates = SamusPoseTraits.Of(P.WallJumpRightPose).Animation.Segment(Seg.Launch).Delays.Sum())
+            .With(v => v.SpinStartUpdates = SamusPoseTraits.Of(P.ScrewAttackRightPose).Animation.Segment(Seg.SpinStart).Delays.Sum())
 
             // A spin's pictures turn round after its first, each spin's at its own pace, and under a liquid without the
             // gravity suit the underwater spin's sound is asked for on the last update of two of them, counted through
             // the spin's pictures from its first (Classic: SamusAerialMovement.StepSpinJump).
-            .Value("spin_turn_pictures", SamusPictureUpdates(P.SpinJumpRightPose, Seg.Spin))
-            .Value("space_jump_turn_pictures", SamusPictureUpdates(P.SpaceJumpRightPose, Seg.Spin))
-            .Value("screw_attack_turn_pictures", SamusPictureUpdates(P.ScrewAttackRightPose, Seg.Spin))
-            .Value("underwater_spin_sound_pictures", EngineNames.List([
-                PictureOfSpin(SamusAnimationFrames.SpaceJumpSpinStart), PictureOfSpin(SamusAnimationFrames.SpaceJumpSpinMiddle)]))
-            .Value("hurt_sound_count", SuperMetroid.Core.Samus.Colours.SamusHurtFlashDefinitions.ImpactSoundUpdate)
-            .Value("hurt_flash_coloured_counts", SuperMetroid.Core.Samus.Colours.SamusHurtFlashDefinitions.ColouredUpdates)
-            .Value("hurt_recovery_count", SuperMetroid.Core.Samus.Colours.SamusHurtFlashDefinitions.SoundRecoveryCount)
-            .Value("hurt_end_count", SuperMetroid.Core.Samus.Colours.SamusHurtFlashDefinitions.EndingUpdate)
-            .Value("spark_hurt_count", ShinesparkDefinitions.MovingSparkHurtFlashCount)
-            .Value("spark_windup_glow_updates", ShinesparkDefinitions.WindupShadeFrames)
-            .Value("spark_glow_updates", ShinesparkDefinitions.SparkShadeFrames)
-            .Value("spark_finished_glow_updates", ShinesparkDefinitions.FinishedShadeFrames)
-            .Value("shinespark_windup_updates", ShinesparkDefinitions.WindupFrames)
+            .With(v => v.SpinTurnPictures = SamusPictureUpdates(P.SpinJumpRightPose, Seg.Spin))
+            .With(v => v.SpaceJumpTurnPictures = SamusPictureUpdates(P.SpaceJumpRightPose, Seg.Spin))
+            .With(v => v.ScrewAttackTurnPictures = SamusPictureUpdates(P.ScrewAttackRightPose, Seg.Spin))
+            .With(v => v.UnderwaterSpinSoundPictures =
+                [PictureOfSpin(SamusAnimationFrames.SpaceJumpSpinStart), PictureOfSpin(SamusAnimationFrames.SpaceJumpSpinMiddle)])
+            .With(v => v.HurtSoundCount = SuperMetroid.Core.Samus.Colours.SamusHurtFlashDefinitions.ImpactSoundUpdate)
+            .With(v => v.HurtFlashColouredCounts = SuperMetroid.Core.Samus.Colours.SamusHurtFlashDefinitions.ColouredUpdates)
+            .With(v => v.HurtRecoveryCount = SuperMetroid.Core.Samus.Colours.SamusHurtFlashDefinitions.SoundRecoveryCount)
+            .With(v => v.HurtEndCount = SuperMetroid.Core.Samus.Colours.SamusHurtFlashDefinitions.EndingUpdate)
+            .With(v => v.SparkHurtCount = ShinesparkDefinitions.MovingSparkHurtFlashCount)
+            .With(v => v.SparkWindupGlowUpdates = ShinesparkDefinitions.WindupShadeFrames)
+            .With(v => v.SparkGlowUpdates = ShinesparkDefinitions.SparkShadeFrames)
+            .With(v => v.SparkFinishedGlowUpdates = ShinesparkDefinitions.FinishedShadeFrames)
+            .With(v => v.ShinesparkWindupUpdates = ShinesparkDefinitions.WindupFrames)
 
             // A windup begun out of a jump takes the old lift off her place: that far up.
-            .Value("shinespark_lift", SamusPoseCollisionDefinitions.NormalJumpLift.Y)
-            .Value("shinespark_speed", Number(ShinesparkDefinitions.WindupRunSpeed))
-            .Value("shinespark_top_speed", Number(ShinesparkDefinitions.MostRunSpeed))
-            .Value("shinespark_rise_gain", ShinesparkDefinitions.WindupInitialVerticalAcceleration.Pixels)
-            .Value("shinespark_most_rise", ShinesparkDefinitions.MostRiseStep.Whole)
-            .Value("shinespark_least_energy", ShinesparkDefinitions.MinimumSustainingEnergy)
-            .Value("shinespark_crash_updates", ShinesparkDefinitions.CrashHoldFrames)
-            .Value("shinespark_echo_shot", ShinesparkEchoFile)
-            .Value("shinespark_echo_pool", ShotPool)
-            .Value("special_attack_updates", BeamChargeDefinitions.SpecialAttackCounter)
-            .Value("charge_sound_updates", BeamChargeDefinitions.ChargeSoundStartCounter)
-            .Value("bomb_jump_fuse_left", MorphBallBombDefinitions.BombJumpExplosionCount)
+            .With(v => v.ShinesparkLift = SamusPoseCollisionDefinitions.NormalJumpLift.Y)
+            .With(v => v.ShinesparkSpeed = Number(ShinesparkDefinitions.WindupRunSpeed))
+            .With(v => v.ShinesparkTopSpeed = Number(ShinesparkDefinitions.MostRunSpeed))
+            .With(v => v.ShinesparkRiseGain = (double)ShinesparkDefinitions.WindupInitialVerticalAcceleration.Pixels)
+            .With(v => v.ShinesparkMostRise = ShinesparkDefinitions.MostRiseStep.Whole)
+            .With(v => v.ShinesparkLeastEnergy = ShinesparkDefinitions.MinimumSustainingEnergy)
+            .With(v => v.ShinesparkCrashUpdates = ShinesparkDefinitions.CrashHoldFrames)
+            .With(v => v.ShinesparkEchoShot = ShinesparkEchoFile)
+            .With(v => v.ShinesparkEchoPool = ShotPool)
+            .With(v => v.SpecialAttackUpdates = BeamChargeDefinitions.SpecialAttackCounter)
+            .With(v => v.ChargeSoundUpdates = BeamChargeDefinitions.ChargeSoundStartCounter)
+            .With(v => v.BombJumpFuseLeft = MorphBallBombDefinitions.BombJumpExplosionCount)
 
             // A bomb spread: how long down can wind it up, how many updates of that throw it a pixel higher, and each
             // of its five bombs' fuse, left to right.
-            .Value("bomb_spread_wind_up_updates", MorphBallBombDefinitions.DownChargeTimeoutUpdates)
-            .Value("bomb_spread_updates_per_pixel", MorphBallBombDefinitions.DownChargeUpdatesPerLaunchPixel)
-            .Value("bomb_spread_fuses", EngineNames.List(SamusBombSpreadLaunchDefinitions.LeftToRight.Select(launch => launch.FuseTimer)))
-            .Value("hard_landing_speed", SamusMovementDefinitions.HardLandingSpeed.Whole)
+            .With(v => v.BombSpreadWindUpUpdates = MorphBallBombDefinitions.DownChargeTimeoutUpdates)
+            .With(v => v.BombSpreadUpdatesPerPixel = MorphBallBombDefinitions.DownChargeUpdatesPerLaunchPixel)
+            .With(v => v.BombSpreadFuses = [.. SamusBombSpreadLaunchDefinitions.LeftToRight.Select(launch => launch.FuseTimer)])
+            .With(v => v.HardLandingSpeed = SamusMovementDefinitions.HardLandingSpeed.Whole)
             // The old refill from the reserve tanks gives one unit of energy an update (SamusReserveAutoRecoveryState),
             // a step it names no definition for.
-            .Value("reserve_refill_per_update", 1)
-            .Value("crystal_flash_energy_below", CrystalFlashDefinitions.AdmittingEnergyBelow)
-            .Value("crystal_flash_ammunition", CrystalFlashDefinitions.AmmunitionPerKind)
-            .Value("crystal_flash_energy_each", CrystalFlashDefinitions.EnergyPerAmmunition)
-            .Value("crystal_flash_drain_every", SamusCadenceDefinitions.CrystalFlashDrain.Period)
-            .Value("charged_spin_updates", BeamChargeDefinitions.FullyChargedCounter)
-            .Value("xray_widening_step", Steps(XrayScopeDefinitions.Cone.WideningStep))
-            .Value("xray_widest_half_width", WholeSteps(XrayScopeDefinitions.Cone.WidestHalfWidth))
-            .Value("xray_warm_up_updates", SuperMetroid.Core.Compatibility.XrayWarmUp.Updates)
-            .Value("xray_closing_updates", SuperMetroid.Core.Compatibility.XrayClosing.Updates)
-            .Value("xray_aim_bands", EngineNames.List(
+            .With(v => v.ReserveRefillPerUpdate = 1)
+            .With(v => v.CrystalFlashEnergyBelow = CrystalFlashDefinitions.AdmittingEnergyBelow)
+            .With(v => v.CrystalFlashAmmunition = CrystalFlashDefinitions.AmmunitionPerKind)
+            .With(v => v.CrystalFlashEnergyEach = CrystalFlashDefinitions.EnergyPerAmmunition)
+            .With(v => v.CrystalFlashDrainEvery = SamusCadenceDefinitions.CrystalFlashDrain.Period)
+            .With(v => v.ChargedSpinUpdates = BeamChargeDefinitions.FullyChargedCounter)
+            .With(v => v.XrayWideningStep = Steps(XrayScopeDefinitions.Cone.WideningStep))
+            .With(v => v.XrayWidestHalfWidth = WholeSteps(XrayScopeDefinitions.Cone.WidestHalfWidth))
+            .With(v => v.XrayWarmUpUpdates = SuperMetroid.Core.Compatibility.XrayWarmUp.Updates)
+            .With(v => v.XrayClosingUpdates = SuperMetroid.Core.Compatibility.XrayClosing.Updates)
+            .With(v => v.XrayAimBands =
             [
                 WholeSteps(XrayScopeDefinitions.AnimationAngles.RightRaisedFrom), WholeSteps(XrayScopeDefinitions.AnimationAngles.RightLevelFrom),
                 WholeSteps(XrayScopeDefinitions.AnimationAngles.RightLoweredFrom), WholeSteps(XrayScopeDefinitions.AnimationAngles.RightDownFrom),
-            ]));
+            ]);
 
         // Her body's height in each form: the old poses' own.
-        file.Group("forms", new JsonObject
+        file.With(v => v.Forms = new(StringComparer.Ordinal)
         {
             ["standing"] = SamusPoseTraits.Of(P.FacingRightNormalPose).VerticalRadius,
             ["crouching"] = SamusPoseTraits.Of(P.CrouchingRightPose).VerticalRadius,
@@ -376,31 +372,31 @@ public sealed partial class EngineAssetWriter
             ["swinging"] = SamusPoseTraits.Of(P.GrappleSwingRightPose).VerticalRadius,
             ["facing_forward"] = SamusPoseTraits.Of(P.ForwardFacingPowerSuitPose).VerticalRadius,
         });
-        file.Group("mediums", SamusMediumsWritten());
+        file.With(v => v.Mediums = SamusMediumsWritten());
 
         // How each bomb of a spread is thrown, left to right, in pixels an update, upward and leftward below nought.
-        file.Group("bomb_spread_throws", EngineNames.List(SamusBombSpreadLaunchDefinitions.LeftToRight.Select(launch => (JsonNode)new JsonObject
+        file.With(v => v.BombSpreadThrows = EngineNames.List(SamusBombSpreadLaunchDefinitions.LeftToRight.Select(launch => new FinePoint
         {
-            ["across"] = EngineNames.Number(launch.HorizontalVelocity),
-            ["down"] = EngineNames.Number(launch.VerticalVelocity),
+            X = EngineNames.Distance(launch.HorizontalVelocity),
+            Y = EngineNames.Distance(launch.VerticalVelocity),
         })));
 
         // Heat is the one harm of a room itself her suits spare her; a liquid's type says what spares her its own.
-        file.Group("ongoing_damage_cancelled_by", new JsonObject { ["heat"] = new JsonArray("varia_suit", "gravity_suit") });
-        file.Group("body_powers", new JsonObject
+        file.With(v => v.OngoingDamageCancelledBy = new(StringComparer.Ordinal) { ["heat"] = ["varia_suit", "gravity_suit"] });
+        file.With(v => v.BodyPowers = new(StringComparer.Ordinal)
         {
-            ["screw_attack"] = new JsonObject { ["damage"] = EnemyCollisionDefinitions.ScrewAttackContactDamage, ["kinds"] = new JsonArray("screw_attack") },
-            ["speed_boost"] = new JsonObject { ["damage"] = EnemyCollisionDefinitions.SpeedBoosterContactDamage, ["kinds"] = new JsonArray("speed_boost") },
-            ["shinespark"] = new JsonObject { ["damage"] = EnemyCollisionDefinitions.ShinesparkContactDamage, ["kinds"] = new JsonArray("shinespark") },
-            ["charged_spin"] = new JsonObject { ["damage"] = EnemyCollisionDefinitions.PseudoScrewContactDamage, ["kinds"] = new JsonArray("charged_spin") },
+            ["screw_attack"] = new() { Damage = EnemyCollisionDefinitions.ScrewAttackContactDamage, Kinds = ["screw_attack"] },
+            ["speed_boost"] = new() { Damage = EnemyCollisionDefinitions.SpeedBoosterContactDamage, Kinds = ["speed_boost"] },
+            ["shinespark"] = new() { Damage = EnemyCollisionDefinitions.ShinesparkContactDamage, Kinds = ["shinespark"] },
+            ["charged_spin"] = new() { Damage = EnemyCollisionDefinitions.PseudoScrewContactDamage, Kinds = ["charged_spin"] },
         });
-        file.Group("muzzles", new JsonObject
+        file.With(v => v.Muzzles = new(StringComparer.Ordinal)
         {
             ["standing"] = Origins(SamusMuzzleOriginDefinitions.Standing),
             ["running"] = Origins(SamusMuzzleOriginDefinitions.Running),
         });
-        file.Group("charge_flare", ChargeFlareWritten());
-        file.Group("grapple_origins", new JsonObject
+        file.With(v => v.ChargeFlare = ChargeFlareWritten());
+        file.With(v => v.GrappleOrigins = new(StringComparer.Ordinal)
         {
             ["standing"] = Origins(GrappleFiringDefinitions.StandingOrigins),
             ["running"] = Origins(GrappleFiringDefinitions.RunningOrigins),
@@ -408,67 +404,67 @@ public sealed partial class EngineAssetWriter
 
         // The old grapple beam takes no health: what it destroys, it destroys by the reaction written for it, which
         // counts in its hit's damage.
-        file.Group("grapple", new JsonObject
+        file.With(v => v.Grapple = new()
         {
-            ["extend_speed"] = GrappleFiringDefinitions.CardinalSpeed.Pixels,
-            ["extend_diagonal_speed"] = GrappleFiringDefinitions.DiagonalSpeed.Pixels,
-            ["reach"] = GrappleBeamDefinitions.Physics.FiringCancelLength,
-            ["length_each_update"] = GrappleBeamDefinitions.Physics.FiringExtension,
-            ["substeps"] = GrappleExtensionStepCarryover.Substeps,
+            ExtendSpeed = EngineNames.Distance(GrappleFiringDefinitions.CardinalSpeed),
+            ExtendDiagonalSpeed = EngineNames.Distance(GrappleFiringDefinitions.DiagonalSpeed),
+            Reach = GrappleBeamDefinitions.Physics.FiringCancelLength,
+            LengthEachUpdate = GrappleBeamDefinitions.Physics.FiringExtension,
+            Substeps = GrappleExtensionStepCarryover.Substeps,
 
             // The line's end takes up a pickup that has lain a while and lies near it.
-            ["pickup_reach"] = SuperMetroid.Core.Enemies.EnemyPickupDefinitions.GrappleReach,
-            ["pickup_delay"] = SuperMetroid.Core.Enemies.EnemyPickupDefinitions.GrappleDelay,
+            PickupReach = SuperMetroid.Core.Enemies.EnemyPickupDefinitions.GrappleReach,
+            PickupDelay = SuperMetroid.Core.Enemies.EnemyPickupDefinitions.GrappleDelay,
 
             // While the line is out her beams' colours are those of one set of beams.
-            ["firing_beams"] = EngineSheets.FileName(GrappleBeamDefinitions.BeamShades.FiringSelection.ToString()),
-            ["damage"] = EngineReactions.GrappleHitDamage,
+            FiringBeams = EngineSheets.FileName(GrappleBeamDefinitions.BeamShades.FiringSelection.ToString()),
+            Damage = EngineReactions.GrappleHitDamage,
 
             // The line's touch on what hurts her through it: how long she is safe after, and how long knocked back.
-            ["shock_invincible_updates"] = GrappleBeamDefinitions.Contact.HurtInvincibilityFrames,
-            ["shock_knockback_updates"] = GrappleBeamDefinitions.Contact.HurtKnockbackFrames,
+            ShockInvincibleUpdates = GrappleBeamDefinitions.Contact.HurtInvincibilityFrames,
+            ShockKnockbackUpdates = GrappleBeamDefinitions.Contact.HurtKnockbackFrames,
 
             // The line's own pictures, shown in her colours.
-            ["line"] = SamusGrappleLine(),
+            Line = SamusGrappleLine(),
 
             // The swing's own numbers: its speeds of turning in 256ths of an angle step an update, its lengths in pixels.
-            ["swing"] = new JsonObject
+            Swing = new()
             {
-                ["gravity"] = GrappleBeamDefinitions.Physics.GravityMagnitude.FractionsOfStep,
-                ["push"] = GrappleBeamDefinitions.Physics.DirectionInputMagnitude.FractionsOfStep,
-                ["correction"] = GrappleBeamDefinitions.Physics.VelocityCorrectionMagnitude.FractionsOfStep,
-                ["most_turning"] = GrappleBeamDefinitions.Physics.MaximumAngularVelocity.FractionsOfStep,
-                ["jump_kick"] = GrappleBeamDefinitions.Physics.JumpImpulseMagnitude.FractionsOfStep,
-                ["kick_decay"] = GrappleBeamDefinitions.Physics.JumpImpulseDecay.FractionsOfStep,
-                ["still_kick"] = GrappleBeamDefinitions.Physics.MotionlessPumpKick.FractionsOfStep,
-                ["resting_turning"] = GrappleBeamDefinitions.Physics.RestingAngularVelocity.FractionsOfStep,
-                ["submerged_share"] = GrappleBeamDefinitions.Physics.SubmergedShare,
-                ["submerged_turn_share"] = GrappleBeamDefinitions.Physics.SubmergedSwingShare,
-                ["submerged_turn_parts"] = GrappleBeamDefinitions.Physics.SubmergedSwingParts,
-                ["upper_share"] = GrappleBeamDefinitions.Physics.UpperQuadrantShare,
-                ["bounce_updates"] = GrappleBeamDefinitions.Physics.CollisionBounceFrames,
-                ["length_step"] = GrappleBeamDefinitions.Swing.RopeLengthStep,
-                ["shortest"] = GrappleBeamDefinitions.Swing.ShortestRope,
-                ["longest_let_out"] = GrappleBeamDefinitions.Swing.LongestLetOutRope,
-                ["length_cap"] = GrappleBeamDefinitions.Swing.RopeLengthCap,
-                ["shortening_probe"] = GrappleBeamDefinitions.Swing.ShorteningProbeOffset,
-                ["lengthening_probe"] = GrappleBeamDefinitions.Swing.LengtheningProbeOffset,
-                ["body_point_spacing"] = GrappleBeamDefinitions.Swing.BodyPointSpacing,
-                ["body_points"] = GrappleBeamDefinitions.Swing.BodyPointCount,
-                ["stopping_points"] = GrappleBeamDefinitions.Swing.StoppingPointsNearHand,
-                ["anchor_toward_positive"] = GrappleBeamDefinitions.Swing.AnchorBiasTowardPositive,
-                ["anchor_toward_negative"] = GrappleBeamDefinitions.Swing.AnchorBiasTowardNegative,
-                ["release_lead"] = GrappleBeamDefinitions.Physics.ReleaseLeadSteps,
-                ["release_lead_per_step"] = GrappleBeamDefinitions.Physics.ReleaseLeadStepsPerSwingStep,
-                ["retraction"] = GrappleBeamDefinitions.Physics.InitialConnectionRetraction,
-                ["long_line"] = GrappleBeamDefinitions.Connection.LongRope,
-                ["long_line_shortening"] = GrappleBeamDefinitions.Connection.LongRopeShortening,
-                ["fast_turning"] = GrappleSlowScrollDefinitions.FastSwingAngularSpeed.FractionsOfStep,
-                ["wall_jump_window"] = GrappleBeamDefinitions.WallGrab.WallJumpWindowFrames,
-                ["wall_jump_probe"] = GrappleBeamDefinitions.WallGrab.WallJumpProbePixels,
+                Gravity = GrappleBeamDefinitions.Physics.GravityMagnitude.FractionsOfStep,
+                Push = GrappleBeamDefinitions.Physics.DirectionInputMagnitude.FractionsOfStep,
+                Correction = GrappleBeamDefinitions.Physics.VelocityCorrectionMagnitude.FractionsOfStep,
+                MostTurning = GrappleBeamDefinitions.Physics.MaximumAngularVelocity.FractionsOfStep,
+                JumpKick = GrappleBeamDefinitions.Physics.JumpImpulseMagnitude.FractionsOfStep,
+                KickDecay = GrappleBeamDefinitions.Physics.JumpImpulseDecay.FractionsOfStep,
+                StillKick = GrappleBeamDefinitions.Physics.MotionlessPumpKick.FractionsOfStep,
+                RestingTurning = GrappleBeamDefinitions.Physics.RestingAngularVelocity.FractionsOfStep,
+                SubmergedShare = GrappleBeamDefinitions.Physics.SubmergedShare,
+                SubmergedTurnShare = GrappleBeamDefinitions.Physics.SubmergedSwingShare,
+                SubmergedTurnParts = GrappleBeamDefinitions.Physics.SubmergedSwingParts,
+                UpperShare = GrappleBeamDefinitions.Physics.UpperQuadrantShare,
+                BounceUpdates = GrappleBeamDefinitions.Physics.CollisionBounceFrames,
+                LengthStep = GrappleBeamDefinitions.Swing.RopeLengthStep,
+                Shortest = GrappleBeamDefinitions.Swing.ShortestRope,
+                LongestLetOut = GrappleBeamDefinitions.Swing.LongestLetOutRope,
+                LengthCap = GrappleBeamDefinitions.Swing.RopeLengthCap,
+                ShorteningProbe = GrappleBeamDefinitions.Swing.ShorteningProbeOffset,
+                LengtheningProbe = GrappleBeamDefinitions.Swing.LengtheningProbeOffset,
+                BodyPointSpacing = GrappleBeamDefinitions.Swing.BodyPointSpacing,
+                BodyPoints = GrappleBeamDefinitions.Swing.BodyPointCount,
+                StoppingPoints = GrappleBeamDefinitions.Swing.StoppingPointsNearHand,
+                AnchorTowardPositive = GrappleBeamDefinitions.Swing.AnchorBiasTowardPositive,
+                AnchorTowardNegative = GrappleBeamDefinitions.Swing.AnchorBiasTowardNegative,
+                ReleaseLead = GrappleBeamDefinitions.Physics.ReleaseLeadSteps,
+                ReleaseLeadPerStep = GrappleBeamDefinitions.Physics.ReleaseLeadStepsPerSwingStep,
+                Retraction = GrappleBeamDefinitions.Physics.InitialConnectionRetraction,
+                LongLine = GrappleBeamDefinitions.Connection.LongRope,
+                LongLineShortening = GrappleBeamDefinitions.Connection.LongRopeShortening,
+                FastTurning = GrappleSlowScrollDefinitions.FastSwingAngularSpeed.FractionsOfStep,
+                WallJumpWindow = GrappleBeamDefinitions.WallGrab.WallJumpWindowFrames,
+                WallJumpProbe = GrappleBeamDefinitions.WallGrab.WallJumpProbePixels,
 
                 // The exact angles at which a swing stopped by her hand leaves her in a pose of its own.
-                ["stops"] = EngineNames.List(GrappleConnections.SpecialConnections.Select(stop =>
+                Stops = EngineNames.List(GrappleConnections.SpecialConnections.Select(stop =>
                 {
                     (string kind, string facing) = stop.Pose switch
                     {
@@ -480,51 +476,46 @@ public sealed partial class EngineAssetWriter
                     };
                     if ((kind == "wall") != (stop.Phase == GrapplePhase.WallGrab))
                         throw new InvalidDataException($"The grapple's stop in the pose {stop.Pose} is in the phase {stop.Phase}, which its pose does not say.");
-                    return (JsonNode)new JsonObject
+                    return new GrappleStopData
                     {
-                        ["angle"] = stop.Angle.RawValue, ["kind"] = kind, ["facing"] = facing, ["x"] = stop.SamusOffset.X, ["y"] = stop.SamusOffset.Y,
+                        Angle = stop.Angle.RawValue, Kind = kind, Facing = facing, X = stop.SamusOffset.X, Y = stop.SamusOffset.Y,
                     };
                 })),
-                ["body_left"] = EngineNames.List(GrappleSwingDirection.All.Select(way =>
+                BodyLeft = EngineNames.List(GrappleSwingDirection.All.Select(way =>
                 {
                     Offset16<RoomPixels> place = GrappleBodyPlacements.Offset(way, SamusFacingDirection.Left);
-                    return (JsonNode)new JsonObject { ["x"] = place.X, ["y"] = place.Y };
+                    return new Point { X = place.X, Y = place.Y };
                 })),
-                ["body_right"] = EngineNames.List(GrappleSwingDirection.All.Select(way =>
+                BodyRight = EngineNames.List(GrappleSwingDirection.All.Select(way =>
                 {
                     Offset16<RoomPixels> place = GrappleBodyPlacements.Offset(way, SamusFacingDirection.Right);
-                    return (JsonNode)new JsonObject { ["x"] = place.X, ["y"] = place.Y };
+                    return new Point { X = place.X, Y = place.Y };
                 })),
             },
         });
-        var specialAttacks = new JsonObject();
+        var specialAttacks = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach ((SamusBeamFlags beam, SamusComboKind kind) in SamusComboDefinitions.KindsOfSingleBeams)
             specialAttacks[SamusBeams.Single(one => one.Beam == beam).Equipment] = SpecialAttackFile(kind);
-        file.Group("special_attacks", specialAttacks);
+        file.With(v => v.SpecialAttacks = specialAttacks);
 
         // The spazer attack's trailing pair of lights are a shot of their own.
-        file.Group("special_attack_trails", new JsonObject
+        file.With(v => v.SpecialAttackTrails = new(StringComparer.Ordinal)
         {
             [SamusBeams.Single(one => one.Beam == SamusBeamFlags.Spazer).Equipment] = SpazerAttackTrailFile,
         });
 
-        var timelines = new JsonObject();
-        var heights = new JsonObject();
-        var coverPlaces = new JsonObject();
+        var timelines = new Dictionary<string, TimelineData>(StringComparer.Ordinal);
+        var heights = new Dictionary<string, int>(StringComparer.Ordinal);
+        var coverPlaces = new Dictionary<string, List<ArmCannonPlaceData>>(StringComparer.Ordinal);
         var coverAims = new HashSet<SamusProjectileDirection>();
         WriteSamusLooks(timelines, heights, coverPlaces, coverAims);
         WriteSamusColours();
-        file.Group("shot_heights", heights);
-        file.Group("arm_cannon", ArmCannonWritten(coverPlaces, [.. coverAims.Order()]));
-        file.Group("ball_roll", WriteBallRoll(timelines));
-        file.Group("suit_light", SuitLightWritten());
-        foreach ((string name, JsonNode? timeline) in timelines.ToList())
-        {
-            timelines.Remove(name);
-            file.Timeline(name, timeline!.AsObject());
-        }
-
-        file.Write();
+        file.With(v => v.ShotHeights = heights);
+        file.With(v => v.ArmCannon = ArmCannonWritten(coverPlaces, [.. coverAims.Order()]));
+        file.With(v => v.BallRoll = WriteBallRoll(timelines));
+        file.With(v => v.SuitLight = SuitLightWritten());
+        file.Timelines = timelines;
+        _tree.WriteData("samus/samus.json", file.Serialize());
     }
 
     /// <summary>
@@ -533,46 +524,46 @@ public sealed partial class EngineAssetWriter
     /// in 256ths of a pixel; and its colours, as levels of red, green and blue, each suit's own and the white it
     /// brightens to, with the levels they move by.
     /// </summary>
-    private static JsonObject SuitLightWritten()
+    private static SuitLightData SuitLightWritten()
     {
-        static JsonArray Levels(FadeLevelColour colour) => EngineNames.List(new[] { colour.Red, colour.Green, colour.Blue });
-        static JsonObject Edges(SuitPickupBeamEdges edges) => new() { ["left"] = edges.Left, ["right"] = edges.Right };
+        static List<int> Levels(FadeLevelColour colour) => [colour.Red, colour.Green, colour.Blue];
+        static SidesData Edges(SuitPickupBeamEdges edges) => new() { Left = edges.Left, Right = edges.Right };
         SuitPickupBeamEdges narrow = SuitPickupBeamDefinitions.NarrowBeamEdges;
         if (narrow.Left != narrow.Right)
             throw new InvalidDataException("The suit pickup's narrow beam is wider than one column, which the light's one column cannot say.");
         if (SuitPickupBeamDefinitions.FullScreenEdges != new SuitPickupBeamEdges(0, SuitPickupClosingLineWrap.RowColumns - 1))
             throw new InvalidDataException("The suit pickup's beam does not widen to the screen's whole row, as the light takes it to.");
-        return new JsonObject
+        return new SuitLightData
         {
-            ["wait"] = SuitPickupBeamDefinitions.UpdatesBeforeLightBeam,
-            ["lines"] = SuitPickupBeamDefinitions.BeamLines,
-            ["appearing_lines"] = SuitPickupBeamDefinitions.AppearingLinesPerUpdate,
-            ["narrow"] = narrow.Left,
-            ["even_until"] = SuitPickupBeamDefinitions.UniformWideningEndColumn,
-            ["curve_from"] = Edges(SuitPickupBeamDefinitions.CurvedWideningStart),
-            ["curve_width"] = SuitPickupBeamDefinitions.CurveWidth,
-            ["thinning_from"] = Edges(SuitPickupBeamDefinitions.DissipationStart),
-            ["thinning_step"] = SuitPickupClosingLineWrap.NarrowedLeft(0),
-            ["thinned_at"] = SuitPickupBeamDefinitions.DissipatedColumn,
-            ["speed"] = SuitPickupBeamDefinitions.InitialWideningSpeed.InTwoHundredFiftySixthsOfPixel,
-            ["speed_gain"] = SuitPickupBeamDefinitions.WideningAcceleration.InTwoHundredFiftySixthsOfPixel,
-            ["speed_loss"] = SuitPickupBeamDefinitions.ShrinkingDeceleration.InTwoHundredFiftySixthsOfPixel,
-            ["least_speed"] = SuitPickupBeamDefinitions.MinimumShrinkingSpeed.InTwoHundredFiftySixthsOfPixel,
-            ["full_level"] = FadeLevelColour.FullLevel,
-            ["white"] = Levels(SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.White),
-            ["whitening"] = SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.WhiteningLevelsPerUpdate,
-            ["settling"] = SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.SettlingLevelsPerUpdate,
-            ["suits"] = new JsonObject
+            Wait = SuitPickupBeamDefinitions.UpdatesBeforeLightBeam,
+            Lines = SuitPickupBeamDefinitions.BeamLines,
+            AppearingLines = SuitPickupBeamDefinitions.AppearingLinesPerUpdate,
+            Narrow = narrow.Left,
+            EvenUntil = SuitPickupBeamDefinitions.UniformWideningEndColumn,
+            CurveFrom = Edges(SuitPickupBeamDefinitions.CurvedWideningStart),
+            CurveWidth = SuitPickupBeamDefinitions.CurveWidth,
+            ThinningFrom = Edges(SuitPickupBeamDefinitions.DissipationStart),
+            ThinningStep = SuitPickupClosingLineWrap.NarrowedLeft(0),
+            ThinnedAt = SuitPickupBeamDefinitions.DissipatedColumn,
+            Speed = SuitPickupBeamDefinitions.InitialWideningSpeed.InTwoHundredFiftySixthsOfPixel,
+            SpeedGain = SuitPickupBeamDefinitions.WideningAcceleration.InTwoHundredFiftySixthsOfPixel,
+            SpeedLoss = SuitPickupBeamDefinitions.ShrinkingDeceleration.InTwoHundredFiftySixthsOfPixel,
+            LeastSpeed = SuitPickupBeamDefinitions.MinimumShrinkingSpeed.InTwoHundredFiftySixthsOfPixel,
+            FullLevel = FadeLevelColour.FullLevel,
+            White = Levels(SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.White),
+            Whitening = SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.WhiteningLevelsPerUpdate,
+            Settling = SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.SettlingLevelsPerUpdate,
+            Suits = new(StringComparer.Ordinal)
             {
-                ["varia_suit"] = new JsonObject
+                ["varia_suit"] = new()
                 {
-                    ["starts"] = Levels(SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.VariaBeam),
-                    ["settles"] = Levels(SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.VariaOrange),
+                    Starts = Levels(SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.VariaBeam),
+                    Settles = Levels(SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.VariaOrange),
                 },
-                ["gravity_suit"] = new JsonObject
+                ["gravity_suit"] = new()
                 {
-                    ["starts"] = Levels(SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.GravityBeam),
-                    ["settles"] = Levels(SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.GravityBeam),
+                    Starts = Levels(SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.GravityBeam),
+                    Settles = Levels(SuperMetroid.Core.Samus.Colours.SamusShadeDefinitions.SuitPickup.GravityBeam),
                 },
             },
         };

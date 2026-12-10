@@ -97,19 +97,19 @@ public sealed partial class EngineAssetWriter
         const int cellSize = RoomGridConversions.BlockPixels;
         int columns = imageWidth / cellSize;
 
-        var statues = new JsonObject();
+        var statues = new();
         foreach (TourianStatue statue in new[] { TourianStatue.Kraid, TourianStatue.Phantoon, TourianStatue.Draygon, TourianStatue.Ridley })
         {
             TourianStatueAnimationDefinition definition = TourianStatueAnimationDefinitions.Statues[statue];
             string name = EngineSheets.FileName(statue.ToString()), folder = $"{StatueHallFolder}/{name}";
-            var data = new JsonObject();
+            var data = new();
 
             // As it is let go it greys in steps, each held so many updates and the last left in place. The cartridge
             // steps its colours through colourings that are the straight blend from its own colours to its grey: the
             // first is its own, the last its grey, and each between a step further, to within the cartridge's
             // rounding of a colour (read from the assets' sheets, 2026-11-26). So the Godot hall shows the
             // grey picture over it so much the more opaque at each step.
-            var greyingUpdates = new JsonArray();
+            var greyingUpdates = [];
             foreach (AnimationBeat<int, SuperMetroid.Core.Fx.ColourEffects.ColourEffectCue>.Frame step in
                      SuperMetroid.Core.Fx.ColourEffects.ColourEffectShownFrames.Steps(definition.ColourEffect)
                          .OfType<AnimationBeat<int, SuperMetroid.Core.Fx.ColourEffects.ColourEffectCue>.Frame>())
@@ -119,7 +119,7 @@ public sealed partial class EngineAssetWriter
 
             if (greyingUpdates.Count < 2)
                 throw new InvalidDataException($"The grey-out {definition.ColourEffect} of the statue of {statue} has fewer than two colourings, and so no steps from its own colours to grey.");
-            data["greying_updates"] = greyingUpdates;
+            data.GreyingUpdates = greyingUpdates;
             if (definition.GreyedSprite is { } sprite)
             {
                 // A figure that is a sprite: each look of its eyes is a picture of the whole figure.
@@ -139,14 +139,14 @@ public sealed partial class EngineAssetWriter
                 EngineSheetPictures standing = _sheets.CutSpawnedShades(_tree, folder, spawner, looks, entrance);
                 EngineSheetPictures cleared = _sheets.CutSpawnedShades(_tree, $"{folder}/cleared", spawner, looks, entrance, definition.ClearedShade.Key);
                 EngineSheetPictures grey = _sheets.CutSpawnedShades(_tree, $"{folder}/grey", spawner, looks, entrance, definition.ClearedShade.Key, definition.GreyShade.Key);
-                data["in_room"] = true;
-                data["bright"] = standing.Of(Frame(Look.EyesBright));
-                data["dim"] = standing.Of(Frame(Look.EyesDim));
-                data["dark"] = standing.Of(Frame(Look.EyesDark));
-                data["released"] = cleared.Of(Frame(Look.Released));
-                data["grey"] = grey.Of(Frame(Look.Released));
-                data["offset"] = new JsonObject { ["x"] = placed.Place.X + standing.OffsetX, ["y"] = placed.Place.Y + standing.OffsetY };
-                data["grey_offset"] = new JsonObject { ["x"] = placed.Place.X + grey.OffsetX, ["y"] = placed.Place.Y + grey.OffsetY };
+                data.InRoom = true;
+                data.Bright = standing.Of(Frame(Look.EyesBright));
+                data.Dim = standing.Of(Frame(Look.EyesDim));
+                data.Dark = standing.Of(Frame(Look.EyesDark));
+                data.Released = cleared.Of(Frame(Look.Released));
+                data.Grey = grey.Of(Frame(Look.Released));
+                data.Offset = new() { X = placed.Place.X + standing.OffsetX, Y = placed.Place.Y + standing.OffsetY };
+                data.GreyOffset = new() { X = placed.Place.X + grey.OffsetX, Y = placed.Place.Y + grey.OffsetY };
             }
             else
             {
@@ -226,17 +226,17 @@ public sealed partial class EngineAssetWriter
                     released.Pixels[y * imageWidth + x] != plain[y * imageWidth + x] ||
                     eyes.Any(eye => x >= eye.X && x < eye.X + cellSize && y >= eye.Y && y < eye.Y + cellSize));
                 (string greyPath, int greyLeft, int greyTop) = Written("grey", Shown(Look.Released, definition.ClearedShade.Key, definition.GreyShade.Key), null);
-                data["in_room"] = false;
-                data["bright"] = Written("bright", Shown(Look.EyesBright), eyeBounds).Path;
-                data["dim"] = Written("dim", Shown(Look.EyesDim), eyeBounds).Path;
-                data["dark"] = Written("dark", Shown(Look.EyesDark), eyeBounds).Path;
-                data["released"] = releasedPath;
-                data["grey"] = greyPath;
-                data["offset"] = new JsonObject { ["x"] = left, ["y"] = top };
-                data["grey_offset"] = new JsonObject { ["x"] = greyLeft, ["y"] = greyTop };
+                data.InRoom = false;
+                data.Bright = Written("bright", Shown(Look.EyesBright), eyeBounds).Path;
+                data.Dim = Written("dim", Shown(Look.EyesDim), eyeBounds).Path;
+                data.Dark = Written("dark", Shown(Look.EyesDark), eyeBounds).Path;
+                data.Released = releasedPath;
+                data.Grey = greyPath;
+                data.Offset = new() { X = left, Y = top };
+                data.GreyOffset = new() { X = greyLeft, Y = greyTop };
             }
 
-            WriteStatueEyeGlows(data["bright"]!.GetValue<string>(), data["dim"]!.GetValue<string>(), data["dark"]!.GetValue<string>());
+            WriteStatueEyeGlows(data.Bright, data.Dim, data.Dark);
 
             // What rises and falls as it is let go is coloured by the light of its eyes.
             string[] glowing = [entrance, definition.Eye.Glow.Key];
@@ -254,9 +254,9 @@ public sealed partial class EngineAssetWriter
                 EngineSheetPictures pictures = _sheets.CutSpawnedShades(_tree, $"{folder}/{effect}", spawner, frames, glowing);
 
                 // The hall itself does what these raise: the burst, the sparks, their tails.
-                JsonObject timeline = EngineTimelines.Of(TourianStatueProjectileAnimations.Segments, segment, loops,
+                TimelineData timeline = EngineTimelines.Of(TourianStatueProjectileAnimations.Segments, segment, loops,
                     frame => pictures.Of(EnemySheetDefinitions.ProjectileFrameName(frame)), static (TourianStatueProjectileCue _) => null);
-                timeline["offset"] = new JsonObject { ["x"] = pictures.OffsetX, ["y"] = pictures.OffsetY };
+                timeline.Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY };
                 string file = $"{folder}/{effect}.json";
                 _tree.WriteData(file, timeline);
                 data[effect] = file;
@@ -279,30 +279,30 @@ public sealed partial class EngineAssetWriter
         _tree.WriteData(dust, SharedTimeline(dust, puff, null, EnemySheetDefinitions.ProjectileFrameName,
             static (EnemyProjectileCommonCue cue) => cue is EnemyProjectileCommonCue.Scatter or EnemyProjectileCommonCue.Signal
                 ? null
-                : throw new InvalidDataException($"The dust of the sinking statue raises {cue}, which this does not know.")));
+                : throw new InvalidDataException($"The dust of the sinking statue raises {cue}, which this does not know.")).Serialize());
 
-        _tree.WriteData(StatueHallFile, new JsonObject
+        _tree.WriteData(StatueHallFile, new()
         {
-            ["statues"] = statues,
-            ["base"] = new JsonObject
+            Statues = statues,
+            Base = new()
             {
-                ["picture"] = basePictures.Of(baseFrame),
-                ["offset"] = new JsonObject { ["x"] = baseDecoration.Place.X + basePictures.OffsetX, ["y"] = baseDecoration.Place.Y + basePictures.OffsetY },
+                Picture = basePictures.Of(baseFrame),
+                Offset = new() { X = baseDecoration.Place.X + basePictures.OffsetX, Y = baseDecoration.Place.Y + basePictures.OffsetY },
             },
-            ["dust"] = dust,
-            ["dust_puffs"] = TourianStatueSequenceDefinitions.DescentDustPuffs,
-            ["dust_rounds"] = descent.Phases[0].Plays,
-            ["dust_updates"] = puff.Sum(beat => beat is AnimationBeat<EnemyProjectileFrameId, EnemyProjectileCommonCue>.Frame shown ? shown.Duration : 0),
-            ["dust_scatter"] = new JsonObject
+            Dust = dust,
+            DustPuffs = TourianStatueSequenceDefinitions.DescentDustPuffs,
+            DustRounds = descent.Phases[0].Plays,
+            DustUpdates = puff.Sum(beat => beat is AnimationBeat<EnemyProjectileFrameId, EnemyProjectileCommonCue>.Frame shown ? shown.Duration : 0),
+            DustScatter = new()
             {
-                ["width"] = thrown.Span.X,
-                ["height"] = thrown.Span.Y,
-                ["middle_x"] = thrown.Center.X,
-                ["middle_y"] = thrown.Center.Y,
+                Width = thrown.Span.X,
+                Height = thrown.Span.Y,
+                MiddleX = thrown.Center.X,
+                MiddleY = thrown.Center.Y,
             },
-            ["floor_crumble"] = floorCrumble,
-            ["quake_sound"] = EngineNames.Sound(EnemySound.Lavaquake),
-            ["release_sound"] = EngineNames.Sound(EnemySound.TourianStatueParticle),
+            FloorCrumble = floorCrumble,
+            QuakeSound = EngineNames.Sound(EnemySound.Lavaquake),
+            ReleaseSound = EngineNames.Sound(EnemySound.TourianStatueParticle),
         });
     }
 

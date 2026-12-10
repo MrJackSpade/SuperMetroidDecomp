@@ -26,7 +26,7 @@ public sealed partial class EngineAssetWriter
     private void WriteSporeSpawn()
     {
         const string sporeScene = "res://game/bosses/spore_spawn/spore_spawn_spore.tscn", sporeFile = "bosses/spore_spawn_spore.json";
-        EngineEnemy boss = Enemy("bosses/spore_spawn.json", "SporeSpawn", EnemyDefinitionId.SporeSpawn);
+        var boss = Enemy<SporeSpawnValues>("bosses/spore_spawn.json", EnemyDefinitionId.SporeSpawn);
         SortedDictionary<string, string> roomPlaces = RoomPlacesOf(EnemyDefinitionId.SporeSpawn);
 
         // Its other colours, how hurt it is and each step of its hardening, are changes of the colours of its body's
@@ -95,44 +95,44 @@ public sealed partial class EngineAssetWriter
         };
 
         boss.BodyColliders("Solid")
-            .Group("reactions", EngineReactions.Of(core))
-            .Value("start_rise", SporeSpawnArenaDefinitions.FightStartRise)
-            .Value("descent_speed", SporeSpawnArenaDefinitions.DescentSpeed)
-            .Value("ceiling_above", SporeSpawnArenaDefinitions.CentreY - SporeSpawnArenaDefinitions.CeilingY)
-            .Value("stalk_anchor_above", -SporeSpawnArenaDefinitions.StalkAnchorAboveBody.Y)
-            .Value("stalk_body_gap", SporeSpawnArenaDefinitions.StalkBodyGap)
-            .Value("vertical_sway_narrowing", SporeSpawnArenaDefinitions.VerticalSwayNarrowing)
-            .Value("widened_sway_limit", SporeSpawnArenaDefinitions.WidenedSwayLimit)
-            .Value("sway_widening", SporeSpawnArenaDefinitions.SwayWidening)
-            .Value("fast_swing_below", SporeSpawnHealthBandDefinitions.FastSwingBelow)
-            .Value("fast_sway_step", SporeSpawnArenaDefinitions.FastSwayStep.ToTrigonometryAngle().RawValue)
-            .Value("death_drops", SporeSpawnArenaDefinitions.DeathDrops)
-            .Value("dust_effect", DustFile(DustExplosionAnimation.BigDustCloud))
-            .Value("ceiling_dust_effect", EffectFile(RoomEffectActorKind.BigDustCloud))
-            .Value("explosion_effect", EffectFile(RoomEffectActorKind.SmallExplosion))
-            .Value("hardening_sound", EngineNames.Sound(SporeSpawnSoundDefinitions.HardeningDust))
-            .Value("explosion_sound", EngineNames.Sound(SporeSpawnSoundDefinitions.DyingExplosion))
-            .Group("ceiling_crumble", ceiling)
-            .Group("emitters", EngineNames.List(SporeSpawnProjectileDefinitions.Emitters.Select(emitter => (JsonNode)new JsonObject
+            .With(v => v.Reactions = EngineReactions.Of(core))
+            .With(v => v.StartRise = SporeSpawnArenaDefinitions.FightStartRise)
+            .With(v => v.DescentSpeed = SporeSpawnArenaDefinitions.DescentSpeed)
+            .With(v => v.CeilingAbove = SporeSpawnArenaDefinitions.CentreY - SporeSpawnArenaDefinitions.CeilingY)
+            .With(v => v.StalkAnchorAbove = -SporeSpawnArenaDefinitions.StalkAnchorAboveBody.Y)
+            .With(v => v.StalkBodyGap = SporeSpawnArenaDefinitions.StalkBodyGap)
+            .With(v => v.VerticalSwayNarrowing = SporeSpawnArenaDefinitions.VerticalSwayNarrowing)
+            .With(v => v.WidenedSwayLimit = SporeSpawnArenaDefinitions.WidenedSwayLimit)
+            .With(v => v.SwayWidening = SporeSpawnArenaDefinitions.SwayWidening)
+            .With(v => v.FastSwingBelow = SporeSpawnHealthBandDefinitions.FastSwingBelow)
+            .With(v => v.FastSwayStep = SporeSpawnArenaDefinitions.FastSwayStep.ToTrigonometryAngle().RawValue)
+            .With(v => v.DeathDrops = SporeSpawnArenaDefinitions.DeathDrops)
+            .With(v => v.DustEffect = DustFile(DustExplosionAnimation.BigDustCloud))
+            .With(v => v.CeilingDustEffect = EffectFile(RoomEffectActorKind.BigDustCloud))
+            .With(v => v.ExplosionEffect = EffectFile(RoomEffectActorKind.SmallExplosion))
+            .With(v => v.HardeningSound = EngineNames.Sound(SporeSpawnSoundDefinitions.HardeningDust))
+            .With(v => v.ExplosionSound = EngineNames.Sound(SporeSpawnSoundDefinitions.DyingExplosion))
+            .With(v => v.CeilingCrumble = ceiling)
+            .With(v => v.Emitters = EngineNames.List(SporeSpawnProjectileDefinitions.Emitters.Select(emitter => new()
             {
-                ["x"] = emitter.Place.X - SporeSpawnArenaDefinitions.CentreX,
-                ["y"] = emitter.Place.Y - SporeSpawnArenaDefinitions.CentreY,
-                ["drift"] = EngineNames.Side(emitter.Drift),
+                X = emitter.Place.X - SporeSpawnArenaDefinitions.CentreX,
+                Y = emitter.Place.Y - SporeSpawnArenaDefinitions.CentreY,
+                Drift = EngineNames.Side(emitter.Drift),
             })))
-            .Group("poses", SporeSpawnPoses())
-            .Group("health_shades", EngineNames.List(SporeSpawnHealthBandDefinitions.HighestFirst.Select(band => (JsonNode)new JsonObject
+            .With(v => v.Poses = SporeSpawnPoses())
+            .With(v => v.HealthShades = EngineNames.List(SporeSpawnHealthBandDefinitions.HighestFirst.Select(band => new()
             {
-                ["health"] = band.MinimumHealth,
-                ["body"] = BodyColours(SporeSpawnShades.Health(band).Key),
-                ["stalk"] = StalkColours(SporeSpawnShades.Health(band).Key),
+                Health = band.MinimumHealth,
+                Body = BodyColours(SporeSpawnShades.Health(band).Key),
+                Stalk = StalkColours(SporeSpawnShades.Health(band).Key),
             })))
-            .Group("hardening_colours", EngineNames.List(SporeSpawnDeathFadeStep.All.Select(step => (JsonNode)new JsonObject
+            .With(v => v.HardeningColours = EngineNames.List(SporeSpawnDeathFadeStep.All.Select(step => new()
             {
-                ["shade"] = HardeningSet(step),
-                ["body"] = BodyColours(SporeSpawnShades.DeathSprite(step).Key),
-                ["stalk"] = StalkColours(SporeSpawnShades.DeathSprite(step).Key),
+                Shade = HardeningSet(step),
+                Body = BodyColours(SporeSpawnShades.DeathSprite(step).Key),
+                Stalk = StalkColours(SporeSpawnShades.DeathSprite(step).Key),
                 // Each step of its hardening lays the room's level and then its background in the husk's colours.
-                ["room"] = ShadeChange($"{SporeSpawnShades.DeathLevel(step).Key}+{SporeSpawnShades.DeathBackground(step).Key}", roomPlaces),
+                Room = ShadeChange($"{SporeSpawnShades.DeathLevel(step).Key}+{SporeSpawnShades.DeathBackground(step).Key}", roomPlaces),
             })));
 
         foreach ((string name, SporeSpawnBodySegment segment) in new[]
@@ -169,23 +169,23 @@ public sealed partial class EngineAssetWriter
             SporeSpawnProjectileAnimations.StartingWith(SporeSpawnSporeSegment.SporeShot), Burst);
         boss.Shot("spore", RoomEnemyProjectileKind.SporeSpawnSpore, static (spawn, shot, projectile) =>
             {
-                shot["scene"] = sporeScene;
-                projectile["timeline"] = spawn.SpawnedTimeline("spore", SporeSpawnProjectileAnimations.SporeSegments,
+                shot.Scene = sporeScene;
+                projectile.Timeline = spawn.SpawnedTimeline("spore", SporeSpawnProjectileAnimations.SporeSegments,
                     SporeSpawnProjectileAnimations.StartingWith(SporeSpawnSporeSegment.Spore), Burst);
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
-                projectile["meeting_terrain"] = "passes_through";
-                projectile["drops"] = Drops(EnemyDrops.Rolling(SporeSpawnProjectileDefinitions.SporeDropChances))
+                projectile.PictureOffset = EngineEnemy.NoOffset();
+                projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
+                projectile.Drops = Drops(EnemyDrops.Rolling(SporeSpawnProjectileDefinitions.SporeDropChances))
                     ?? throw new InvalidDataException("A spore drops nothing.");
             })
             .Write();
 
-        var spore = new JsonObject();
+        var spore = new();
         EngineDefaults.Fill(spore, "SporeSpawnSpore");
         if (!spore.ContainsKey("fall_distance") || !spore.ContainsKey("burst_timeline"))
             throw new InvalidDataException($"The data file {sporeFile} is given values its type does not read by those names.");
-        spore["fall_distance"] = SporeSpawnArenaDefinitions.SporeFloorY - emitterHeights[0];
-        spore["burst_timeline"] = burst;
-        spore["drift"] = EngineNames.List(SporeSpawnProjectileDefinitions.Drift.Select(step => (JsonNode)new JsonObject { ["x"] = step.X, ["y"] = step.Y }));
+        spore.FallDistance = SporeSpawnArenaDefinitions.SporeFloorY - emitterHeights[0];
+        spore.BurstTimeline = burst;
+        spore.Drift = EngineNames.List(SporeSpawnProjectileDefinitions.Drift.Select(step => new() { X = step.X, Y = step.Y }));
         _tree.WriteData(sporeFile, spore);
     }
 
@@ -206,7 +206,7 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static JsonObject SporeSpawnPoses()
     {
-        var poses = new JsonObject();
+        var poses = new();
         foreach ((EnemyFrameId frame, EnemyCollisionComponent[] components) in SporeSpawnCollisionDefinitions.FrameComponents)
         {
             var struck = new List<EnemyCollisionHitbox>();
@@ -238,13 +238,13 @@ public sealed partial class EngineAssetWriter
 
             // Each piece is a hurtbox for a shot and a hitbox for Samus's touch, which the old probe meets on
             // different edges of its box.
-            var colliders = new JsonObject();
+            var colliders = new();
             foreach ((string part, EnemyCollisionHitbox hitbox) in ordered)
             {
                 colliders[part] = EngineEnemy.ShotRect(hitbox);
                 colliders[part + "Touch"] = EngineEnemy.TouchRect(hitbox);
             }
-            poses[EngineEnemy.PoseName(frame)] = new JsonObject { ["core_takes_shots"] = cores.Count == 1, ["colliders"] = colliders };
+            poses[EngineEnemy.PoseName(frame)] = new() { CoreTakesShots = cores.Count == 1, Colliders = colliders };
         }
 
         return poses;

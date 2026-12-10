@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.Fx;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Animation;
@@ -47,7 +46,7 @@ public sealed partial class EngineAssetWriter
         }
 
         foreach (((string set, ColourEffectId effect), SortedDictionary<string, string> places) in shownOn)
-            _tree.WriteData(ColourStepsPath(set, effect), ColourSteps(effect, places));
+            _tree.WriteData(ColourStepsPath(set, effect), ColourSteps(effect, places).Serialize());
     }
 
     /// <summary>
@@ -91,28 +90,19 @@ public sealed partial class EngineAssetWriter
     /// long as the frame shows, with the sound the animation asks for as the frame comes; a part of the animation
     /// played several times over is written out as often.
     /// </summary>
-    private JsonObject ColourSteps(ColourEffectId effect, IReadOnlyDictionary<string, string> places) =>
+    private ColourStepsData ColourSteps(ColourEffectId effect, IReadOnlyDictionary<string, string> places) =>
         ColourSteps(effect, shade => ShadeChange(shade, places));
 
     /// <summary>
     /// The steps of one colour effect as its animation plays them, the colours of each frame being what
     /// <paramref name="coloursOf"/> gives for the frame's shade.
     /// </summary>
-    private static JsonObject ColourSteps(ColourEffectId effect, Func<string, JsonObject> coloursOf)
+    private static ColourStepsData ColourSteps(ColourEffectId effect, Func<string, ColourChangeData> coloursOf)
     {
         (IReadOnlyList<PlayedColourStep> played, int? loopsTo) = PlayedColourSteps(effect);
-        var steps = new JsonArray();
+        var data = new ColourStepsData { LoopsTo = loopsTo };
         foreach (PlayedColourStep shown in played)
-        {
-            var step = new JsonObject { ["updates"] = shown.Updates, ["colours"] = coloursOf(shown.Shade) };
-            if (shown.Sound is not null)
-                step["sound"] = shown.Sound;
-            steps.Add(step);
-        }
-
-        var data = new JsonObject { ["steps"] = steps };
-        if (loopsTo is { } loop)
-            data["loops_to"] = loop;
+            data.Steps.Add(new ColourStepData { Updates = shown.Updates, Colours = coloursOf(shown.Shade), Sound = shown.Sound });
         return data;
     }
 
@@ -202,7 +192,7 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     /// <param name="change">The whole change, as <see cref="ShadeChange(string, IReadOnlyDictionary{string, string})"/> writes one.</param>
     /// <param name="progress">How far along the way.</param>
-    private static JsonObject ChangePartWay(JsonObject change, SuperMetroid.Core.Assets.FadeLevel progress) => ChangeBetween([], change, progress);
+    private static ColourChangeData ChangePartWay(ColourChangeData change, SuperMetroid.Core.Assets.FadeLevel progress) => ChangeBetween([], change, progress);
 
     /// <summary>
     /// A fade between two changes of colours taken part of the way, as the old game's fades between two colourings
@@ -214,7 +204,7 @@ public sealed partial class EngineAssetWriter
     /// <param name="from">The change the fade starts from, as <see cref="ShadeChange(string, IReadOnlyDictionary{string, string})"/> writes one; empty for the pictures' own colours.</param>
     /// <param name="to">The change the fade ends on, written the same way.</param>
     /// <param name="progress">How far along the way.</param>
-    private static JsonObject ChangeBetween(JsonObject from, JsonObject to, SuperMetroid.Core.Assets.FadeLevel progress)
+    private static ColourChangeData ChangeBetween(ColourChangeData from, ColourChangeData to, SuperMetroid.Core.Assets.FadeLevel progress)
     {
         static SuperMetroid.Core.Assets.RgbColor Read(string written)
         {
@@ -222,18 +212,18 @@ public sealed partial class EngineAssetWriter
             return new SuperMetroid.Core.Assets.RgbColor((colour >> 16) & 0xFF, (colour >> 8) & 0xFF, colour & 0xFF);
         }
 
-        static IEnumerable<string> Keys(JsonObject? group) => group?.Select(entry => entry.Key) ?? [];
+        static IEnumerable<string> Keys(Dictionary<string, string>? group) => group?.Keys ?? Enumerable.Empty<string>();
 
-        var partWay = new JsonObject();
+        var partWay = new ColourChangeData(StringComparer.Ordinal);
         foreach (string place in Keys(from).Union(Keys(to)).OrderBy(place => place, StringComparer.Ordinal))
         {
-            JsonObject? starts = from[place]?.AsObject(), ends = to[place]?.AsObject();
-            var moved = new JsonObject();
+            Dictionary<string, string>? starts = from.GetValueOrDefault(place), ends = to.GetValueOrDefault(place);
+            var moved = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (string colour in Keys(starts).Union(Keys(ends)).OrderBy(colour => colour, StringComparer.Ordinal))
             {
                 string own = colour[..6];
-                SuperMetroid.Core.Compatibility.FadeLevelColour start = SuperMetroid.Core.Compatibility.FadeLevelColour.Of(Read(starts?[colour]?.GetValue<string>() ?? own));
-                SuperMetroid.Core.Compatibility.FadeLevelColour end = SuperMetroid.Core.Compatibility.FadeLevelColour.Of(Read(ends?[colour]?.GetValue<string>() ?? own));
+                SuperMetroid.Core.Compatibility.FadeLevelColour start = SuperMetroid.Core.Compatibility.FadeLevelColour.Of(Read(starts?.GetValueOrDefault(colour) ?? own));
+                SuperMetroid.Core.Compatibility.FadeLevelColour end = SuperMetroid.Core.Compatibility.FadeLevelColour.Of(Read(ends?.GetValueOrDefault(colour) ?? own));
                 SuperMetroid.Core.Assets.RgbColor shown = start.Map((channel, level) => level + ((end[channel] - level) * progress.Step / progress.Steps)).ToColour();
                 string written = ((shown.Red << 16) | (shown.Green << 8) | shown.Blue).ToString("x6", System.Globalization.CultureInfo.InvariantCulture);
                 if (written != own)
@@ -251,7 +241,7 @@ public sealed partial class EngineAssetWriter
     private const int MostSwapsShown = 64;
 
     /// <summary>The colours a shade shows changed on a room's own pictures, place by place, each place's pictures cut from one sheet of the rooms' blocks.</summary>
-    private JsonObject ShadeChange(string shade, IReadOnlyDictionary<string, string> places) =>
+    private ColourChangeData ShadeChange(string shade, IReadOnlyDictionary<string, string> places) =>
         ShadeChange(shade, RoomBlockFamily, places.ToDictionary(place => place.Key, place => (IReadOnlyList<string>)[place.Value], StringComparer.Ordinal));
 
     /// <summary>
@@ -270,7 +260,7 @@ public sealed partial class EngineAssetWriter
     /// The shade changes more colours in one place than a thing can show changed at once, or two sheets of one place
     /// show one colour differently.
     /// </exception>
-    private JsonObject ShadeChange(string shade, string family, IReadOnlyDictionary<string, IReadOnlyList<string>> places, bool keepsUnchanged = false) =>
+    private ColourChangeData ShadeChange(string shade, string family, IReadOnlyDictionary<string, IReadOnlyList<string>> places, bool keepsUnchanged = false) =>
         WrittenChange(shade, places.ToDictionary(place => place.Key,
             place => (IReadOnlyList<(string Sheet, IReadOnlyList<ShadeSwap> Swaps)>)[.. place.Value.Select(sheet => (sheet, _sheets.ShadeSwaps(family, sheet, shade, keepsUnchanged)))],
             StringComparer.Ordinal));
@@ -281,7 +271,7 @@ public sealed partial class EngineAssetWriter
     /// (<see cref="EngineSheets.LaidTogetherShadeSwaps"/>): each place with every sheet its pictures were laid from and
     /// those of them the shade is of, each sheet named with its family.
     /// </summary>
-    private JsonObject LaidTogetherShadeChange(
+    private ColourChangeData LaidTogetherShadeChange(
         string shade, IReadOnlyDictionary<string, (IReadOnlyList<(string Family, string Sheet)> Laid, IReadOnlyList<(string Family, string Sheet)> Shaded)> places,
         bool keepsUnchanged = false) =>
         WrittenChange(shade, places.ToDictionary(place => place.Key,
@@ -290,10 +280,10 @@ public sealed partial class EngineAssetWriter
             StringComparer.Ordinal));
 
     /// <summary>The change of colours written from each place's swaps, sheet by sheet, as <see cref="ShadeChange(string, string, IReadOnlyDictionary{string, IReadOnlyList{string}}, bool)"/> writes it.</summary>
-    private static JsonObject WrittenChange(string shade, IReadOnlyDictionary<string, IReadOnlyList<(string Sheet, IReadOnlyList<ShadeSwap> Swaps)>> places)
+    private static ColourChangeData WrittenChange(string shade, IReadOnlyDictionary<string, IReadOnlyList<(string Sheet, IReadOnlyList<ShadeSwap> Swaps)>> places)
     {
         static string Written(int colour) => colour.ToString("x6", System.Globalization.CultureInfo.InvariantCulture);
-        var written = new JsonObject();
+        var written = new ColourChangeData(StringComparer.Ordinal);
         foreach ((string place, IReadOnlyList<(string Sheet, IReadOnlyList<ShadeSwap> Swaps)> sheets) in places.OrderBy(place => place.Key, StringComparer.Ordinal))
         {
             var changed = new SortedDictionary<string, string>(StringComparer.Ordinal);
@@ -312,10 +302,7 @@ public sealed partial class EngineAssetWriter
                 throw new InvalidDataException($"The shade {shade} changes {changed.Count} colours of {place}; a thing shows at most {MostSwapsShown} changed at once.");
             if (changed.Count == 0)
                 continue;
-            var colours = new JsonObject();
-            foreach ((string from, string to) in changed)
-                colours[from] = to;
-            written[place] = colours;
+            written[place] = new Dictionary<string, string>(changed, StringComparer.Ordinal);
         }
 
         return written;

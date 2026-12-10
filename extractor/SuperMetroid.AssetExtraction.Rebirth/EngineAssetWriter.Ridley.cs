@@ -28,13 +28,13 @@ public sealed partial class EngineAssetWriter
     /// <summary>Writes Ridley's two fights and the fire they both use.</summary>
     private void WriteRidley()
     {
-        EngineEnemy norfair = RidleyFight("bosses/ridley.json", EnemyDefinitionId.Ridley, onCeres: false);
+        var norfair = RidleyFight("bosses/ridley.json", EnemyDefinitionId.Ridley, onCeres: false);
         string fireball = WriteRidleyFire(norfair);
         RidleyFireballShot(norfair, fireball, AreaId.Norfair);
         WriteNorfairRidley(norfair);
         norfair.Write();
 
-        EngineEnemy ceres = RidleyFight("bosses/ceres_ridley.json", EnemyDefinitionId.RidleyCeres, onCeres: true);
+        var ceres = RidleyFight("bosses/ceres_ridley.json", EnemyDefinitionId.RidleyCeres, onCeres: true);
         RidleyFireballShot(ceres, fireball, AreaId.Ceres);
         WriteCeresRidley(ceres);
         ceres.Write();
@@ -53,7 +53,7 @@ public sealed partial class EngineAssetWriter
     /// The change holds in one region of his pictures only, and his pictures have no map of regions; or, aboard Ceres,
     /// the Baby's shade, which the old game lays between his arrival's colours and his own hidden, changes his pictures.
     /// </exception>
-    private JsonObject RidleyLook(EngineEnemy ridley, bool onCeres, params string[] laid)
+    private ColourChangeData RidleyLook(EngineEnemy<RidleyValues> ridley, bool onCeres, params string[] laid)
     {
         const string family = AssetFamilyNames.EnemySheetDirectoryName;
         string sheet = _sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(onCeres ? EnemyDefinitionId.RidleyCeres : EnemyDefinitionId.Ridley));
@@ -112,18 +112,18 @@ public sealed partial class EngineAssetWriter
         string Faded(string colour, int parts) => Own(colour) + ((int)Math.Round(255.0 * parts / steps)).ToString("x2", System.Globalization.CultureInfo.InvariantCulture);
         JsonObject Step(Func<string, string?> shownAs)
         {
-            var change = new JsonObject();
+            var change = new();
             foreach (string colour in every)
             {
                 if (shownAs(colour) is { } to)
                     change[colour] = to;
             }
 
-            return new JsonObject { [place] = change };
+            return new() { [place] = change };
         }
 
-        var eyeSteps = new JsonArray();
-        var bodySteps = new JsonArray();
+        var eyeSteps = [];
+        var bodySteps = [];
         for (int step = 0; step < steps; step++)
         {
             int parts = step + 1;
@@ -134,13 +134,13 @@ public sealed partial class EngineAssetWriter
                 bodySteps.Add(Step(colour => eyes.Contains(colour) ? (Own(colour) == colour ? null : Own(colour)) : Faded(colour, parts)));
         }
 
-        return new JsonObject { ["hidden"] = Step(colour => Faded(colour, 0)), ["eyes"] = eyeSteps, ["body"] = bodySteps };
+        return new() { Hidden = Step(colour => Faded(colour, 0)), Eyes = eyeSteps, Body = bodySteps };
     }
 
     /// <summary>Begins the data file of one of Ridley's fights with what both fights share.</summary>
-    private EngineEnemy RidleyFight(string file, EnemyDefinitionId id, bool onCeres)
+    private EngineEnemy<RidleyValues> RidleyFight(string file, EnemyDefinitionId id, bool onCeres)
     {
-        EngineEnemy ridley = Enemy(file, "Ridley", id);
+        var ridley = Enemy<RidleyValues>(file, id);
 
         static string? Cue(RidleyBodyCue cue) => cue switch
         {
@@ -197,7 +197,7 @@ public sealed partial class EngineAssetWriter
         // The parts of it that can be touched and shot, by the picture its body shows.
         JsonArray BoxesOf(EnemyFrameId frame)
         {
-            var boxes = new JsonArray();
+            var boxes = [];
             foreach (RidleyCollisionComponent component in RidleyCollision.ComponentsAt(frame))
             {
                 foreach (EnemyHitboxRectangle box in component.Hitboxes)
@@ -214,7 +214,7 @@ public sealed partial class EngineAssetWriter
                 : throw new InvalidDataException($"Ridley's frame {frame} has {boxes.Count} parts to touch and shoot, where the Godot Ridley has {RidleyBodyParts} colliders for them.");
         }
 
-        var poses = new JsonObject();
+        var poses = new();
         foreach (EnemyFrameId frame in RidleyCollisionDefinitions.BodyFrames)
         {
             if (onCeres && frame == EnemyFrameId.RidleyBodyForward)
@@ -228,7 +228,7 @@ public sealed partial class EngineAssetWriter
         {
             JsonNode box = standing[Math.Min(part, standing.Count - 1)]!;
             foreach (string name in new[] { $"Part{part + 1}", $"Part{part + 1}Touch" })
-                ridley.Collider(name, box["left"]!.GetValue<int>(), box["top"]!.GetValue<int>(), box["width"]!.GetValue<int>(), box["height"]!.GetValue<int>());
+                ridley.Collider(name, box.Left, box.Top, box.Width, box.Height);
         }
 
         ridley.BodyColliders("Body")
@@ -242,7 +242,7 @@ public sealed partial class EngineAssetWriter
         int first = beat.ToList().IndexOf(firstPose);
         if (first < 0)
             throw new InvalidDataException("The pose Ridley's wings begin in is not one of their beat.");
-        var wings = new JsonArray();
+        var wings = [];
         for (int pose = 0; pose < beat.Count; pose++)
         {
             RidleyWingPose shown = beat[(first + pose) % beat.Count];
@@ -269,28 +269,28 @@ public sealed partial class EngineAssetWriter
             RidleyLook(ridley, onCeres, eyesShown, RidleyShades.Fade(body[^1]).Key),
             eyes.Count);
         if (onCeres)
-            colours["own"] = RidleyLook(ridley, onCeres, RidleyShownShades);
+            colours.Own = RidleyLook(ridley, onCeres, RidleyShownShades);
 
         (Offset16<RoomPixels> least, Offset16<RoomPixels> greatest) = onCeres
             ? (CeresRidleyArenaDefinitions.MovementMinimum, CeresRidleyArenaDefinitions.MovementMaximum)
             : (NorfairRidleyArenaDefinitions.MovementMinimum, NorfairRidleyArenaDefinitions.MovementMaximum);
         ridley
-            .Value("reveal_delay", onCeres ? CeresRidleyFightDefinitions.RevealDelayUpdates : NorfairRidleyRevealDefinitions.RevealDelayUpdates)
-            .Value("fade_steps", eyes.Count)
-            .Value("eye_fade_step_updates", RidleyEyeFadeDefinitions.ShadeUpdates)
-            .Value("eye_hold_updates", RidleyEyeFadeDefinitions.HoldUpdates)
-            .Value("body_fade_step_updates", RidleyShadeDefinitions.BodyFadeShadeUpdates)
-            .Value("before_roar_updates", RidleyShadeDefinitions.BeforeRoarUpdates)
-            .Value("tail_damage", onCeres ? RidleyTailDefinitions.CeresTipDamage : RidleyTailDefinitions.NorfairTipDamage)
-            .Value("roar_sound", EngineNames.Sound(RidleySoundDefinitions.Roar))
+            .With(v => v.RevealDelay = onCeres ? CeresRidleyFightDefinitions.RevealDelayUpdates : NorfairRidleyRevealDefinitions.RevealDelayUpdates)
+            .With(v => v.FadeSteps = eyes.Count)
+            .With(v => v.EyeFadeStepUpdates = RidleyEyeFadeDefinitions.ShadeUpdates)
+            .With(v => v.EyeHoldUpdates = RidleyEyeFadeDefinitions.HoldUpdates)
+            .With(v => v.BodyFadeStepUpdates = RidleyShadeDefinitions.BodyFadeShadeUpdates)
+            .With(v => v.BeforeRoarUpdates = RidleyShadeDefinitions.BeforeRoarUpdates)
+            .With(v => v.TailDamage = onCeres ? RidleyTailDefinitions.CeresTipDamage : RidleyTailDefinitions.NorfairTipDamage)
+            .With(v => v.RoarSound = EngineNames.Sound(RidleySoundDefinitions.Roar))
             // The old game counts the angle as a part of a turn; the first picture's arc begins a little before straight down.
-            .Value("tail_tip_arc_start", (int)(sbyte)tips.Start.RawValue)
-            .Group("pose_boxes", poses)
-            .Group("flight_bounds", new JsonObject { ["left"] = (int)least.X, ["top"] = (int)least.Y, ["right"] = (int)greatest.X, ["bottom"] = (int)greatest.Y })
-            .Group("wing_pictures", wings)
-            .Group("tail_pictures", new JsonArray([.. links.Select(link => (JsonNode)ridley.Picture(link))]))
-            .Group("tail_tip_pictures", new JsonArray([.. tips.InTurnOrder.Select(tip => (JsonNode)ridley.Picture(tip))]))
-            .Group("colours", colours);
+            .With(v => v.TailTipArcStart = (int)(sbyte)tips.Start.RawValue)
+            .With(v => v.PoseBoxes = poses)
+            .With(v => v.FlightBounds = new() { Left = (int)least.X, Top = (int)least.Y, Right = (int)greatest.X, Bottom = (int)greatest.Y })
+            .With(v => v.WingPictures = wings)
+            .With(v => v.TailPictures = [.. links.Select(link => ridley.Picture(link))])
+            .With(v => v.TailTipPictures = [.. tips.InTurnOrder.Select(tip => ridley.Picture(tip))])
+            .With(v => v.Colours = colours);
         return ridley;
     }
 
@@ -298,16 +298,16 @@ public sealed partial class EngineAssetWriter
     private const int RidleyBodyParts = 5;
 
     /// <summary>Gives one of Ridley's fights its fireball, which does the harm of the fight's area.</summary>
-    private static void RidleyFireballShot(EngineEnemy ridley, string timeline, AreaId area) =>
+    private static void RidleyFireballShot(EngineEnemy<RidleyValues> ridley, string timeline, AreaId area) =>
         ridley.Shot("fireball", RoomEnemyProjectileKind.RidleyFireball, (_, shot, projectile) =>
         {
-            shot["damage"] = RidleyProjectileDamage.ForArea(area);
-            shot["scene"] = RidleyFireScene("fireball");
-            shot["speed"] = EngineNames.Number(RidleyFireballDefinitions.FireballSpeed);
-            projectile["timeline"] = timeline;
-            projectile["picture_offset"] = EngineEnemy.NoOffset();
+            shot.Damage = RidleyProjectileDamage.ForArea(area);
+            shot.Scene = RidleyFireScene("fireball");
+            shot.Speed = EngineNames.Distance(RidleyFireballDefinitions.FireballSpeed);
+            projectile.Timeline = timeline;
+            projectile.PictureOffset = EngineEnemy.NoOffset();
             // It moves itself, and meets terrain its own way.
-            projectile["meeting_terrain"] = "passes_through";
+            projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
         });
 
     /// <summary>
@@ -315,7 +315,7 @@ public sealed partial class EngineAssetWriter
     /// timeline, which is returned, and the flare a fireball leaves where it strikes and the flames a flare sends
     /// along the surface, each a shot of its own with its data.
     /// </summary>
-    private string WriteRidleyFire(EngineEnemy ridley)
+    private string WriteRidleyFire(EngineEnemy<RidleyValues> ridley)
     {
         static string? Cue(RidleyFireballCue cue) => cue switch
         {
@@ -336,22 +336,22 @@ public sealed partial class EngineAssetWriter
         {
             EnemyProjectileDefinition old = EnemyProjectileDefinitionCatalog.Definitions[kind];
             string file = $"{ridley.Folder}/{name}_shot.json";
-            _tree.WriteData(file, new JsonObject
+            _tree.WriteData(file, new()
             {
-                ["damage"] = old.Damage,
-                ["scene"] = scene,
-                ["projectile"] = new JsonObject
+                Damage = old.Damage,
+                Scene = scene,
+                Projectile = new()
                 {
                     // Something of no size still lies somewhere: one pixel.
-                    ["width"] = Math.Max(1, old.Radius.X * 2),
-                    ["height"] = Math.Max(1, old.Radius.Y * 2),
+                    Width = Math.Max(1, old.Radius.X * 2),
+                    Height = Math.Max(1, old.Radius.Y * 2),
                     // It moves itself, and meets terrain its own way.
-                    ["meeting_terrain"] = "passes_through",
-                    ["meeting_target"] = old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? "passes_through_and_rehits" : "ends",
-                    ["met_by_shot"] = old.Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots) ? "destroyed" : "ignored",
-                    ["view_margin"] = -1,
-                    ["timeline"] = timeline,
-                    ["picture_offset"] = EngineEnemy.NoOffset(),
+                    MeetingTerrain = ProjectileTerrain.PassesThrough,
+                    MeetingTarget = old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? "passes_through_and_rehits" : "ends",
+                    MetByShot = old.Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots) ? "destroyed" : "ignored",
+                    ViewMargin = -1,
+                    Timeline = timeline,
+                    PictureOffset = EngineEnemy.NoOffset(),
                 },
             });
             return file;
@@ -383,32 +383,32 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Gives Ridley's fight in Norfair what only it has: its health's bands and colours, its death and its pieces.</summary>
-    private void WriteNorfairRidley(EngineEnemy ridley)
+    private void WriteNorfairRidley(EngineEnemy<RidleyValues> ridley)
     {
         const string family = AssetFamilyNames.EnemySheetDirectoryName;
 
         JsonObject Band(NorfairRidleyHealthBand band, int? below)
         {
-            var written = new JsonObject();
+            var written = new();
             if (below is { } health)
-                written["below"] = health;
-            written["hover_divisor"] = band.HoverDivisor;
-            written["grab_divisor"] = band.GrabDivisor;
+                written.Below = health;
+            written.HoverDivisor = band.HoverDivisor;
+            written.GrabDivisor = band.GrabDivisor;
             // Its own colours, with the band's look of its health laid over them where the band has one.
-            written["colours"] = band.HealthShade is { } shade
+            written.Colours = band.HealthShade is { } shade
                 ? RidleyLook(ridley, onCeres: false, [.. RidleyShownShades, RidleyShades.Health(shade).Key])
                 : RidleyLook(ridley, onCeres: false, RidleyShownShades);
-            written["pogo"] = EngineNames.List(EngineNames.Each(band.PogoLaunch).Select(pogo => (JsonNode)new JsonObject
+            written.Pogo = EngineNames.List(EngineNames.Each(band.PogoLaunch).Select(pogo => new()
             {
-                ["across"] = EngineNames.Number(pogo.Velocity.X),
-                ["up"] = EngineNames.Number(-pogo.Velocity.Y),
-                ["rise_gain"] = EngineNames.Number(pogo.UpwardAcceleration),
-                ["fall_gain"] = EngineNames.Number(pogo.DownwardAcceleration),
+                Across = EngineNames.Number(pogo.Velocity.X),
+                Up = EngineNames.Number(-pogo.Velocity.Y),
+                RiseGain = EngineNames.Number(pogo.UpwardAcceleration),
+                FallGain = EngineNames.Number(pogo.DownwardAcceleration),
             }));
             return written;
         }
 
-        var bands = new JsonArray();
+        var bands = [];
         foreach (NorfairRidleyWoundBand wound in NorfairRidleyHealthBandDefinitions.WoundedLowestFirst)
             bands.Add(Band(wound.Band, wound.HealthBelow));
         bands.Add(Band(NorfairRidleyHealthBandDefinitions.Unhurt, null));
@@ -420,11 +420,11 @@ public sealed partial class EngineAssetWriter
         string Piece(string name, EnemyFrameId frame)
         {
             string file = $"{breakupFolder}/{name}.json";
-            _tree.WriteData(file, new JsonObject
+            _tree.WriteData(file, new()
             {
-                ["steps"] = new JsonArray(new JsonObject { ["picture"] = pieces.Of(EnemySheetDefinitions.FrameName(frame)), ["updates"] = RidleyBreakupFrameDefinitions.PictureShowingUpdates }),
-                ["loops_to"] = 0,
-                ["offset"] = new JsonObject { ["x"] = pieces.OffsetX, ["y"] = pieces.OffsetY },
+                Steps = [new() { Picture = pieces.Of(EnemySheetDefinitions.FrameName(frame)), Updates = RidleyBreakupFrameDefinitions.PictureShowingUpdates }],
+                LoopsTo = 0,
+                Offset = new() { X = pieces.OffsetX, Y = pieces.OffsetY },
             });
             return file;
         }
@@ -438,93 +438,93 @@ public sealed partial class EngineAssetWriter
         IReadOnlyList<EnemyFrameId> tips = RidleySupplementalVisualDefinitions.TailTipFrames.InTurnOrder;
         for (int tip = 0; tip < tips.Count; tip++)
             Piece("tail_tip_" + tip.ToString(CultureInfo.InvariantCulture), tips[tip]);
-        var breakup = new JsonArray();
+        var breakup = [];
         foreach (RidleyExplosionPart part in RidleyExplosionDefinitions.BreakupOrder)
         {
             string name = EngineSheets.FileName(part.ToString());
-            var piece = new JsonObject();
+            var piece = new();
             int link = Array.IndexOf(tail, part);
             if (part == RidleyExplosionPart.TailTip)
             {
-                piece["effect"] = $"{breakupFolder}/tail_tip_{{tip}}.json";
-                piece["tail"] = link;
+                piece.Effect = $"{breakupFolder}/tail_tip_{{tip}}.json";
+                piece.Tail = link;
             }
             else if (link >= 0)
             {
-                piece["effect"] = Piece(name, RidleyExplosionDefinitions.TailFrames[part]);
-                piece["tail"] = link;
+                piece.Effect = Piece(name, RidleyExplosionDefinitions.TailFrames[part]);
+                piece.Tail = link;
             }
             else
             {
                 RidleyExplosionBodyPartDefinition placed = RidleyExplosionDefinitions.BodyParts[part];
                 Piece(name + "_left", placed.FacingLeftFrame);
                 Piece(name + "_right", placed.FacingRightFrame);
-                piece["effect"] = $"{breakupFolder}/{name}_{{side}}.json";
-                piece["x"] = (int)placed.FacingLeftOffset.X;
-                piece["y"] = (int)placed.FacingLeftOffset.Y;
+                piece.Effect = $"{breakupFolder}/{name}_{{side}}.json";
+                piece.X = (int)placed.FacingLeftOffset.X;
+                piece.Y = (int)placed.FacingLeftOffset.Y;
             }
 
-            piece["updates"] = RidleyExplosionDefinitions.LifetimeUpdates[part];
+            piece.Updates = RidleyExplosionDefinitions.LifetimeUpdates[part];
             breakup.Add(piece);
         }
 
-        static JsonObject Field(RandomSampleField field) => new() { ["from"] = field.Shift, ["digits"] = field.Width };
+        static JsonObject Field(RandomSampleField field) => new() { From = field.Shift, Digits = field.Width };
         // Its arena's colours: hidden in black as it arrives, and each step of its coming out of the dark laid over that.
         SortedDictionary<string, string> arena = RoomPlacesOf(EnemyDefinitionId.Ridley);
         string hiddenArena = RidleyShades.NorfairHidden.Key;
-        ridley.Group("arena_colours", new JsonObject
+        ridley.With(v => v.ArenaColours = new()
         {
-            ["hidden"] = ShadeChange(hiddenArena, arena),
-            ["reveal"] = EngineNames.List(RidleyFadeDefinitions.ArenaReveal.Images.Select(image => (JsonNode)ShadeChange($"{hiddenArena}+{RidleyShades.Fade(image).Key}", arena))),
+            Hidden = ShadeChange(hiddenArena, arena),
+            Reveal = EngineNames.List(RidleyFadeDefinitions.ArenaReveal.Images.Select(image => ShadeChange($"{hiddenArena}+{RidleyShades.Fade(image).Key}", arena))),
         });
         // The room's acid: up for the fight as his reveal completes, and drained as his death roar ends. He gives it
         // where to go, how fast and after how long; the room's own effect gives it no speed.
         static JsonObject LiquidMotion(int height, SignedEightEight velocity, int delay) => new()
         {
-            ["height"] = height, ["speed"] = Math.Abs(velocity.Pixels), ["delay"] = delay,
+            Height = height, Speed = Math.Abs(velocity.Pixels), Delay = delay,
         };
-        ridley.Group("liquid", new JsonObject
+        ridley.With(v => v.Liquid = new()
         {
-            ["rise"] = LiquidMotion(RidleyLiquidDefinitions.BattleHeight, RidleyLiquidDefinitions.RiseVelocity, RidleyLiquidDefinitions.RiseDelay),
-            ["drain"] = LiquidMotion(RidleyLiquidDefinitions.DrainedHeight, RidleyLiquidDefinitions.DrainVelocity, RidleyLiquidDefinitions.DrainDelay),
+            Rise = LiquidMotion(RidleyLiquidDefinitions.BattleHeight, RidleyLiquidDefinitions.RiseVelocity, RidleyLiquidDefinitions.RiseDelay),
+            Drain = LiquidMotion(RidleyLiquidDefinitions.DrainedHeight, RidleyLiquidDefinitions.DrainVelocity, RidleyLiquidDefinitions.DrainDelay),
         });
         ridley
-            .Value("arena_reveal_updates", NorfairRidleyRevealDefinitions.RevealStepCount * NorfairRidleyRevealDefinitions.RevealStepUpdates + NorfairRidleyRevealDefinitions.BeforeFirstStepUpdates)
-            .Value("arena_reveal_step_updates", NorfairRidleyRevealDefinitions.RevealStepUpdates)
-            .Value("wounded_health", NorfairRidleyMotionDefinitions.WoundedAttackHealth)
-            .Value("death_lunges", RidleyLungeDefinitions.DeathLungeLimit)
-            .Value("dust_effect", DustFile(DustExplosionAnimation.SmallDustCloud))
-            .Value("explosion_effect", DustFile(DustExplosionAnimation.SmallExplosion))
-            .Value("piece_end_effect", DeathFile(EnemyDeathExplosion.Small))
-            .Value("bounce_sound", EngineNames.Sound(EnemySound.BigExplosion))
+            .With(v => v.ArenaRevealUpdates = NorfairRidleyRevealDefinitions.RevealStepCount * NorfairRidleyRevealDefinitions.RevealStepUpdates + NorfairRidleyRevealDefinitions.BeforeFirstStepUpdates)
+            .With(v => v.ArenaRevealStepUpdates = NorfairRidleyRevealDefinitions.RevealStepUpdates)
+            .With(v => v.WoundedHealth = NorfairRidleyMotionDefinitions.WoundedAttackHealth)
+            .With(v => v.DeathLunges = RidleyLungeDefinitions.DeathLungeLimit)
+            .With(v => v.DustEffect = DustFile(DustExplosionAnimation.SmallDustCloud))
+            .With(v => v.ExplosionEffect = DustFile(DustExplosionAnimation.SmallExplosion))
+            .With(v => v.PieceEndEffect = DeathFile(EnemyDeathExplosion.Small))
+            .With(v => v.BounceSound = EngineNames.Sound(EnemySound.BigExplosion))
             // The blasts about him as he dies join only a queue holding at most two.
-            .Value("explosion_sound", EngineNames.Sound(RidleySoundDefinitions.DeathExplosion, SoundRequestPriority.Low))
-            .Value("death_drops", NorfairRidleyArenaDefinitions.DeathDrops)
+            .With(v => v.ExplosionSound = EngineNames.Sound(RidleySoundDefinitions.DeathExplosion, SoundRequestPriority.Low))
+            .With(v => v.DeathDrops = NorfairRidleyArenaDefinitions.DeathDrops)
             // The window in which he meets Samus, from its margins left of and above the camera's corner.
-            .Value("touch_margin_across", RidleyCollisionDefinitions.InteractionWindowMargin.X)
-            .Value("touch_margin_down", RidleyCollisionDefinitions.InteractionWindowMargin.Y)
-            .Value("touch_window_width", RidleyCollisionDefinitions.InteractionWindowSize.X)
-            .Value("touch_window_height", RidleyCollisionDefinitions.InteractionWindowSize.Y)
-            .Group("health_bands", bands)
-            .Group("death_explosions", EngineNames.List(DeathExplosionScatterDefinitions.Offsets.Select(at => (JsonNode)new JsonObject { ["x"] = (int)at.X, ["y"] = (int)at.Y })))
-            .Group("breakup", breakup)
-            .Group("scattered_drops", Drops(ridley.Definition.Drops) ?? throw new InvalidDataException("Ridley scatters nothing when it is gone."))
-            .Group("drop_scatter", new JsonObject
+            .With(v => v.TouchMarginAcross = RidleyCollisionDefinitions.InteractionWindowMargin.X)
+            .With(v => v.TouchMarginDown = RidleyCollisionDefinitions.InteractionWindowMargin.Y)
+            .With(v => v.TouchWindowWidth = RidleyCollisionDefinitions.InteractionWindowSize.X)
+            .With(v => v.TouchWindowHeight = RidleyCollisionDefinitions.InteractionWindowSize.Y)
+            .With(v => v.HealthBands = bands)
+            .With(v => v.DeathExplosions = EngineNames.List(DeathExplosionScatterDefinitions.Offsets.Select(at => new() { X = (int)at.X, Y = (int)at.Y })))
+            .With(v => v.Breakup = breakup)
+            .With(v => v.ScatteredDrops = Drops(ridley.Definition.Drops) ?? throw new InvalidDataException("Ridley scatters nothing when it is gone."))
+            .With(v => v.DropScatter = new()
             {
-                ["x"] = (int)NorfairRidleyArenaDefinitions.DeathDropCorner.X,
-                ["y"] = (int)NorfairRidleyArenaDefinitions.DeathDropCorner.Y,
-                ["across"] = Field(EnemyDropScatterDefinitions.NarrowArenaHorizontalScatter),
-                ["down"] = Field(EnemyDropScatterDefinitions.ArenaBandVerticalScatter),
+                X = (int)NorfairRidleyArenaDefinitions.DeathDropCorner.X,
+                Y = (int)NorfairRidleyArenaDefinitions.DeathDropCorner.Y,
+                Across = Field(EnemyDropScatterDefinitions.NarrowArenaHorizontalScatter),
+                Down = Field(EnemyDropScatterDefinitions.ArenaBandVerticalScatter),
             });
         if (Drops(RoomEnemyDefinitionCatalog.ById[EnemyDefinitionId.RidleyBreakupPiece].Drops) is { } pieceDrops)
-            ridley.Group("piece_drops", pieceDrops);
+            ridley.With(v => v.PieceDrops = pieceDrops);
         // It leaves nothing of its own as it goes: what it scatters is all.
-        ridley.Data.Remove("drops");
-        ridley.Data.Remove("death");
+        ridley.Data.Drops = null;
+        ridley.Data.Death = null;
     }
 
     /// <summary>Gives Ridley's fight aboard Ceres what only it has: how it is driven off, and the capsule in its claws.</summary>
-    private void WriteCeresRidley(EngineEnemy ridley)
+    private void WriteCeresRidley(EngineEnemy<RidleyValues> ridley)
     {
         // The capsule. The old game draws it in the hurt flash's look on every update, never in the shades its colour
         // cues lay over Ridley's own, so it shows one set of pictures in one set of colours.
@@ -543,31 +543,31 @@ public sealed partial class EngineAssetWriter
                 _ => throw new InvalidDataException($"The capsule's animation raises {cue}, which this does not know."),
             };
 
-            JsonObject timeline = EngineTimelines.Of(CeresBabyAnimations.Segments, CeresBabyAnimations.StartingWith(segment),
+            TimelineData timeline = EngineTimelines.Of(CeresBabyAnimations.Segments, CeresBabyAnimations.StartingWith(segment),
                 pose => capsule.Of(EnemySheetDefinitions.EncounterFrameName(CeresBabyFrameDefinitions.ShownFrames.Of(pose))), Cue);
             // Its visual is one of Ridley's, whose pictures lie from another corner.
-            timeline["offset"] = new JsonObject { ["x"] = capsule.OffsetX - ridley.Pictures.OffsetX, ["y"] = capsule.OffsetY - ridley.Pictures.OffsetY };
+            timeline.Offset = new() { X = capsule.OffsetX - ridley.Pictures.OffsetX, Y = capsule.OffsetY - ridley.Pictures.OffsetY };
             return timeline;
         }
 
         // The bands of hits taken that lay a look of its health over its own colours. A band with no look leaves the
         // colours as they are, which, as hits only add up, is the last band's look reached below it.
-        var bands = new JsonArray();
+        var bands = [];
         foreach (CeresRidleyHealthBand band in CeresRidleyHealthBandDefinitions.HighestFirst)
         {
             if (band.HealthShade is { } shade)
-                bands.Add(new JsonObject { ["hits"] = band.MinimumHits, ["colours"] = RidleyLook(ridley, onCeres: true, [.. RidleyShownShades, RidleyShades.Health(shade).Key]) });
+                bands.Add(new() { Hits = band.MinimumHits, Colours = RidleyLook(ridley, onCeres: true, [.. RidleyShownShades, RidleyShades.Health(shade).Key]) });
         }
 
-        ridley.Group("health_bands", bands);
+        ridley.With(v => v.HealthBands = bands);
 
         ridley
             .Timeline("baby_idle", Baby(CeresRidleyBabyScene.SilentAnimation))
             .Timeline("baby_expressive", Baby(CeresRidleyBabyScene.MovingAnimation))
-            .Value("hits_to_drive_off", CeresRidleyFightDefinitions.HitsToDriveOff)
-            .Value("samus_low_energy", CeresRidleyFightDefinitions.SamusLowEnergy)
-            .Value("roar_hold_updates", CeresRidleyFightDefinitions.RoarHoldUpdates)
-            .Value("hit_flash_updates", CeresRidleyFightDefinitions.HurtFlash)
-            .Value("baby_cry_sound", EngineNames.Sound(RoomSound.CeresBabyMetroidCry));
+            .With(v => v.HitsToDriveOff = CeresRidleyFightDefinitions.HitsToDriveOff)
+            .With(v => v.SamusLowEnergy = CeresRidleyFightDefinitions.SamusLowEnergy)
+            .With(v => v.RoarHoldUpdates = CeresRidleyFightDefinitions.RoarHoldUpdates)
+            .With(v => v.HitFlashUpdates = CeresRidleyFightDefinitions.HurtFlash)
+            .With(v => v.BabyCrySound = EngineNames.Sound(RoomSound.CeresBabyMetroidCry));
     }
 }

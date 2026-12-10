@@ -125,7 +125,7 @@ public sealed partial class EngineAssetWriter
                 EngineTimelines.Played(EyeDoorSequenceDefinitions.Segments, animation);
             if (cycle is not null)
                 throw new InvalidDataException("One of the eye door's sequences never ends.");
-            var steps = new JsonArray();
+            var steps = [];
             bool? lidUp = null;
             var pending = new List<string>();
             string shown = "";
@@ -138,7 +138,7 @@ public sealed partial class EngineAssetWriter
                             pending.Add(heard);
                         break;
                     case AnimationBeat<EyeDoorObjectFrame, EyeDoorAction>.Frame frame:
-                        var cues = new JsonArray();
+                        var cues = [];
                         bool up = LidUp(frame.Shown);
                         if (lidUp != up)
                             cues.Add(up ? "open" : "shut");
@@ -147,11 +147,11 @@ public sealed partial class EngineAssetWriter
                             cues.Add(raised);
                         pending.Clear();
                         shown = EyePicture(frame.Shown);
-                        var step = new JsonObject { ["picture"] = shown, ["updates"] = frame.Duration };
+                        var step = new() { Picture = shown, Updates = frame.Duration };
                         if (cues.Count > 0)
-                            step["cues"] = cues;
+                            step.Cues = cues;
                         if (rise != 0 && shown.Length > 0)
-                            step["offset"] = new JsonObject { ["x"] = 0, ["y"] = rise };
+                            step.Offset = new() { X = 0, Y = rise };
                         steps.Add(step);
                         break;
                     default:
@@ -162,8 +162,8 @@ public sealed partial class EngineAssetWriter
             if (pending.Count > 0)
                 throw new InvalidDataException("One of the eye door's sequences raises something after its last frame.");
             // The step it never rests on: reaching it is the sequence running out, and the eye begins its next at once.
-            steps.Add(new JsonObject { ["picture"] = shown, ["updates"] = 1, ["cues"] = new JsonArray("done") });
-            return new JsonObject { ["steps"] = steps };
+            steps.Add(new() { Picture = shown, Updates = 1, Cues = ["done"] });
+            return new() { Steps = steps };
         }
 
         // The growth round the door: one path for both sides and both parts.
@@ -196,12 +196,12 @@ public sealed partial class EngineAssetWriter
         DustExplosionPlacement scattered = EyeDoorEffectDefinitions.ScatteredSmokePlacement, centred = EyeDoorEffectDefinitions.CenteredSmokePlacement;
         if (centred.XScatter.Width != 0 || centred.YScatter.Width != 0)
             throw new InvalidDataException("The puff of the eye door's destruction is scattered, which the Godot eye's is not.");
-        static JsonObject At(int x, int y) => new() { ["x"] = x, ["y"] = y };
-        static JsonObject Speed(PixelVelocity<RoomPixels> speed) => new() { ["x"] = EngineNames.Number(speed.X), ["y"] = EngineNames.Number(speed.Y) };
-        static JsonObject Field(RandomSampleField field) => new() { ["from"] = field.Shift, ["digits"] = field.Width };
+        static JsonObject At(int x, int y) => new() { X = x, Y = y };
+        static JsonObject Speed(PixelVelocity<RoomPixels> speed) => new() { X = EngineNames.Number(speed.X), Y = EngineNames.Number(speed.Y) };
+        static JsonObject Field(RandomSampleField field) => new() { From = field.Shift, Digits = field.Width };
         JsonObject smoke = At(EyeDoorEffectDefinitions.SmokeCentre.X + scattered.Base.X, EyeDoorEffectDefinitions.SmokeCentre.Y + scattered.Base.Y);
-        smoke["across"] = Field(scattered.XScatter);
-        smoke["down"] = Field(scattered.YScatter);
+        smoke.Across = Field(scattered.XScatter);
+        smoke.Down = Field(scattered.YScatter);
 
         // What it spits forms, takes aim and flies; it bursts on terrain, and a shot destroys it.
         static string? SpitCue(EyeDoorProjectileCue cue) => cue.Kind switch
@@ -225,7 +225,7 @@ public sealed partial class EngineAssetWriter
             (List<IAnimationBeat<EnemyProjectileFrameId, EyeDoorProjectileCue>> lead, List<IAnimationBeat<EnemyProjectileFrameId, EyeDoorProjectileCue>>? cycle) =
                 EngineTimelines.Played(segments, animation);
             JsonObject timeline = SharedTimeline(timelineFile, lead, cycle, EnemySheetDefinitions.ProjectileFrameName, cue);
-            timeline["offset"]!["y"] = timeline["offset"]!["y"]!.GetValue<int>() + rise;
+            timeline.Offset!.Y = timeline.Offset!.Y + rise;
             _tree.WriteData(timelineFile, timeline);
             return timelineFile;
         }
@@ -235,7 +235,7 @@ public sealed partial class EngineAssetWriter
         string fired = Shared($"{spitFolder}/fired.json", EyeDoorProjectileAnimations.Segments, EyeDoorProjectileAnimations.StartingAt[EyeDoorProjectileSegment.Fired], SpitCue);
         string burst = Shared($"{spitFolder}/burst.json", EyeDoorProjectileAnimations.Segments, EyeDoorProjectileAnimations.StartingAt[EyeDoorProjectileSegment.Impact], SpitCue);
         string shot = Shared($"{spitFolder}/shot.json", EyeDoorProjectileAnimations.Segments, EyeDoorProjectileAnimations.StartingAt[EyeDoorProjectileSegment.Shot], EffectCue);
-        new EngineObjectFile(_tree, spitFile, "EyeDoorSpit").Value("burst_timeline", burst).Write();
+        new EngineObjectFile<EyeDoorSpitValues>(_tree, spitFile).With(v => v.BurstTimeline = burst).Write();
 
         EnemyProjectileDefinition spit = EnemyProjectileDefinitionCatalog.Definitions[RoomEnemyProjectileKind.EyeDoorProjectile];
         EnemyProjectileDefinition sweat = EnemyProjectileDefinitionCatalog.Definitions[RoomEnemyProjectileKind.EyeDoorSweat];
@@ -247,63 +247,63 @@ public sealed partial class EngineAssetWriter
         static JsonObject Projectile(EnemyProjectileDefinition old, string timeline) => new()
         {
             // Something of no size still lies somewhere: one pixel.
-            ["width"] = Math.Max(1, old.Radius.X * 2),
-            ["height"] = Math.Max(1, old.Radius.Y * 2),
-            ["meeting_target"] = old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? "passes_through_and_rehits" : "ends",
-            ["met_by_shot"] = old.Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots) ? "destroyed" : "ignored",
-            ["view_margin"] = -1,
-            ["timeline"] = timeline,
-            ["picture_offset"] = EngineEnemy.NoOffset(),
+            Width = Math.Max(1, old.Radius.X * 2),
+            Height = Math.Max(1, old.Radius.Y * 2),
+            MeetingTarget = old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? "passes_through_and_rehits" : "ends",
+            MetByShot = old.Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots) ? "destroyed" : "ignored",
+            ViewMargin = -1,
+            Timeline = timeline,
+            PictureOffset = EngineEnemy.NoOffset(),
         };
 
         JsonObject spitProjectile = Projectile(spit, fired);
         // It moves itself, and meets terrain its own way.
-        spitProjectile["meeting_terrain"] = "passes_through";
-        spitProjectile["standing"] = EngineEnemy.StandingOf(spit);
+        spitProjectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
+        spitProjectile.Standing = EngineEnemy.StandingOf(spit);
         // A shot one stops where it is in a cloud of fire, harming to the touch while that plays; touching Samus it is
         // only taken away.
-        spitProjectile["shot_timeline"] = shot;
+        spitProjectile.ShotTimeline = shot;
         // Its sweat moves itself too: a wall only stops its way across, and it ends, with its splash, only where it
         // comes down onto terrain. Ending on Samus it leaves nothing.
         JsonObject sweatProjectile = Projectile(sweat, falling);
-        sweatProjectile["meeting_terrain"] = "passes_through";
-        sweatProjectile["standing"] = EngineEnemy.StandingOf(sweat);
-        new EngineObjectFile(_tree, "enemies/eye_door_sweat.json", "EyeDoorSweat")
-            .Value("gravity", EngineNames.Number(EyeDoorEffectDefinitions.SweatGravity))
-            .Value("splash_effect", splash)
+        sweatProjectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
+        sweatProjectile.Standing = EngineEnemy.StandingOf(sweat);
+        new EngineObjectFile<EyeDoorSweatValues>(_tree, "enemies/eye_door_sweat.json")
+            .With(v => v.Gravity = EngineNames.Number(EyeDoorEffectDefinitions.SweatGravity))
+            .With(v => v.SplashEffect = splash)
             .Write();
 
         if (EyeDoorEffectDefinitions.LeftSweatLaunch.Y != EyeDoorEffectDefinitions.RightSweatLaunch.Y)
             throw new InvalidDataException("The eye door's sweat falls at one speed to the left and another to the right.");
-        new EngineObjectFile(_tree, file, "EyeDoorEye")
-            .Value("hits_to_destroy", EyeDoorSequenceDefinitions.HitThreshold)
-            .Value("hit_sound", EngineNames.Sound(EyeDoorSequenceDefinitions.HitSound))
-            .Value("dud_sound", EngineNames.Sound(EyeDoorDefinitions.RejectedShotSound))
-            .Value("spit_sound", EngineNames.Sound(EyeDoorDefinitions.ProjectileSound))
-            .Value("smoke_effect", DustFile(EyeDoorEffectDefinitions.ScatteredSmokeAnimation))
-            .Value("puff_effect", DustFile(EyeDoorEffectDefinitions.CenteredSmokeAnimation))
-            .Group("picture_offset", At(left * EngineRoomObjects.Block, top * EngineRoomObjects.Block))
-            .Group("wake_reach", At(EyeDoorSequenceDefinitions.WakeReach.X, EyeDoorSequenceDefinitions.WakeReach.Y))
-            .Group("in_front_reach", At(EyeDoorSequenceDefinitions.InFrontReach.X, EyeDoorSequenceDefinitions.InFrontReach.Y))
-            .Group("pulse_reach", At(EyeDoorSequenceDefinitions.PulseReach.X, EyeDoorSequenceDefinitions.PulseReach.Y))
-            .Group("spit_from", new JsonObject
+        new EngineObjectFile<EyeDoorEyeValues>(_tree, file)
+            .With(v => v.HitsToDestroy = EyeDoorSequenceDefinitions.HitThreshold)
+            .With(v => v.HitSound = EngineNames.Sound(EyeDoorSequenceDefinitions.HitSound))
+            .With(v => v.DudSound = EngineNames.Sound(EyeDoorDefinitions.RejectedShotSound))
+            .With(v => v.SpitSound = EngineNames.Sound(EyeDoorDefinitions.ProjectileSound))
+            .With(v => v.SmokeEffect = DustFile(EyeDoorEffectDefinitions.ScatteredSmokeAnimation))
+            .With(v => v.PuffEffect = DustFile(EyeDoorEffectDefinitions.CenteredSmokeAnimation))
+            .With(v => v.PictureOffset = At(left * EngineRoomObjects.Block, top * EngineRoomObjects.Block))
+            .With(v => v.WakeReach = At(EyeDoorSequenceDefinitions.WakeReach.X, EyeDoorSequenceDefinitions.WakeReach.Y))
+            .With(v => v.InFrontReach = At(EyeDoorSequenceDefinitions.InFrontReach.X, EyeDoorSequenceDefinitions.InFrontReach.Y))
+            .With(v => v.PulseReach = At(EyeDoorSequenceDefinitions.PulseReach.X, EyeDoorSequenceDefinitions.PulseReach.Y))
+            .With(v => v.SpitFrom = new()
             {
-                ["left"] = At(EyeDoorEffectDefinitions.LeftShotOrigin.X, EyeDoorEffectDefinitions.LeftShotOrigin.Y),
-                ["right"] = At(EyeDoorEffectDefinitions.RightShotOrigin.X, EyeDoorEffectDefinitions.RightShotOrigin.Y),
+                Left = At(EyeDoorEffectDefinitions.LeftShotOrigin.X, EyeDoorEffectDefinitions.LeftShotOrigin.Y),
+                Right = At(EyeDoorEffectDefinitions.RightShotOrigin.X, EyeDoorEffectDefinitions.RightShotOrigin.Y),
             })
             // Its sweat leaves from the same place whichever way it faces.
-            .Group("sweat_from", At(EyeDoorEffectDefinitions.SweatOrigin.X, EyeDoorEffectDefinitions.SweatOrigin.Y))
-            .Group("sweat_launch", new JsonObject
+            .With(v => v.SweatFrom = At(EyeDoorEffectDefinitions.SweatOrigin.X, EyeDoorEffectDefinitions.SweatOrigin.Y))
+            .With(v => v.SweatLaunch = new()
             {
-                ["left"] = Speed(EyeDoorEffectDefinitions.LeftSweatLaunch),
-                ["right"] = Speed(EyeDoorEffectDefinitions.RightSweatLaunch),
+                Left = Speed(EyeDoorEffectDefinitions.LeftSweatLaunch),
+                Right = Speed(EyeDoorEffectDefinitions.RightSweatLaunch),
             })
-            .Group("smoke", smoke)
-            .Group("puff_at", At(EyeDoorEffectDefinitions.SmokeCentre.X + centred.Base.X, EyeDoorEffectDefinitions.SmokeCentre.Y + centred.Base.Y))
-            .Group("shots", new JsonObject
+            .With(v => v.Smoke = smoke)
+            .With(v => v.PuffAt = At(EyeDoorEffectDefinitions.SmokeCentre.X + centred.Base.X, EyeDoorEffectDefinitions.SmokeCentre.Y + centred.Base.Y))
+            .With(v => v.Shots = new()
             {
-                ["spit"] = new JsonObject { ["damage"] = spit.Damage, ["scene"] = EyeDoorSpitScene, ["projectile"] = spitProjectile },
-                ["sweat"] = new JsonObject { ["damage"] = sweat.Damage, ["scene"] = EyeDoorSweatScene, ["projectile"] = sweatProjectile },
+                ["spit"] = new() { Damage = spit.Damage, Scene = EyeDoorSpitScene, Projectile = spitProjectile },
+                ["sweat"] = new() { Damage = sweat.Damage, Scene = EyeDoorSweatScene, Projectile = sweatProjectile },
             })
             .Collider("Hurtbox", left * EngineRoomObjects.Block, top * EngineRoomObjects.Block, columns * EngineRoomObjects.Block, rows * EngineRoomObjects.Block)
             .Timeline("closed", Sequence(EyeDoorSequenceDefinitions.Closed, 0))

@@ -50,7 +50,7 @@ public sealed partial class EngineAssetWriter
         IReadOnlyList<ShadeSwap> swaps = _sheets.ShadeSwaps(AssetFamilyNames.EnemySheetDirectoryName, sheet, shade);
         if (swaps.Count > MostSwapsShown)
             throw new InvalidDataException($"The shade {shade} changes {swaps.Count} colours of {sheet}; a thing shows at most {MostSwapsShown} changed at once.");
-        var written = new JsonObject();
+        var written = new();
         foreach (ShadeSwap swap in swaps)
         {
             if (swap.Region != ShadeSwap.Everywhere)
@@ -68,22 +68,22 @@ public sealed partial class EngineAssetWriter
     /// <summary>A timeline of frames shown one after another, each for its updates, played once or over and over.</summary>
     private static JsonObject FramesTimeline(EngineSheetPictures pictures, IEnumerable<(EnemyFrameId Frame, int Updates)> frames, bool loops)
     {
-        var steps = new JsonArray();
+        var steps = [];
         foreach ((EnemyFrameId frame, int updates) in frames)
-            steps.Add(new JsonObject { ["picture"] = PictureOf(pictures, frame), ["updates"] = updates });
-        var timeline = new JsonObject { ["steps"] = steps };
+            steps.Add(new() { Picture = PictureOf(pictures, frame), Updates = updates });
+        var timeline = new() { Steps = steps };
         if (loops)
-            timeline["loops_to"] = 0;
+            timeline.LoopsTo = 0;
         return timeline;
     }
 
     /// <summary>A timeline that shows nothing for so many updates, and then is over.</summary>
     private static JsonObject NothingShownFor(int updates) =>
-        new() { ["steps"] = new JsonArray(new JsonObject { ["picture"] = "", ["updates"] = updates }) };
+        new() { Steps = [new() { Picture = "", Updates = updates }] };
 
     /// <summary>A timeline that shows nothing.</summary>
     private static JsonObject NothingShown() =>
-        new() { ["steps"] = new JsonArray(new JsonObject { ["picture"] = "", ["updates"] = 1 }), ["loops_to"] = 0 };
+        new() { Steps = [new() { Picture = "", Updates = 1 }], LoopsTo = 0 };
 
     /// <summary>The frames a run of beats shows, each with how long it shows.</summary>
     private static List<(EnemyFrameId Frame, int Updates)> FramesOf<TEvent>(IEnumerable<IAnimationBeat<EnemyFrameId, TEvent>> beats)
@@ -95,7 +95,7 @@ public sealed partial class EngineAssetWriter
     {
         // The elevator's pad blinks whether it is at rest or carrying her.
         EngineSheetPictures pad = EnemyPictures("objects/elevator", EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.Elevator));
-        new EngineObjectFile(_tree, "objects/elevator.json", "Elevator")
+        new EngineObjectFile<RoomObjectValues>(_tree, "objects/elevator.json")
             .PictureOffset(pad)
             .Timeline("rest", EngineTimelines.Of(
                 ElevatorAnimations.Segments, ElevatorAnimations.StartingWith(ElevatorSegment.Idle), frame => PictureOf(pad, frame), static (NoAnimationCue _) => null))
@@ -117,7 +117,7 @@ public sealed partial class EngineAssetWriter
         {
             string file = $"{folder}/{name}.json";
             _tree.WriteData(file, EngineTimelines.Of(
-                GunshipAnimations.Segments, GunshipAnimations.StartingWith(segment), frame => PictureOf(pictures, frame), static (NoAnimationCue _) => null));
+                GunshipAnimations.Segments, GunshipAnimations.StartingWith(segment), frame => PictureOf(pictures, frame), static (NoAnimationCue _) => null).Serialize());
             return file;
         }
 
@@ -126,7 +126,7 @@ public sealed partial class EngineAssetWriter
             ?? throw new InvalidDataException($"The gunship's {segment} shows nothing.");
 
         // The dust clouds, in the order of the places they rise from.
-        var dust = new JsonArray();
+        var dust = [];
         foreach (GunshipDustPlacement cloud in GunshipDustDefinitions.LiftoffClouds)
         {
             (List<IAnimationBeat<EnemyProjectileFrameId, GunshipDustCue>> lead, List<IAnimationBeat<EnemyProjectileFrameId, GunshipDustCue>>? cycle) =
@@ -135,8 +135,8 @@ public sealed partial class EngineAssetWriter
             IEnumerable<string> frames = lead.Concat(cycle ?? []).Select(beat => beat.ShownFrame).Where(frame => frame.HasValue)
                 .Select(frame => EnemySheetDefinitions.ProjectileFrameName(frame!.Value));
             EngineSheetPictures clouds = _sheets.CutSpawned(_tree, file[..file.LastIndexOf('.')], EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.ShipTop), frames);
-            JsonObject timeline = EngineTimelines.Of(lead, cycle, frame => clouds.Of(EnemySheetDefinitions.ProjectileFrameName(frame)), static (GunshipDustCue _) => null);
-            timeline["offset"] = new JsonObject { ["x"] = clouds.OffsetX, ["y"] = clouds.OffsetY };
+            TimelineData timeline = EngineTimelines.Of(lead, cycle, frame => clouds.Of(EnemySheetDefinitions.ProjectileFrameName(frame)), static (GunshipDustCue _) => null);
+            timeline.Offset = new() { X = clouds.OffsetX, Y = clouds.OffsetY };
             _tree.WriteData(file, timeline);
             dust.Add(file);
         }
@@ -152,9 +152,9 @@ public sealed partial class EngineAssetWriter
             shade, AssetFamilyNames.EnemySheetDirectoryName, new Dictionary<string, IReadOnlyList<string>> { [folder] = glowSheets }));
         // Its band of lights pulses black to red, as the owner sees the cartridge's (2026-11-30): its reds lean to pink by
         // their blue, which is mostly taken out (the experiment of #3999).
-        foreach (JsonNode? step in glowing["steps"]!.AsArray())
+        foreach (var step in glowing.Steps)
         {
-            foreach ((string _, JsonNode? swaps) in step!["colours"]!.AsObject())
+            foreach ((string _, var swaps) in step!.Colours)
             {
                 JsonObject changed = swaps!.AsObject();
                 foreach (string from in changed.Select(swap => swap.Key).ToList())
@@ -167,24 +167,24 @@ public sealed partial class EngineAssetWriter
 
         _tree.WriteData(glow, glowing);
 
-        new EngineObjectFile(_tree, "objects/gunship.json", "Gunship")
+        new EngineObjectFile<GunshipValues>(_tree, "objects/gunship.json")
             .PictureOffset(pictures)
-            .Value("glow", glow)
-            .Value("top", PictureOf(pictures, Held(GunshipSegment.TopHull)))
-            .Value("bottom", PictureOf(pictures, Held(GunshipSegment.BottomHull)))
-            .Value("bottom_below_top", GunshipMotionDefinitions.TopHullAboveSamus + GunshipMotionDefinitions.BottomHullBelowSamus)
-            .Value("pad_above_top", GunshipMotionDefinitions.PadAboveTopHull)
-            .Value("pad_closed", Pad("pad_closed", GunshipSegment.BottomEntrancePad))
-            .Value("pad_opening", Pad("pad_opening", GunshipSegment.EntrancePadOpening))
-            .Value("pad_closing", Pad("pad_closing", GunshipSegment.EntrancePadClosing))
-            .Value("hover_sound", EngineNames.SoundOrStop(EnemySound.GunshipHover))
-            .Value("pad_opening_sound", EngineNames.SoundOrStop(RoomSound.GunshipPadOpening))
-            .Value("pad_closing_sound", EngineNames.SoundOrStop(RoomSound.GunshipPadClosing))
-            .Value("saving_sound", EngineNames.Sound(SamusSound.Saving))
-            .Value("saving_updates", MessageBoxPauses.UpdatesBeforeGunshipSavingWait + GameplayMessageBoxDefinitions.Timing.GunshipSavingSoundFrames)
-            .Value("saved_message_hold_updates", MessageHold(GameplayMessageId.SaveCompleted))
-            .Value("saved_message_before_opening_updates", UpdatesOf(pauses => pauses.BeginBeforeCompletionNotice()))
-            .Group("dust_effects", dust)
+            .With(v => v.Glow = glow)
+            .With(v => v.Top = PictureOf(pictures, Held(GunshipSegment.TopHull)))
+            .With(v => v.Bottom = PictureOf(pictures, Held(GunshipSegment.BottomHull)))
+            .With(v => v.BottomBelowTop = GunshipMotionDefinitions.TopHullAboveSamus + GunshipMotionDefinitions.BottomHullBelowSamus)
+            .With(v => v.PadAboveTop = GunshipMotionDefinitions.PadAboveTopHull)
+            .With(v => v.PadClosed = Pad("pad_closed", GunshipSegment.BottomEntrancePad))
+            .With(v => v.PadOpening = Pad("pad_opening", GunshipSegment.EntrancePadOpening))
+            .With(v => v.PadClosing = Pad("pad_closing", GunshipSegment.EntrancePadClosing))
+            .With(v => v.HoverSound = EngineNames.SoundOrStop(EnemySound.GunshipHover))
+            .With(v => v.PadOpeningSound = EngineNames.SoundOrStop(RoomSound.GunshipPadOpening))
+            .With(v => v.PadClosingSound = EngineNames.SoundOrStop(RoomSound.GunshipPadClosing))
+            .With(v => v.SavingSound = EngineNames.Sound(SamusSound.Saving))
+            .With(v => v.SavingUpdates = MessageBoxPauses.UpdatesBeforeGunshipSavingWait + GameplayMessageBoxDefinitions.Timing.GunshipSavingSoundFrames)
+            .With(v => v.SavedMessageHoldUpdates = MessageHold(GameplayMessageId.SaveCompleted))
+            .With(v => v.SavedMessageBeforeOpeningUpdates = UpdatesOf(pauses => pauses.BeginBeforeCompletionNotice()))
+            .With(v => v.DustEffects = dust)
             .Write();
     }
 
@@ -215,11 +215,11 @@ public sealed partial class EngineAssetWriter
         IReadOnlyList<EnemyFrameId> looks = MorphBallEyeAnimations.AimFrames.InTurnOrder;
         if (looks.Count % 4 != 0)
             throw new InvalidDataException("The Morph Ball eye's looks do not divide a quarter turn evenly.");
-        var aims = new JsonArray();
+        var aims = [];
         for (int index = 0; index < looks.Count; index++)
             aims.Add(Shown(looks[(index + looks.Count / 4) % looks.Count]));
 
-        var mounts = new JsonObject();
+        var mounts = new();
         foreach ((string side, MorphBallEyeMountSide mounted) in new[]
                  {
                      ("left", MorphBallEyeMountSide.Left), ("right", MorphBallEyeMountSide.Right),
@@ -229,14 +229,14 @@ public sealed partial class EngineAssetWriter
             MorphBallEyeMountDefinition mount = MorphBallEyeGeometry.Mount(mounted);
             EnemyFrameId socket = MorphBallEyeAnimations.Segments.Beats(mount.Animation).Select(beat => beat.ShownFrame).FirstOrDefault(frame => frame.HasValue)
                 ?? throw new InvalidDataException($"The Morph Ball eye's socket on its {side} side shows nothing.");
-            mounts[side] = new JsonObject { ["picture"] = Shown(socket), ["x"] = mount.Offset.X, ["y"] = mount.Offset.Y };
+            mounts[side] = new() { Picture = Shown(socket), X = mount.Offset.X, Y = mount.Offset.Y };
         }
 
         // Where its look shares the face blocks' colours, as the Morph Ball rooms' look does, the cartridge's eye changes
         // with their glow; here it glows by a glow of its own, counted as theirs is, for the looks whose sheets have the
         // glow's shades. Another look is named by none of its levels and shows no change.
         const string glowFamily = AssetFamilyNames.EnemySheetDirectoryName;
-        var glow = new JsonArray();
+        var glow = [];
         foreach (FaceBlockGlowLevel level in FaceBlockGlowAnimations.Cycle)
         {
             string shade = $"face-block-glow-{level}/0";
@@ -248,15 +248,15 @@ public sealed partial class EngineAssetWriter
             glow.Add(ShadeChange(shade, glowFamily, places));
         }
 
-        new EngineObjectFile(_tree, "objects/morph_ball_eye.json", "MorphBallEye")
+        new EngineObjectFile<MorphBallEyeValues>(_tree, "objects/morph_ball_eye.json")
             .PictureOffset(pictures)
-            .Value("transition_updates", MorphBallEyeWatchDefinitions.TransitionDuration)
-            .Value("glow_updates", FaceBlockGlowDefinitions.FrameDuration)
-            .Group("glow", glow)
-            .Value("activation_sound", EngineNames.SoundOrStop(EnemySoundEffectDefinitions.EyeActivationSound))
-            .Value("beam_stop_sound", EngineNames.SoundOrStop(EnemySoundEffectDefinitions.EyeRaySoundStop))
-            .Group("aims", aims)
-            .Group("mounts", mounts)
+            .With(v => v.TransitionUpdates = MorphBallEyeWatchDefinitions.TransitionDuration)
+            .With(v => v.GlowUpdates = FaceBlockGlowDefinitions.FrameDuration)
+            .With(v => v.Glow = glow)
+            .With(v => v.ActivationSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.EyeActivationSound))
+            .With(v => v.BeamStopSound = EngineNames.SoundOrStop(EnemySoundEffectDefinitions.EyeRaySoundStop))
+            .With(v => v.Aims = aims)
+            .With(v => v.Mounts = mounts)
             .Timeline("closed_left", Look(MorphBallEyeSegment.FacingLeftClosed))
             .Timeline("closed_right", Look(MorphBallEyeSegment.FacingRightClosed))
             .Timeline("opening_left", Look(MorphBallEyeSegment.FacingLeftActivating))
@@ -290,17 +290,17 @@ public sealed partial class EngineAssetWriter
             if (waits[0] != waits[1])
                 throw new InvalidDataException("A Ceres door waits one while open and another as its room is set up, and the Godot door rests in one look for both.");
             int open = waits[0];
-            return new EngineObjectFile(_tree, file, "Barrier")
+            return new EngineObjectFile<BarrierValues>(_tree, file)
                 .PictureOffset(pictures)
                 // Nothing wears it down: it opens only by itself.
-                .Value("health", 1)
-                .Value("any_hit", 0)
-                .Value("open_sound", EngineNames.Sound(RoomSound.CeresDoorOpening))
+                .With(v => v.MaxHealth = 1)
+                .With(v => v.AnyHit = 0)
+                .With(v => v.OpenSound = EngineNames.Sound(RoomSound.CeresDoorOpening))
                 .Collider("Solid", -halfWidth, -halfHeight, 2 * halfWidth, 2 * halfHeight)
                 // It was an enemy that ignores shots, solid to Samus alone: shut, a shot is spent on its size unseen
                 // and a plasma beam flies on, by the reactions its old definition comes to.
                 .Collider("Hurtbox", -halfWidth, -halfHeight, 2 * halfWidth, 2 * halfHeight)
-                .Group("reactions", EngineReactions.Of(RoomEnemyDefinitionCatalog.CeresDoorAndWall))
+                .With(v => v.Reactions = EngineReactions.Of(RoomEnemyDefinitionCatalog.CeresDoorAndWall))
                 // Shut or open it rests the cartridge's wait between two looks at how near Samus is, and looks again
                 // each time that has played through.
                 .Timeline("closed", FramesTimeline(pictures, [shut[0]], loops: false))
@@ -328,13 +328,13 @@ public sealed partial class EngineAssetWriter
 
         // The blocked way to the elevator, which the station's self-destruct blows apart.
         EngineSheetPictures blocked = EnemyPictures("objects/ceres_elevator_door", EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.CeresElevatorDoor));
-        new EngineObjectFile(_tree, "objects/ceres_elevator_door.json", "CeresElevatorDoor")
+        new EngineObjectFile<CeresElevatorDoorValues>(_tree, "objects/ceres_elevator_door.json")
             .PictureOffset(blocked)
-            .Value("blocked", PictureOf(blocked, EnemyFrameId.CeresElevatorDoorBlocked))
-            .Value("explosion", DustFile(DustExplosionAnimation.SmallExplosion))
-            .Value("smoke", DustFile(DustExplosionAnimation.Smoke))
-            .Value("explosion_sound", EngineNames.Sound(EnemySound.BigExplosion))
-            .Group("glow", CeresElevatorRoomGlow())
+            .With(v => v.BlockedPicture = PictureOf(blocked, EnemyFrameId.CeresElevatorDoorBlocked))
+            .With(v => v.ExplosionEffect = DustFile(DustExplosionAnimation.SmallExplosion))
+            .With(v => v.Smoke = DustFile(DustExplosionAnimation.Smoke))
+            .With(v => v.ExplosionSound = EngineNames.Sound(EnemySound.BigExplosion))
+            .With(v => v.Glow = CeresElevatorRoomGlow())
             .Write();
 
         // Once Ridley has escaped the old game draws the station's doors in other colours. The pictures are written
@@ -346,9 +346,9 @@ public sealed partial class EngineAssetWriter
             ["objects/ceres_ridley_room_door"] = [_sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.CeresRidleyRoomDoor))],
             ["objects/ceres_elevator_door"] = [_sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.CeresElevatorDoor))],
         };
-        _tree.WriteData("objects/ceres_doors_escaping.json", new JsonObject
+        _tree.WriteData("objects/ceres_doors_escaping.json", new()
         {
-            ["colours"] = ShadeChange(SuperMetroid.Core.Areas.Ceres.Artwork.CeresDoorShades.Escaping.Key, AssetFamilyNames.EnemySheetDirectoryName, doorSheets),
+            Colours = ShadeChange(SuperMetroid.Core.Areas.Ceres.Artwork.CeresDoorShades.Escaping.Key, AssetFamilyNames.EnemySheetDirectoryName, doorSheets),
         });
     }
 
@@ -365,7 +365,7 @@ public sealed partial class EngineAssetWriter
                      ("up", CeresSteamWay.Up), ("down", CeresSteamWay.Down), ("left", CeresSteamWay.Left), ("right", CeresSteamWay.Right),
                  })
         {
-            var steps = new JsonArray();
+            var steps = [];
             foreach (IAnimationBeat<EnemyFrameId, CeresSteamCueKind> beat in way.Segments.Beats(CeresSteamSegment.Puffing))
             {
                 if (beat is not AnimationBeat<EnemyFrameId, CeresSteamCueKind>.Frame frame)
@@ -376,17 +376,17 @@ public sealed partial class EngineAssetWriter
                 string reach = plume is { } covers
                     ? $"area:{covers.Left}:{covers.Top}:{covers.Right - covers.Left + 1}:{covers.Bottom - covers.Top + 1}"
                     : "safe";
-                steps.Add(new JsonObject { ["picture"] = PictureOf(pictures, frame.Shown), ["updates"] = frame.Duration, ["cues"] = new JsonArray(reach) });
+                steps.Add(new() { Picture = PictureOf(pictures, frame.Shown), Updates = frame.Duration, Cues = [reach] });
             }
 
             // Between puffs it shows nothing and covers nothing.
-            steps.Add(new JsonObject { ["picture"] = "", ["updates"] = CeresSteamAnimations.RestUpdates, ["cues"] = new JsonArray("safe") });
-            EngineObjectFile steam = new EngineObjectFile(_tree, $"objects/ceres_steam_{name}.json", "Hazard")
+            steps.Add(new() { Picture = "", Updates = CeresSteamAnimations.RestUpdates, Cues = ["safe"] });
+            var steam = new EngineObjectFile<HazardValues>(_tree, $"objects/ceres_steam_{name}.json")
                 .PictureOffset(pictures)
-                .Value("hit_damage", definition.Damage)
-                .Timeline("rest", new JsonObject { ["steps"] = steps, ["loops_to"] = 0 });
+                .With(v => v.HitDamage = definition.Damage)
+                .Timeline("rest", new() { Steps = steps, LoopsTo = 0 });
             if (definition.Damage == 0)
-                steam.Value("hits_without_damage", true);
+                steam.With(v => v.HitsWithoutDamage = true);
             steam.Write();
         }
     }

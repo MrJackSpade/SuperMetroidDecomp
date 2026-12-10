@@ -44,23 +44,23 @@ public sealed partial class EngineAssetWriter
         // It feels the same distance ahead whichever way it crawls.
         int lookahead = YardTurnDefinitions.Turns.Select(turn => Math.Abs(turn.Value.Lookahead.X) + Math.Abs(turn.Value.Lookahead.Y)).Distinct().Single();
 
-        EngineEnemy yard = Enemy("enemies/yard.json", "Yard", EnemyDefinitionId.Yard).BodyColliders("Body", "Solid", "Hurtbox")
-            .Value("aggressive_crawl_speed", EngineNames.Number(YardVelocityDefinitions.AggressiveCrawlSpeed))
-            .Value("hiding_reach_above", YardMotionDefinitions.HidingReachAbove)
-            .Value("hiding_probe_reach", YardMotionDefinitions.HidingProbeMargin)
-            .Value("turn_lookahead", lookahead)
-            .Value("turn_rest_updates", YardMotionDefinitions.TurnSuppressionPasses)
-            .Value("landing_speed_limit", YardMotionDefinitions.LandingWholeSpeedLimit)
-            .Value("gravity", EngineNames.Number(gravity))
-            .Value("fall_speed_limit", fallLimit)
-            .Value("air_drag", EngineNames.Number(drag))
-            .Value("shot_launch_speed", YardMotionDefinitions.BeamLaunchWholeSpeed)
+        var yard = Enemy<YardValues>("enemies/yard.json", EnemyDefinitionId.Yard).BodyColliders("Body", "Solid", "Hurtbox")
+            .With(v => v.AggressiveCrawlSpeed = EngineNames.Number(YardVelocityDefinitions.AggressiveCrawlSpeed))
+            .With(v => v.HidingReachAbove = YardMotionDefinitions.HidingReachAbove)
+            .With(v => v.HidingProbeReach = YardMotionDefinitions.HidingProbeMargin)
+            .With(v => v.TurnLookahead = lookahead)
+            .With(v => v.TurnRestUpdates = YardMotionDefinitions.TurnSuppressionPasses)
+            .With(v => v.LandingSpeedLimit = YardMotionDefinitions.LandingWholeSpeedLimit)
+            .With(v => v.Gravity = EngineNames.Number(gravity))
+            .With(v => v.FallSpeedLimit = fallLimit)
+            .With(v => v.AirDrag = EngineNames.Number(drag))
+            .With(v => v.ShotLaunchSpeed = YardMotionDefinitions.BeamLaunchWholeSpeed)
             // Its bounce joins only a queue holding at most two.
-            .Value("bounce_sound", EngineNames.Sound(EnemySoundEffectDefinitions.YardBounceSound, SoundRequestPriority.Low))
+            .With(v => v.BounceSound = EngineNames.Sound(EnemySoundEffectDefinitions.YardBounceSound, SoundRequestPriority.Low))
             // The speed down a kick gives it, by the whole pixels of the camera's last measure of Samus's movement across.
-            .Group("kick_speeds", EngineNames.List(YardKickDefinitions.Kicks.Select(EngineNames.Number)));
+            .With(v => v.KickSpeeds = EngineNames.List(YardKickDefinitions.Kicks.Select(EngineNames.Number)));
         // It is shaken off what it clings to as the shake of a super missile striking a wall begins, and at no other.
-        yard.Data["falls_with_shake"] = Shake(SuperMissileDefinitions.WallImpactEarthquake, SuperMissileDefinitions.EarthquakeDuration);
+        yard.Data.FallsWithShake = Shake(SuperMissileDefinitions.WallImpactEarthquake, SuperMissileDefinitions.EarthquakeDuration);
 
         foreach (YardDirection direction in Enum.GetValues<YardDirection>())
         {

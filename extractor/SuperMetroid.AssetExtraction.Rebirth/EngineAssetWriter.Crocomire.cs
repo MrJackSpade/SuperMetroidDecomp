@@ -36,7 +36,7 @@ public sealed partial class EngineAssetWriter
             _sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.CrocomireTongue)));
         var crocomire = new EngineEnemy(_tree, _sheets, file, "Crocomire", EnemyDefinitionId.Crocomire, pictures, EngineEnemy.NoPlaces);
         // What a shot that does it no harm leaves is its own class's, part by part.
-        crocomire.Data.Remove("dud");
+        crocomire.Data.Dud = null;
 
         // What it does to its room. The Godot project's room asks for the bridge's crumbling and collapse and the
         // opened spike wall by name; the walls that hold Samus in while it dies are named by its data.
@@ -98,9 +98,9 @@ public sealed partial class EngineAssetWriter
         foreach ((CrocomireBodyAnimation animation, SuperMetroid.Core.Animation.Animation<CrocomireBodySegment> played) in CrocomireBodyAnimations.StartingAt)
         {
             JsonObject timeline = EngineEnemy.WithPoseCues(EngineTimelines.Of(CrocomireBodyAnimations.Segments, played, crocomire.Picture, BodyCue));
-            foreach (JsonNode? step in timeline["steps"]!.AsArray())
+            foreach (var step in timeline.Steps)
             {
-                string? pose = step!["cues"]?.AsArray().Select(cue => cue!.GetValue<string>()).FirstOrDefault(cue => cue.StartsWith(EngineEnemy.PoseCue, StringComparison.Ordinal));
+                string? pose = step!.Cues.Select(cue => cue!.GetValue<string>()).FirstOrDefault(cue => cue.StartsWith(EngineEnemy.PoseCue, StringComparison.Ordinal));
                 if (pose is not null && !poses.ContainsKey(pose[EngineEnemy.PoseCue.Length..]))
                     throw new InvalidDataException($"Crocomire's animation {animation} shows a frame the old game gives no hitboxes: {pose}.");
             }
@@ -202,7 +202,7 @@ public sealed partial class EngineAssetWriter
         {
             JsonArray listed = [];
             foreach ((int fromY, CrocomireBodyAnimation shown) in looks)
-                listed.Add(new JsonObject { ["from_y"] = fromY, ["timeline"] = EngineSheets.FileName(shown.ToString()) });
+                listed.Add(new() { FromY = fromY, Timeline = EngineSheets.FileName(shown.ToString()) });
             return listed;
         }
 
@@ -213,38 +213,38 @@ public sealed partial class EngineAssetWriter
         IReadOnlyList<CrocomireSpikeWallPiece> wallPieces = CrocomireSpikeMotionDefinitions.Pieces;
         crocomire.Shot("fire", RoomEnemyProjectileKind.CrocomireProjectile, static (croc, shot, projectile) =>
             {
-                shot["speed"] = CrocomireProjectileDefinitions.VolleySpeed;
-                shot["scene"] = "res://game/bosses/crocomire/crocomire_fire.tscn";
+                shot.Speed = CrocomireProjectileDefinitions.VolleySpeed;
+                shot.Scene = "res://game/bosses/crocomire/crocomire_fire.tscn";
                 // It shows the colours his fight loads into the projectiles' row (#3750).
-                projectile["timeline"] = croc.SpawnedTimeline("fire", CrocomireAnimations.ProjectileSegments,
+                projectile.Timeline = croc.SpawnedTimeline("fire", CrocomireAnimations.ProjectileSegments,
                     CrocomireAnimations.ProjectileStartingWith(CrocomireProjectileSegment.Mouth), ShotCue, CrocomireShades.Projectiles.Key);
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
+                projectile.PictureOffset = EngineEnemy.NoOffset();
                 // It moves itself and meets terrain its own way, carrying on past a block on its first move.
-                projectile["meeting_terrain"] = "passes_through";
+                projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
                 // Shot down, it bursts where it is, harming to the touch, and leaves its drop as the burst ends; on a
                 // wall or on Samus it is gone without one.
-                projectile["shot_timeline"] = croc.SpawnedTimeline("fire_burst", CrocomireAnimations.ProjectileSegments,
+                projectile.ShotTimeline = croc.SpawnedTimeline("fire_burst", CrocomireAnimations.ProjectileSegments,
                     CrocomireAnimations.ProjectileStartingWith(CrocomireProjectileSegment.Shot), ShotCue);
                 if (Drops(croc.Definition.Drops) is { } drops)
-                    projectile["drops"] = drops;
+                    projectile.Drops = drops;
             })
             .Shot("bridge_fragment", RoomEnemyProjectileKind.CrocomireBridgeCrumbling, static (croc, _, projectile) =>
             {
-                projectile["timeline"] = croc.SpawnedTimeline("bridge_fragment", CrocomireAnimations.ProjectileSegments,
+                projectile.Timeline = croc.SpawnedTimeline("bridge_fragment", CrocomireAnimations.ProjectileSegments,
                     CrocomireAnimations.ProjectileStartingWith(CrocomireProjectileSegment.BridgeFragment), ShotCue);
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
-                projectile["motion"] = "falling";
-                projectile["acceleration"] = EngineNames.Number(CrocomireBridgeFragmentDefinitions.Gravity);
+                projectile.PictureOffset = EngineEnemy.NoOffset();
+                projectile.Motion = ProjectileMoves.Falling;
+                projectile.Acceleration = EngineNames.Number(CrocomireBridgeFragmentDefinitions.Gravity);
             })
             .Shot("spike_piece", RoomEnemyProjectileKind.CrocomireSpikeWallPieces, static (croc, shot, projectile) =>
             {
-                shot["scene"] = pieceScene;
-                projectile["timeline"] = croc.SpawnedTimeline("spike_piece", CrocomireAnimations.ProjectileSegments,
+                shot.Scene = pieceScene;
+                projectile.Timeline = croc.SpawnedTimeline("spike_piece", CrocomireAnimations.ProjectileSegments,
                     CrocomireAnimations.ProjectileStartingWith(CrocomireProjectileSegment.SpikeWallPiece), ShotCue);
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
+                projectile.PictureOffset = EngineEnemy.NoOffset();
                 // It moves itself and lands at a height of its own; a thing of no size harms nothing.
-                projectile["meeting_terrain"] = "passes_through";
-                projectile["delivers_hit"] = false;
+                projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
+                projectile.DeliversHit = false;
             });
 
         if (CrocomireProjectileDefinitions.AuthoredGradients.Length + 1 != CrocomireProjectileDefinitions.VolleyShotCount)
@@ -252,90 +252,90 @@ public sealed partial class EngineAssetWriter
         // The room places it solid to Samus, by its definition's size, and the bridge's collapse leaves it solid by
         // less of its height. Her grapple's line takes hold of it, which makes it flash its definition's own count.
         crocomire.BodyColliders("Body", "Solid")
-            .Value("sinking_half_height", CrocomireBridgeCollapseDefinitions.SinkingReachY)
-            .Value("latched_flash_updates", crocomire.Definition.HurtFlashFrames)
-            .Value("wake_distance", CrocomireFightDefinitions.WakeDistance)
-            .Value("spike_wall_charge_x", CrocomireFightDefinitions.SpikeWallChargeX)
-            .Value("bridge_approach_x", CrocomireBridgeCollapseDefinitions.ApproachStartX)
-            .Value("bridge_collapse_x", CrocomireBridgeCollapseDefinitions.CollapseStartX)
-            .Value("sunken_y", CrocomireBridgeCollapseDefinitions.SunkenY)
-            .Value("risen_y", CrocomireBridgeCollapseDefinitions.RisenY)
-            .Value("submerged_pause", CrocomireBridgeCollapseDefinitions.SubmergedPauseUpdates)
-            .Value("melt_updates", CrocomireMeltUpdates())
-            .Value("acid_sound_updates", CrocomireBridgeCollapseDefinitions.AcidSoundInterval)
-            .Value("acid_smoke_updates", CrocomireBridgeCollapseDefinitions.AcidSmokeInterval)
-            .Value("acid_smoke_depth", CrocomireBridgeCollapseDefinitions.AcidSmokeDepth)
-            .Value("wall_approach_x", CrocomireSkeletonDefinitions.WallApproachX)
-            .Value("spiked_wall_updates", CrocomireSkeletonDefinitions.SpikedWallUpdates)
-            .Value("fall_delay", CrocomireSkeletonDefinitions.FallDelay)
-            .Value("death_drops", CrocomireSkeletonDefinitions.DropCount)
+            .With(v => v.SinkingHalfHeight = CrocomireBridgeCollapseDefinitions.SinkingReachY)
+            .With(v => v.LatchedFlashUpdates = crocomire.Definition.HurtFlashFrames)
+            .With(v => v.WakeDistance = CrocomireFightDefinitions.WakeDistance)
+            .With(v => v.SpikeWallChargeX = CrocomireFightDefinitions.SpikeWallChargeX)
+            .With(v => v.BridgeApproachX = CrocomireBridgeCollapseDefinitions.ApproachStartX)
+            .With(v => v.BridgeCollapseX = CrocomireBridgeCollapseDefinitions.CollapseStartX)
+            .With(v => v.SunkenY = CrocomireBridgeCollapseDefinitions.SunkenY)
+            .With(v => v.RisenY = CrocomireBridgeCollapseDefinitions.RisenY)
+            .With(v => v.SubmergedPause = CrocomireBridgeCollapseDefinitions.SubmergedPauseUpdates)
+            .With(v => v.MeltUpdates = CrocomireMeltUpdates())
+            .With(v => v.AcidSoundUpdates = CrocomireBridgeCollapseDefinitions.AcidSoundInterval)
+            .With(v => v.AcidSmokeUpdates = CrocomireBridgeCollapseDefinitions.AcidSmokeInterval)
+            .With(v => v.AcidSmokeDepth = CrocomireBridgeCollapseDefinitions.AcidSmokeDepth)
+            .With(v => v.WallApproachX = CrocomireSkeletonDefinitions.WallApproachX)
+            .With(v => v.SpikedWallUpdates = CrocomireSkeletonDefinitions.SpikedWallUpdates)
+            .With(v => v.FallDelay = CrocomireSkeletonDefinitions.FallDelay)
+            .With(v => v.DeathDrops = CrocomireSkeletonDefinitions.DropCount)
             // Where it keeps Samus in the view, by the way she faces: the boss's place through its fight, the right
             // edge's as its skeleton breaks out.
-            .Value("samus_in_view_facing_right", HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Right))
-            .Value("samus_in_view_facing_left", HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Left))
-            .Value("samus_in_view_at_break_out", HorizontalCameraTargets.Offset(CameraDistanceMode.RightEdge, HorizontalDirection.Right))
-            .Value("step_back_screen_reach", CrocomireFightDefinitions.StepBackScreenReach)
-            .Value("mouth_shot_screen_reach", CrocomireFightDefinitions.MouthShotScreenReach)
-            .Value("mouth_shot_hold", CrocomireFightDefinitions.MouthShotReactionHoldFrames)
-            .Value("mouth_shot_flash", CrocomireFightDefinitions.MouthShotFlash)
-            .Value("power_bomb_flash", CrocomireFightDefinitions.PowerBombFlash)
-            .Value("charged_beam_steps", CrocomireFightDefinitions.ChargedBeamSteps)
-            .Value("missile_steps", CrocomireFightDefinitions.MissileSteps)
-            .Value("super_missile_steps", CrocomireFightDefinitions.SuperMissileSteps)
-            .Value("power_bomb_steps", CrocomireFightDefinitions.PowerBombSteps)
-            .Value("claw_push", CrocomireFightDefinitions.ClawPush)
-            .Value("tongue_across", CrocomireFightDefinitions.TongueBodyXOffset)
-            .Value("dust_effect", DustFile(DustExplosionAnimation.BigDustCloud))
-            .Value("acid_smoke_effect", EffectFile(RoomEffectActorKind.BigDustCloud))
-            .Value("dud_effect", DustFile(DustExplosionAnimation.DudShotTinyExplosion))
-            .Value("big_dud_effect", DustFile(DustExplosionAnimation.BigExplosion))
-            .Value("spit_sound", EngineNames.Sound(CrocomireSoundDefinitions.ProjectileSpit))
-            .Value("shake_sound", EngineNames.Sound(CrocomireSoundDefinitions.ScreenShake))
-            .Value("bridge_sound", EngineNames.Sound(CrocomireSoundDefinitions.BridgeCollapse))
-            .Value("acid_sound", EngineNames.Sound(CrocomireSoundDefinitions.AcidBurn))
-            .Value("rumble_sound", EngineNames.Sound(CrocomireSoundDefinitions.WallRumble))
-            .Value("explosion_sound", EngineNames.Sound(CrocomireSoundDefinitions.BigExplosion))
-            .Value("crumble_sound", EngineNames.Sound(CrocomireSoundDefinitions.Crumble))
-            .Value("wall_break_sound", EngineNames.Sound(CrocomireSoundDefinitions.SpikeWallBreak))
-            .Value("bridge_wall_patch", bridgeWall)
-            .Value("skeleton_wall_patch", skeletonWall)
-            .Value("spike_wall_breaking_patch", wallBreaking)
-            .Value("break_through_patch", breakThrough)
-            .Group("poses", poses)
+            .With(v => v.SamusInViewFacingRight = HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Right))
+            .With(v => v.SamusInViewFacingLeft = HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Left))
+            .With(v => v.SamusInViewAtBreakOut = HorizontalCameraTargets.Offset(CameraDistanceMode.RightEdge, HorizontalDirection.Right))
+            .With(v => v.StepBackScreenReach = CrocomireFightDefinitions.StepBackScreenReach)
+            .With(v => v.MouthShotScreenReach = CrocomireFightDefinitions.MouthShotScreenReach)
+            .With(v => v.MouthShotHold = CrocomireFightDefinitions.MouthShotReactionHoldFrames)
+            .With(v => v.MouthShotFlash = CrocomireFightDefinitions.MouthShotFlash)
+            .With(v => v.PowerBombFlash = CrocomireFightDefinitions.PowerBombFlash)
+            .With(v => v.ChargedBeamSteps = CrocomireFightDefinitions.ChargedBeamSteps)
+            .With(v => v.MissileSteps = CrocomireFightDefinitions.MissileSteps)
+            .With(v => v.SuperMissileSteps = CrocomireFightDefinitions.SuperMissileSteps)
+            .With(v => v.PowerBombSteps = CrocomireFightDefinitions.PowerBombSteps)
+            .With(v => v.ClawPush = CrocomireFightDefinitions.ClawPush)
+            .With(v => v.TongueAcross = CrocomireFightDefinitions.TongueBodyXOffset)
+            .With(v => v.DustEffect = DustFile(DustExplosionAnimation.BigDustCloud))
+            .With(v => v.AcidSmokeEffect = EffectFile(RoomEffectActorKind.BigDustCloud))
+            .With(v => v.DudEffect = DustFile(DustExplosionAnimation.DudShotTinyExplosion))
+            .With(v => v.BigDudEffect = DustFile(DustExplosionAnimation.BigExplosion))
+            .With(v => v.SpitSound = EngineNames.Sound(CrocomireSoundDefinitions.ProjectileSpit))
+            .With(v => v.ShakeSound = EngineNames.Sound(CrocomireSoundDefinitions.ScreenShake))
+            .With(v => v.BridgeSound = EngineNames.Sound(CrocomireSoundDefinitions.BridgeCollapse))
+            .With(v => v.AcidSound = EngineNames.Sound(CrocomireSoundDefinitions.AcidBurn))
+            .With(v => v.RumbleSound = EngineNames.Sound(CrocomireSoundDefinitions.WallRumble))
+            .With(v => v.ExplosionSound = EngineNames.Sound(CrocomireSoundDefinitions.BigExplosion))
+            .With(v => v.CrumbleSound = EngineNames.Sound(CrocomireSoundDefinitions.Crumble))
+            .With(v => v.WallBreakSound = EngineNames.Sound(CrocomireSoundDefinitions.SpikeWallBreak))
+            .With(v => v.BridgeWallPatch = bridgeWall)
+            .With(v => v.SkeletonWallPatch = skeletonWall)
+            .With(v => v.SpikeWallBreakingPatch = wallBreaking)
+            .With(v => v.BreakThroughPatch = breakThrough)
+            .With(v => v.Poses = poses)
             // The screens of its room its fight and its death shut and open.
-            .Group("screens", new JsonObject
+            .With(v => v.Screens = new()
             {
-                ["behind_wall"] = EngineNames.List(CrocomireCameraDefinitions.BehindWallScreens.Select(screen => (JsonNode)At(screen.X, screen.Y))),
-                ["arena"] = EngineNames.List(CrocomireCameraDefinitions.ArenaScreens.Select(screen => (JsonNode)At(screen.X, screen.Y))),
-                ["hidden_wall"] = At(CrocomireCameraDefinitions.HiddenWallScreen.X, CrocomireCameraDefinitions.HiddenWallScreen.Y),
-                ["bridge_left"] = At(CrocomireCameraDefinitions.BridgeLeftScreen.X, CrocomireCameraDefinitions.BridgeLeftScreen.Y),
-                ["bridge"] = At(CrocomireCameraDefinitions.BridgeScreen.X, CrocomireCameraDefinitions.BridgeScreen.Y),
-                ["bridge_left_shut_from_x"] = CrocomireCameraDefinitions.BridgeVisibleSamusX,
+                BehindWall = EngineNames.List(CrocomireCameraDefinitions.BehindWallScreens.Select(screen => At(screen.X, screen.Y))),
+                Arena = EngineNames.List(CrocomireCameraDefinitions.ArenaScreens.Select(screen => At(screen.X, screen.Y))),
+                HiddenWall = At(CrocomireCameraDefinitions.HiddenWallScreen.X, CrocomireCameraDefinitions.HiddenWallScreen.Y),
+                BridgeLeft = At(CrocomireCameraDefinitions.BridgeLeftScreen.X, CrocomireCameraDefinitions.BridgeLeftScreen.Y),
+                Bridge = At(CrocomireCameraDefinitions.BridgeScreen.X, CrocomireCameraDefinitions.BridgeScreen.Y),
+                BridgeLeftShutFromX = CrocomireCameraDefinitions.BridgeVisibleSamusX,
             })
-            .Group("volley", new JsonObject
+            .With(v => v.Volley = new()
             {
-                ["reach"] = CrocomireProjectileDefinitions.AimReachLeft,
+                Reach = CrocomireProjectileDefinitions.AimReachLeft,
                 // Its last shot is aimed as the assets say the old one read past its list.
-                ["gradients"] = EngineNames.List(CrocomireProjectileDefinitions.AuthoredGradients
+                Gradients = EngineNames.List(CrocomireProjectileDefinitions.AuthoredGradients
                     .Append(BossAndIntroOverreadDecoding.Decode(_cartridge.Cartridge).CrocomireLastShotGradient.Gradient)),
             })
-            .Group("spit", new JsonObject
+            .With(v => v.Spit = new()
             {
-                ["x"] = CrocomireFightDefinitions.SpitOffset.X, ["y"] = CrocomireFightDefinitions.SpitOffset.Y,
+                X = CrocomireFightDefinitions.SpitOffset.X, Y = CrocomireFightDefinitions.SpitOffset.Y,
                 // Its fire moves across by its first speed once, before it takes the speed it is aimed at.
-                ["first_step"] = CrocomireFightDefinitions.SpitVelocity.X.FractionSubpixels == 0
+                FirstStep = CrocomireFightDefinitions.SpitVelocity.X.FractionSubpixels == 0
                     ? CrocomireFightDefinitions.SpitVelocity.X.WholePixels
                     : throw new InvalidDataException("Crocomire's fire first moves by part of a pixel, which its data's whole first step cannot say."),
             })
-            .Group("rumbles", EngineNames.List(CrocomireRumbleDefinitions.Oscillations.Select(rumble => (JsonNode)new JsonObject
+            .With(v => v.Rumbles = EngineNames.List(CrocomireRumbleDefinitions.Oscillations.Select(rumble => new()
             {
-                ["return"] = rumble.ReturnOffset,
-                ["extreme"] = rumble.ExtremeOffset,
-                ["repeats"] = rumble.Repeats,
-                ["speed"] = rumble.Speed,
+                Return = rumble.ReturnOffset,
+                Extreme = rumble.ExtremeOffset,
+                Repeats = rumble.Repeats,
+                Speed = rumble.Speed,
             })))
-            .Group("acid_script", acid)
-            .Group("melt_looks", new JsonObject
+            .With(v => v.AcidScript = acid)
+            .With(v => v.MeltLooks = new()
             {
                 // Lowest first: the deeper it lies, the fewer of its rows stand above the acid.
                 [EngineSheets.FileName(CrocomireBodyInAcid.MeltingFlesh.ToString())] = MeltLooks(
@@ -349,26 +349,26 @@ public sealed partial class EngineAssetWriter
                     (CrocomireMeltingDefinitions.TopThreeRowsAboveAcidY, CrocomireBodyAnimation.MeltingBareSkullTopThreeRows),
                     (short.MinValue, CrocomireBodyAnimation.MeltingBareSkullTopFourRows)),
             })
-            .Group("bridge_fragments", new JsonObject
+            .With(v => v.BridgeFragments = new()
             {
-                ["y"] = CrocomireBridgeFragmentDefinitions.Y,
-                ["slowest_fall"] = EngineNames.Number(CrocomireBridgeFragmentDefinitions.SlowestFall),
-                ["xs"] = EngineNames.List(Enumerable.Range(0, CrocomireBridgeFragmentDefinitions.FragmentCount).Select(CrocomireBridgeFragmentDefinitions.XPosition)),
+                Y = CrocomireBridgeFragmentDefinitions.Y,
+                SlowestFall = EngineNames.Number(CrocomireBridgeFragmentDefinitions.SlowestFall),
+                Xs = EngineNames.List(Enumerable.Range(0, CrocomireBridgeFragmentDefinitions.FragmentCount).Select(CrocomireBridgeFragmentDefinitions.XPosition)),
             })
-            .Group("spike_pieces", new JsonObject
+            .With(v => v.SpikePieces = new()
             {
-                ["x"] = CrocomireSkeletonDefinitions.SpikeWallTop.X,
-                ["y"] = CrocomireSkeletonDefinitions.SpikeWallTop.Y,
-                ["launch_speed"] = EngineNames.Number(CrocomireSpikeMotionDefinitions.WallPieceLaunchSpeed),
-                ["gravity"] = EngineNames.Number(CrocomireSpikeMotionDefinitions.PieceGravity),
-                ["landing_y"] = CrocomireSpikeMotionDefinitions.LandingY,
-                ["pieces"] = EngineNames.List(wallPieces.Select(piece => (JsonNode)new JsonObject
+                X = CrocomireSkeletonDefinitions.SpikeWallTop.X,
+                Y = CrocomireSkeletonDefinitions.SpikeWallTop.Y,
+                LaunchSpeed = EngineNames.Number(CrocomireSpikeMotionDefinitions.WallPieceLaunchSpeed),
+                Gravity = EngineNames.Number(CrocomireSpikeMotionDefinitions.PieceGravity),
+                LandingY = CrocomireSpikeMotionDefinitions.LandingY,
+                Pieces = EngineNames.List(wallPieces.Select(piece => new()
                 {
-                    ["depth"] = piece.Depth,
-                    ["growth"] = EngineNames.Number(piece.AccelerationGrowth),
-                    ["most"] = EngineNames.Number(piece.MaximumAcceleration),
-                    ["fastest"] = piece.FastestSpeed,
-                    ["sound"] = piece.CrumbleSound is { } sound ? EngineNames.SoundOrStop(sound) : "",
+                    Depth = piece.Depth,
+                    Growth = EngineNames.Number(piece.AccelerationGrowth),
+                    Most = EngineNames.Number(piece.MaximumAcceleration),
+                    Fastest = piece.FastestSpeed,
+                    Sound = piece.CrumbleSound is { } sound ? EngineNames.SoundOrStop(sound) : "",
                 })),
             })
             .Write();
@@ -418,7 +418,7 @@ public sealed partial class EngineAssetWriter
             : reaction == EnemyReaction.Ignore ? "none"
             : throw new InvalidDataException($"A piece of Crocomire meets Samus with {reaction}, which this does not know.");
 
-        var poses = new JsonObject();
+        var poses = new();
         IEnumerable<KeyValuePair<EnemyFrameId, EnemyCollisionComponent[]>> frames =
             CrocomireBodyCollisionDefinitions.Frames.Concat(CrocomireCorpseCollisionDefinitions.Frames);
         foreach ((EnemyFrameId frame, EnemyCollisionComponent[] components) in frames)
@@ -448,12 +448,12 @@ public sealed partial class EngineAssetWriter
             const string before = "power_bomb_reaction_mouth_";
             if (!reaction.StartsWith(before, StringComparison.Ordinal))
                 throw new InvalidDataException($"Crocomire answers a power bomb with {answer}, which is not named for its mouth.");
-            poses[EngineEnemy.PoseName(frame)] = new JsonObject
+            poses[EngineEnemy.PoseName(frame)] = new()
             {
-                ["mouth"] = reaction[before.Length..],
-                ["colliders"] = colliders,
-                ["shots"] = shots,
-                ["touches"] = touches,
+                Mouth = reaction[before.Length..],
+                Colliders = colliders,
+                Shots = shots,
+                Touches = touches,
             };
         }
 

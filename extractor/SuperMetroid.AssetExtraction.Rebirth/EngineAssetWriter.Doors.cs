@@ -33,7 +33,7 @@ public sealed partial class EngineAssetWriter
         {
             string side = way.ToString().ToLowerInvariant();
 
-            EngineObjectFile blue = Cap($"objects/door_cap_blue_{side}.json", way, 1, OpensBlueCaps.ToDictionary(kind => kind, _ => 1));
+            var blue = Cap($"objects/door_cap_blue_{side}.json", way, 1, OpensBlueCaps.ToDictionary(kind => kind, _ => 1));
             BlueLooks(blue, way, "");
             blue.Write();
 
@@ -47,7 +47,7 @@ public sealed partial class EngineAssetWriter
                 string own = colour.ToString().ToLowerInvariant();
                 // Each shot it counts takes one off; a super missile, where it is counted, opens it at once.
                 var wornBy = rules.CountedShots.ToDictionary(Kind, family => family == SamusProjectileFamily.SuperMissile ? rules.HitsToOpen : 1);
-                EngineObjectFile coloured = Cap($"objects/door_cap_{own}_{side}.json", way, rules.HitsToOpen, wornBy)
+                var coloured = Cap($"objects/door_cap_{own}_{side}.json", way, rules.HitsToOpen, wornBy)
                     .Timeline("closed", CapHeld(own, way, FirstShown(looks.Waiting)))
                     .Timeline("hurt", CapTimeline(own, way, looks.Flash, untilCleared: false))
                     .Timeline("opening", CapTimeline(own, way, looks.Opening, untilCleared: true))
@@ -55,15 +55,15 @@ public sealed partial class EngineAssetWriter
                     .Timeline("closing", CapTimeline(own, way, DoorCapSequenceDefinitions.CapClosing, untilCleared: false))
                     .Timeline("closing_behind", CapClosingBehind(own, way, DoorCapSequenceDefinitions.CapClosing));
                 if (colour == ColoredDoorColor.Red)
-                    coloured.Value("hurt_sound", EngineNames.Sound(DoorCapSequenceDefinitions.RedHitSound));
+                    coloured.With(v => v.HurtSound = EngineNames.Sound(DoorCapSequenceDefinitions.RedHitSound));
                 // Once opened and remembered it comes back as a blue cap.
                 BlueLooks(coloured, way, "plain_");
-                coloured.Group("plain_opened_by", new JsonArray([.. OpensBlueCaps.Select(kind => (JsonNode)kind)])).Write();
+                coloured.With(v => v.PlainOpenedBy = [.. OpensBlueCaps.Select(kind => kind)]).Write();
             }
 
             // A grey cap is held shut until its condition holds; then it flashes until a shot opens it.
-            EngineObjectFile grey = Cap($"objects/door_cap_grey_{side}.json", way, 1, WearsGreyCaps.ToDictionary(kind => kind, _ => 1))
-                .Value("sealed_sound", EngineNames.Sound(EnemySound.DudShot))
+            var grey = Cap($"objects/door_cap_grey_{side}.json", way, 1, WearsGreyCaps.ToDictionary(kind => kind, _ => 1))
+                .With(v => v.SealedSound = EngineNames.Sound(EnemySound.DudShot))
                 .Timeline("sealed", CapHeld("grey", way, FirstShown(GreyDoorDefinitions.Locked)))
                 .Timeline("sealing", CapTimeline("grey", way, DoorCapSequenceDefinitions.CapClosing, untilCleared: false))
                 .Timeline("closed", CapTimeline("grey", way, GreyDoorDefinitions.Flash, untilCleared: false))
@@ -82,14 +82,14 @@ public sealed partial class EngineAssetWriter
             }
 
             BlueLooks(grey, way, "plain_");
-            grey.Group("plain_opened_by", new JsonArray([.. OpensBlueCaps.Select(kind => (JsonNode)kind)])).Write();
+            grey.With(v => v.PlainOpenedBy = [.. OpensBlueCaps.Select(kind => kind)]).Write();
 
             // The cap behind an eye: while the eye lives it shows nothing of its own and only stands in the way; with
             // the eye gone it is a blue cap.
             if (way is ColoredDoorOrientation.Left or ColoredDoorOrientation.Right)
             {
-                EngineObjectFile eye = Cap($"objects/door_cap_eye_{side}.json", way, 1, OpensBlueCaps.ToDictionary(kind => kind, _ => 1))
-                    .Timeline("sealed", new JsonObject { ["steps"] = new JsonArray(new JsonObject { ["picture"] = "", ["updates"] = 1 }), ["loops_to"] = 0 });
+                var eye = Cap($"objects/door_cap_eye_{side}.json", way, 1, OpensBlueCaps.ToDictionary(kind => kind, _ => 1))
+                    .Timeline("sealed", new() { Steps = [new() { Picture = "", Updates = 1 }], LoopsTo = 0 });
                 BlueLooks(eye, way, "");
                 eye.Write();
             }
@@ -97,25 +97,25 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Starts a cap's data file: its size, what wears it down and how much, and the sounds of every cap.</summary>
-    private EngineObjectFile Cap(string file, ColoredDoorOrientation way, int health, Dictionary<string, int> wornBy)
+    private EngineObjectFile<BarrierValues> Cap(string file, ColoredDoorOrientation way, int health, Dictionary<string, int> wornBy)
     {
         bool column = way is ColoredDoorOrientation.Left or ColoredDoorOrientation.Right;
         int width = (column ? 1 : EngineLayouts.DoorCapBlocks) * EngineRoomObjects.Block, height = (column ? EngineLayouts.DoorCapBlocks : 1) * EngineRoomObjects.Block;
-        var damagedBy = new JsonObject();
+        var damagedBy = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach ((string kind, int amount) in wornBy.OrderBy(worn => worn.Key, StringComparer.Ordinal))
             damagedBy[kind] = amount;
-        return new EngineObjectFile(_tree, file, "Barrier")
-            .Value("health", health)
-            .Value("any_hit", 0)
-            .Value("open_sound", EngineNames.Sound(DoorCapSequenceDefinitions.OpenSound))
-            .Value("close_sound", EngineNames.Sound(DoorCapSequenceDefinitions.CloseSound))
-            .Group("damaged_by", damagedBy)
+        return new EngineObjectFile<BarrierValues>(_tree, file)
+            .With(v => v.MaxHealth = health)
+            .With(v => v.AnyHit = 0)
+            .With(v => v.OpenSound = EngineNames.Sound(DoorCapSequenceDefinitions.OpenSound))
+            .With(v => v.CloseSound = EngineNames.Sound(DoorCapSequenceDefinitions.CloseSound))
+            .With(v => v.DamagedBy = damagedBy)
             .Collider("Solid", 0, 0, width, height)
             .Collider("Hurtbox", 0, 0, width, height);
     }
 
     /// <summary>Gives a cap the looks of a blue one, each under its name with <paramref name="before"/> put first.</summary>
-    private void BlueLooks(EngineObjectFile cap, ColoredDoorOrientation way, string before) => cap
+    private void BlueLooks(EngineObjectFile<BarrierValues> cap, ColoredDoorOrientation way, string before) => cap
         .Timeline(before + "closed", CapHeld("blue", way, FirstShown(DoorCapSequenceDefinitions.BlueClosed)))
         .Timeline(before + "opening", CapTimeline("blue", way, DoorCapSequenceDefinitions.BlueOpening, untilCleared: true))
         .Timeline(before + "open", CapOpen(way))
@@ -168,7 +168,7 @@ public sealed partial class EngineAssetWriter
         }
 
         // Its sounds are left out, but for a sequence whose own step is to say where its sound falls.
-        JsonObject timeline = EngineTimelines.Of<DoorCapShown, SoundEffectId>(lead, cycle, look => CapPicture(own, way, look), _ => soundCue);
+        TimelineData timeline = EngineTimelines.Of<DoorCapShown, SoundEffectId>(lead, cycle, look => CapPicture(own, way, look), _ => soundCue);
 
         // The old cap's collision goes with the look it is drawn in: nearly open, many caps are solid only at their two
         // end blocks. A timeline that passes through such a look says, step by step, how the cap stands.
@@ -181,13 +181,13 @@ public sealed partial class EngineAssetWriter
 
         if (middleClear.ContainsValue(true))
         {
-            foreach (JsonNode? node in timeline["steps"]!.AsArray())
+            foreach (var node in timeline.Steps)
             {
                 JsonObject step = node!.AsObject();
-                if (!middleClear.TryGetValue(step["picture"]!.GetValue<string>(), out bool ends))
+                if (!middleClear.TryGetValue(step.Picture, out bool ends))
                     continue;
-                if (step["cues"] is not JsonArray cues)
-                    step["cues"] = cues = [];
+                if (step.Cues is not JsonArray cues)
+                    step.Cues = cues = [];
                 cues.Add(ends ? $"solid_ends:{CapEndPixels}" : "solid_whole");
             }
         }
@@ -202,9 +202,9 @@ public sealed partial class EngineAssetWriter
     private JsonObject ShutWhereNoLongerCleared(JsonObject timeline, ColoredDoorOrientation way, string cue = "shut")
     {
         string cleared = CapPicture("grey", way, new DoorCapShown(DoorCapLook.Cleared, DoorCapShownPaint.Grey));
-        JsonObject shuts = timeline["steps"]!.AsArray().Select(step => step!.AsObject()).First(step => step["picture"]!.GetValue<string>() != cleared);
-        if (shuts["cues"] is not JsonArray cues)
-            shuts["cues"] = cues = [];
+        JsonObject shuts = timeline.Steps.Select(step => step!.AsObject()).First(step => step.Picture != cleared);
+        if (shuts.Cues is not JsonArray cues)
+            shuts.Cues = cues = [];
         cues.Insert(0, cue);
         return timeline;
     }

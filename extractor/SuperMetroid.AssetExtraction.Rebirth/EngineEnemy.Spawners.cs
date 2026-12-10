@@ -1,4 +1,4 @@
-using System.Text.Json.Nodes;
+using Rebirth.Values;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Enemies.Artwork;
 using SuperMetroid.Core.Enemies.Projectiles;
@@ -6,7 +6,8 @@ using SuperMetroid.Core.Enemies.Projectiles;
 namespace SuperMetroid.AssetExtraction.Engine;
 
 /// <summary>What a thing launches whose pictures are kept apart from its own, and shots written as files of their own.</summary>
-internal sealed partial class EngineEnemy
+internal sealed partial class EngineEnemy<TValues>
+    where TValues : EnemyValues, new()
 {
     /// <summary>
     /// Writes the timeline of something it launches, as <c>SpawnedTimeline</c> does, with pictures cut from the
@@ -28,29 +29,16 @@ internal sealed partial class EngineEnemy
         IEnumerable<string> frames = lead.Concat(cycle ?? []).Select(beat => beat.ShownFrame).Where(frame => frame.HasValue)
             .Select(frame => EnemySheetDefinitions.ProjectileFrameName(frame!.Value));
         EngineSheetPictures pictures = _sheets.CutSpawned(_tree, $"{Folder}/{name}", spawner, frames);
-        JsonObject timeline = EngineTimelines.Of(lead, cycle, frame => pictures.Of(EnemySheetDefinitions.ProjectileFrameName(frame)), cue);
-        timeline["offset"] = new JsonObject { ["x"] = pictures.OffsetX, ["y"] = pictures.OffsetY };
+        TimelineData timeline = EngineTimelines.Of(lead, cycle, frame => pictures.Of(EnemySheetDefinitions.ProjectileFrameName(frame)), cue);
+        timeline.Offset = new Point { X = pictures.OffsetX, Y = pictures.OffsetY };
         if (rests)
-            Resting(timeline);
-        _tree.WriteData(file, timeline);
+            EngineEnemy.Resting(timeline);
+        _tree.WriteData(file, timeline.Serialize());
         return file;
     }
 
     /// <summary>The name the assets keep what the old enemy spawns under.</summary>
     internal string Spawner => SuperMetroid.Core.Enemies.EnemyDefinitionIdKeys.Written.Of(_id);
-
-    /// <summary>
-    /// Makes a timeline that ends one that rests on its last picture instead. The old game's thrown things hold their
-    /// last picture for as long as they fly; the Godot game's are over when their timeline is.
-    /// </summary>
-    /// <exception cref="InvalidDataException">The timeline already goes round.</exception>
-    internal static JsonObject Resting(JsonObject timeline)
-    {
-        if (timeline.ContainsKey("loops_to"))
-            throw new InvalidDataException("A timeline that goes round is asked to rest on its last picture.");
-        timeline["loops_to"] = timeline["steps"]!.AsArray().Count - 1;
-        return timeline;
-    }
 
     /// <summary>
     /// Writes one of its shots to a file of its own, under its folder, and takes it out of its own list: a shot that
@@ -59,14 +47,32 @@ internal sealed partial class EngineEnemy
     /// <exception cref="InvalidDataException">It has no shot of that name.</exception>
     internal string ShotFile(string name)
     {
-        JsonNode shot = _shots[name] ?? throw new InvalidDataException($"The file {_file} has no shot named {name} to write to a file of its own.");
-        _shots.Remove(name);
+        if (!_shots.Remove(name, out ShotData? shot))
+            throw new InvalidDataException($"The file {_file} has no shot named {name} to write to a file of its own.");
         string file = $"{Folder}/{name}.json";
-        _tree.WriteData(file, shot.AsObject());
+        _tree.WriteData(file, shot.Serialize());
         return file;
     }
 
-    /// <summary>The timeline one of its shots is shown by, to change it once the shot has been added.</summary>
-    internal JsonObject ShotProjectile(string name) =>
-        _shots[name]?["projectile"]?.AsObject() ?? throw new InvalidDataException($"The file {_file} has no shot named {name}.");
+    /// <summary>The projectile one of its shots is, to change it once the shot has been added.</summary>
+    internal ProjectileData ShotProjectile(string name) =>
+        (_shots.TryGetValue(name, out ShotData? shot) ? shot.Projectile : null)
+        ?? throw new InvalidDataException($"The file {_file} has no shot named {name}, or it has no projectile.");
+}
+
+/// <summary>What a thing launches whose pictures are kept apart from its own.</summary>
+internal static partial class EngineEnemy
+{
+    /// <summary>
+    /// Makes a timeline that ends one that rests on its last picture instead. The old game's thrown things hold their
+    /// last picture for as long as they fly; the Godot game's are over when their timeline is.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The timeline already goes round.</exception>
+    internal static TimelineData Resting(TimelineData timeline)
+    {
+        if (timeline.LoopsTo is not null)
+            throw new InvalidDataException("A timeline that goes round is asked to rest on its last picture.");
+        timeline.LoopsTo = timeline.Steps.Count - 1;
+        return timeline;
+    }
 }

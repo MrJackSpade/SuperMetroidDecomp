@@ -37,14 +37,14 @@ public sealed partial class EngineAssetWriter
                  })
         {
             // Each lies in the drained colours the cartridge draws the room's dead in (#4436), its pictures cut in them.
-            Enemy($"enemies/corpse_{file}.json", "Corpse", id).BodyColliders("Body", "Hurtbox", "Solid")
+            Enemy<CorpseValues>($"enemies/corpse_{file}.json", id).BodyColliders("Body", "Hurtbox", "Solid")
                 .PictureSets(DrainedSet)
                 .ShadedSet(DrainedSet, TourianCorpseShades.Drained.Key)
-                .Value("look", "corpse")
-                .Value("rows", corpse.RowCount)
-                .Value("disturbed_updates", CorpseRotScheduleDefinitions.PreRotDelayUpdates)
-                .Value("dust_effect", DustFile(DustExplosionAnimation.CorpseDustCloud))
-                .Value("dust_sound", EngineNames.Sound(EnemySound.LiquidDamage, SoundRequestPriority.Low))
+                .With(v => v.Look = "corpse")
+                .With(v => v.Rows = corpse.RowCount)
+                .With(v => v.DisturbedUpdates = CorpseRotScheduleDefinitions.PreRotDelayUpdates)
+                .With(v => v.DustEffect = DustFile(DustExplosionAnimation.CorpseDustCloud))
+                .With(v => v.DustSound = EngineNames.Sound(EnemySound.LiquidDamage, SoundRequestPriority.Low))
                 .Timeline("corpse", DeadTourianAnimations.Segments, DeadTourianAnimations.StartingWith(corpse.InitialAnimation), CorpseCue)
                 .Write();
         }
@@ -52,20 +52,20 @@ public sealed partial class EngineAssetWriter
         // The Sidehopper shows the colours of the giant Metroid's room as it lives; each step of its drain, a change of its
         // colours, from the stage after the Metroid latches on, the last leaving it a husk; and one placed already dead
         // lies in the drained colours the room's other dead lie in (#4436).
-        EngineEnemy sidehopper = Enemy("enemies/dead_sidehopper.json", "DeadSidehopper", EnemyDefinitionId.CorpseSidehopper).BodyColliders("Body", "Hurtbox", "Solid")
-            .Value("pause_updates", DeadSidehopperVictimDefinitions.PostLandingPause)
-            .Value("drain_step_updates", DeadSidehopperVictimDefinitions.DrainUpdatesPerStage)
-            .Value("rows", DeadSidehopperCorpseDefinitions.RowCount)
-            .Value("disturbed_updates", CorpseRotScheduleDefinitions.PreRotDelayUpdates)
-            .Value("dust_effect", DustFile(DustExplosionAnimation.CorpseDustCloud))
-            .Value("dust_sound", EngineNames.Sound(EnemySound.LiquidDamage, SoundRequestPriority.Low))
+        var sidehopper = Enemy<DeadSidehopperValues>("enemies/dead_sidehopper.json", EnemyDefinitionId.CorpseSidehopper).BodyColliders("Body", "Hurtbox", "Solid")
+            .With(v => v.PauseUpdates = DeadSidehopperVictimDefinitions.PostLandingPause)
+            .With(v => v.DrainStepUpdates = DeadSidehopperVictimDefinitions.DrainUpdatesPerStage)
+            .With(v => v.Rows = DeadSidehopperCorpseDefinitions.RowCount)
+            .With(v => v.DisturbedUpdates = CorpseRotScheduleDefinitions.PreRotDelayUpdates)
+            .With(v => v.DustEffect = DustFile(DustExplosionAnimation.CorpseDustCloud))
+            .With(v => v.DustSound = EngineNames.Sound(EnemySound.LiquidDamage, SoundRequestPriority.Low))
             .Looks(DeadTourianAnimations.Segments, DeadTourianAnimations.StartingWith, CorpseCue,
                 ("idle", DeadTourianSegment.SidehopperIdle), ("hopping", DeadTourianSegment.SidehopperHopping),
                 ("corpse", DeadTourianSegment.SidehopperCorpse), ("initially_dead", DeadTourianSegment.SidehopperInitiallyDead));
         const string family = SheetFamilies.AssetFamilyNames.EnemySheetDirectoryName;
-        sidehopper.Data["drain"] = EngineNames.List(SidehopperDrainStage.Shaded.Select(stage =>
-            (JsonNode)ShadeChange(TourianCorpseShades.SidehopperDrain(stage).Key, family, sidehopper.Places)));
-        sidehopper.Data["drained"] = ShadeChange(TourianCorpseShades.Drained.Key, family, sidehopper.Places);
+        sidehopper.Data.Drain = EngineNames.List(SidehopperDrainStage.Shaded.Select(stage =>
+            ShadeChange(TourianCorpseShades.SidehopperDrain(stage).Key, family, sidehopper.Places)));
+        sidehopper.Data.Drained = ShadeChange(TourianCorpseShades.Drained.Key, family, sidehopper.Places);
         sidehopper.Write();
     }
 
@@ -86,7 +86,7 @@ public sealed partial class EngineAssetWriter
             ["enemies/covern"] = [_sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.Coven))],
         };
         JsonArray GhostSteps(string effect, int steps) =>
-            EngineNames.List(Enumerable.Range(1, steps).Select(step => (JsonNode)ShadeChange($"{effect}/{step}", ghostFamily, ghostPlaces)));
+            EngineNames.List(Enumerable.Range(1, steps).Select(step => ShadeChange($"{effect}/{step}", ghostFamily, ghostPlaces)));
         WreckedShipGhostFade ghostFade = WreckedShipGhostFade.Dark;
         int StepsTaken(Func<WreckedShipGhostFade, WreckedShipGhostFadeStep> step)
         {
@@ -106,25 +106,25 @@ public sealed partial class EngineAssetWriter
         ghostFade = ghostFade.Vanishing();
         int vanishingSteps = StepsTaken(fade => fade.SteppedTowardTarget());
 
-        Enemy("enemies/covern.json", "Covern", EnemyDefinitionId.Coven).BodyColliders("Hurtbox")
-            .Value("reappearance_delay", WreckedShipGhostAppearanceDefinitions.ReappearanceDelay)
-            .Value("first_extra_delay", WreckedShipGhostAppearanceDefinitions.InitialDelay - WreckedShipGhostAppearanceDefinitions.ReappearanceDelay)
-            .Value("visible_updates", WreckedShipGhostAppearanceDefinitions.VisibleDuration)
-            .Value("still_updates", WreckedShipGhostAppearanceDefinitions.StillPositionDuration)
-            .Value("steady_course_updates", WreckedShipGhostAppearanceDefinitions.SteadyFacingDuration)
+        Enemy<CovernValues>("enemies/covern.json", EnemyDefinitionId.Coven).BodyColliders("Hurtbox")
+            .With(v => v.ReappearanceDelay = WreckedShipGhostAppearanceDefinitions.ReappearanceDelay)
+            .With(v => v.FirstExtraDelay = WreckedShipGhostAppearanceDefinitions.InitialDelay - WreckedShipGhostAppearanceDefinitions.ReappearanceDelay)
+            .With(v => v.VisibleUpdates = WreckedShipGhostAppearanceDefinitions.VisibleDuration)
+            .With(v => v.StillUpdates = WreckedShipGhostAppearanceDefinitions.StillPositionDuration)
+            .With(v => v.SteadyCourseUpdates = WreckedShipGhostAppearanceDefinitions.SteadyFacingDuration)
             // How far ahead of Samus it appears: what the old table gives for one moving down and to the right.
-            .Value("lead_distance", (int)WreckedShipGhostAppearanceDefinitions.SpawnOffsets[new(SamusAxisMotion.TowardLarger, SamusAxisMotion.TowardLarger)].X)
-            .Value("bob_start_speed", EngineNames.Number(WreckedShipGhostAppearanceDefinitions.BobStartSpeed))
-            .Value("bob_quickening", EngineNames.Number(WreckedShipGhostAppearanceDefinitions.BobAcceleration))
-            .Group("flicker", EngineNames.List(WreckedShipGhostAppearanceDefinitions.FlickerTimings.Select(step => (JsonNode)new JsonObject
+            .With(v => v.LeadDistance = (int)WreckedShipGhostAppearanceDefinitions.SpawnOffsets[new(SamusAxisMotion.TowardLarger, SamusAxisMotion.TowardLarger)].X)
+            .With(v => v.BobStartSpeed = EngineNames.Number(WreckedShipGhostAppearanceDefinitions.BobStartSpeed))
+            .With(v => v.BobQuickening = EngineNames.Number(WreckedShipGhostAppearanceDefinitions.BobAcceleration))
+            .With(v => v.Flicker = EngineNames.List(WreckedShipGhostAppearanceDefinitions.FlickerTimings.Select(step => new()
             {
-                ["updates"] = step.Duration,
-                ["shows"] = step.Visibility == WreckedShipGhostFlickerVisibility.Shown,
+                Updates = step.Duration,
+                Shows = step.Visibility == WreckedShipGhostFlickerVisibility.Shown,
             })))
-            .Group("dark", ShadeChange($"{WreckedShipGhostShades.DarkEffect}/0", ghostFamily, ghostPlaces))
-            .Group("brightening", GhostSteps(WreckedShipGhostShades.BrighteningEffect, brighteningSteps))
-            .Group("materialising", GhostSteps(WreckedShipGhostShades.MaterializingEffect, materialisingSteps))
-            .Group("vanishing", GhostSteps(WreckedShipGhostShades.VanishingEffect, vanishingSteps))
+            .With(v => v.Dark = ShadeChange($"{WreckedShipGhostShades.DarkEffect}/0", ghostFamily, ghostPlaces))
+            .With(v => v.Brightening = GhostSteps(WreckedShipGhostShades.BrighteningEffect, brighteningSteps))
+            .With(v => v.Materialising = GhostSteps(WreckedShipGhostShades.MaterializingEffect, materialisingSteps))
+            .With(v => v.Vanishing = GhostSteps(WreckedShipGhostShades.VanishingEffect, vanishingSteps))
             .Looks(WreckedShipGhostAnimations.Segments, WreckedShipGhostAnimations.StartingWith, ("floating", WreckedShipGhostSegment.Floating))
             .Write();
 
@@ -134,19 +134,19 @@ public sealed partial class EngineAssetWriter
         // there, glows by a glow of its own (WriteMorphBallEye).
         // The old game places every face block solid to Samus, by the size its definition gives it; what of hers meets
         // it is answered by the block's own reaction, which only her grapple's line is stopped by.
-        EngineEnemy face = Enemy("enemies/face_block.json", "FaceBlock", EnemyDefinitionId.FaceBlock)
+        var face = Enemy<FaceBlockValues>("enemies/face_block.json", EnemyDefinitionId.FaceBlock)
             .BodyColliders("Solid", "Hurtbox")
-            .Value("wakes_with", "morph_ball")
-            .Value("glow_updates", FaceBlockGlowDefinitions.FrameDuration)
+            .With(v => v.WakesWith = "morph_ball")
+            .With(v => v.GlowUpdates = FaceBlockGlowDefinitions.FrameDuration)
             .Looks(BlueBrinstarFaceBlockAnimations.Segments, BlueBrinstarFaceBlockAnimations.StartingWith,
                 ("looking_ahead", BlueBrinstarFaceBlockSegment.LookingAhead), ("samus_left", BlueBrinstarFaceBlockSegment.SamusLeft),
                 ("samus_right", BlueBrinstarFaceBlockSegment.SamusRight));
         const string glowFamily = SheetFamilies.AssetFamilyNames.EnemySheetDirectoryName;
-        var glow = new JsonArray();
+        var glow = [];
         foreach (FaceBlockGlowLevel level in FaceBlockGlowAnimations.Cycle)
             glow.Add(ShadeChange($"face-block-glow-{level}/0", glowFamily, face.Places));
 
-        face.Data["glow"] = glow;
+        face.Data.Glow = glow;
         face.Write();
     }
 
@@ -154,34 +154,34 @@ public sealed partial class EngineAssetWriter
     private void WriteBarriersAndFakeKraid()
     {
         // The Zebetites: one enemy that stands as each barrier in turn, a single column or a pair, and shows how drained it is.
-        static JsonArray HealthPictures(EngineEnemy zebetite, ZebetiteBarrierForm form) =>
-            EngineNames.List(ZebetiteHealthPictureDefinitions.ByForm[form].Select(shown => (JsonNode)new JsonObject
+        static List<string> HealthPictures(EngineEnemy<ZebetiteValues> zebetite, ZebetiteBarrierForm form) =>
+            EngineNames.List(ZebetiteHealthPictureDefinitions.ByForm[form].Select(shown => new()
             {
-                ["health"] = shown.MinimumHealth,
-                ["picture"] = zebetite.Picture(shown.Picture),
+                Health = shown.MinimumHealth,
+                Picture = zebetite.Picture(shown.Picture),
             }));
-        EngineEnemy zebetite = Enemy("enemies/zebetite.json", "Zebetite", EnemyDefinitionId.Zebetite).BodyColliders("Hurtbox", "Solid")
-            .Value("pair_offset", ZebetiteDefinitions.SplitHalfOffset)
-            .Value("shot_sound", EngineNames.Sound(ZebetiteDefinitions.ShotSound))
+        var zebetite = Enemy<ZebetiteValues>("enemies/zebetite.json", EnemyDefinitionId.Zebetite).BodyColliders("Hurtbox", "Solid")
+            .With(v => v.PairOffset = ZebetiteDefinitions.SplitHalfOffset)
+            .With(v => v.ShotSound = EngineNames.Sound(ZebetiteDefinitions.ShotSound))
             // Each column goes with the small explosion of an enemy's death.
-            .Value("fall_effect", DeathFile(EnemyDeathExplosion.Small))
-            .Group("barriers", EngineNames.List(ZebetiteDefinitions.Generations.Select(barrier => (JsonNode)new JsonObject
+            .With(v => v.FallEffect = DeathFile(EnemyDeathExplosion.Small))
+            .With(v => v.Barriers = EngineNames.List(ZebetiteDefinitions.Generations.Select(barrier => new()
             {
-                ["x"] = barrier.X,
-                ["y"] = barrier.CentreY,
-                ["half_height"] = barrier.HalfHeight,
-                ["pair"] = barrier.Form == ZebetiteBarrierForm.SplitPair,
+                X = barrier.X,
+                Y = barrier.CentreY,
+                HalfHeight = barrier.HalfHeight,
+                Pair = barrier.Form == ZebetiteBarrierForm.SplitPair,
             })));
-        zebetite.Group("health_pictures", HealthPictures(zebetite, ZebetiteBarrierForm.Single))
-            .Group("pair_health_pictures", HealthPictures(zebetite, ZebetiteBarrierForm.SplitPair))
+        zebetite.With(v => v.HealthPictures = HealthPictures(zebetite, ZebetiteBarrierForm.Single))
+            .With(v => v.PairHealthPictures = HealthPictures(zebetite, ZebetiteBarrierForm.SplitPair))
             .Write();
 
         // The fake Kraid: its gobs of spit are thrown up and fall, and its spikes fly level; both end on what they meet.
-        Enemy("enemies/fake_kraid.json", "FakeKraid", EnemyDefinitionId.FakeKraid).BodyColliders(Ordinary)
-            .Value("step_pixels", FakeKraidProjectileDefinitions.StepPixels)
-            .Value("death_drops", FakeKraidProjectileDefinitions.DeathDropCount)
-            .Value("cry_sound", EngineNames.Sound(KraidSoundDefinitions.FakeKraidCry))
-            .Value("spike_sound", EngineNames.Sound(KraidSoundDefinitions.FakeKraidSpikeLaunch))
+        Enemy<FakeKraidValues>("enemies/fake_kraid.json", EnemyDefinitionId.FakeKraid).BodyColliders(Ordinary)
+            .With(v => v.StepPixels = FakeKraidProjectileDefinitions.StepPixels)
+            .With(v => v.DeathDrops = FakeKraidProjectileDefinitions.DeathDropCount)
+            .With(v => v.CrySound = EngineNames.Sound(KraidSoundDefinitions.FakeKraidCry))
+            .With(v => v.SpikeSound = EngineNames.Sound(KraidSoundDefinitions.FakeKraidSpikeLaunch))
             .Looks(FakeKraidAnimations.Segments, FakeKraidAnimations.StartingWith,
                 static (FakeKraidCue cue) => cue switch
                 {
@@ -196,19 +196,19 @@ public sealed partial class EngineAssetWriter
                 ("fire_spit_left", FakeKraidSegment.FireSpitFacingLeft), ("fire_spit_right", FakeKraidSegment.FireSpitFacingRight))
             .Shot("spit", RoomEnemyProjectileKind.FakeKraidSpit, static (kraid, _, projectile) =>
             {
-                projectile["timeline"] = kraid.SpawnedPicture("spit", FakeKraidProjectileAnimation.ShownProjectileFrames[FakeKraidProjectilePose.Spit]);
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
-                projectile["motion"] = "falling";
-                projectile["acceleration"] = EngineNames.Number(FakeKraidProjectileDefinitions.SpitGravity);
-                projectile["speed_limit"] = EngineNames.Number(FakeKraidProjectileDefinitions.SpitMaximumFallSpeed);
+                projectile.Timeline = kraid.SpawnedPicture("spit", FakeKraidProjectileAnimation.ShownProjectileFrames[FakeKraidProjectilePose.Spit]);
+                projectile.PictureOffset = EngineEnemy.NoOffset();
+                projectile.Motion = ProjectileMoves.Falling;
+                projectile.Acceleration = EngineNames.Distance(FakeKraidProjectileDefinitions.SpitGravity);
+                projectile.SpeedLimit = EngineNames.Distance(FakeKraidProjectileDefinitions.SpitMaximumFallSpeed);
             })
             .Shot("spike", RoomEnemyProjectileKind.FakeKraidSpike, static (kraid, shot, projectile) =>
             {
-                shot["speed"] = EngineNames.Number(FakeKraidProjectileDefinitions.SpikeSpeed);
+                shot.Speed = EngineNames.Distance(FakeKraidProjectileDefinitions.SpikeSpeed);
                 kraid.SpawnedPicture("spike_left", FakeKraidProjectileAnimation.ShownProjectileFrames[FakeKraidProjectilePose.SpikeLeft]);
                 kraid.SpawnedPicture("spike_right", FakeKraidProjectileAnimation.ShownProjectileFrames[FakeKraidProjectilePose.SpikeRight]);
-                projectile["timeline"] = $"{kraid.Folder}/spike_{{side}}.json";
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
+                projectile.Timeline = $"{kraid.Folder}/spike_{{side}}.json";
+                projectile.PictureOffset = EngineEnemy.NoOffset();
             })
             .Write();
     }

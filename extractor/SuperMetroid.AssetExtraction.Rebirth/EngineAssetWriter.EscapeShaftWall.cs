@@ -33,29 +33,29 @@ public sealed partial class EngineAssetWriter
             OldTourianWallExplosionCue.Delete => "end",
             _ => throw new InvalidDataException($"The escape shaft's wall's blast raises {cue}, which this does not know."),
         };
-        _tree.WriteData(timelineFile, SharedTimeline(timelineFile, lead, cycle, EnemySheetDefinitions.ProjectileFrameName, Cue));
+        _tree.WriteData(timelineFile, SharedTimeline(timelineFile, lead, cycle, EnemySheetDefinitions.ProjectileFrameName, Cue).Serialize());
 
         EnemyProjectileDefinition old = EnemyProjectileDefinitionCatalog.Definitions[RoomEnemyProjectileKind.OldTourianEscapeShaftFakeWallExplosion];
-        var projectile = new JsonObject
+        var projectile = new()
         {
             // Something of no size still lies somewhere: one pixel.
-            ["width"] = Math.Max(1, old.Radius.X * 2),
-            ["height"] = Math.Max(1, old.Radius.Y * 2),
-            ["meeting_target"] = old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? "passes_through_and_rehits" : "ends",
-            ["met_by_shot"] = old.Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots) ? "destroyed" : "ignored",
-            ["view_margin"] = -1,
-            ["standing"] = EngineEnemy.StandingOf(old),
-            ["timeline"] = timelineFile,
-            ["picture_offset"] = EngineEnemy.NoOffset(),
-            ["meeting_terrain"] = "passes_through",
+            Width = Math.Max(1, old.Radius.X * 2),
+            Height = Math.Max(1, old.Radius.Y * 2),
+            MeetingTarget = old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? "passes_through_and_rehits" : "ends",
+            MetByShot = old.Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots) ? "destroyed" : "ignored",
+            ViewMargin = -1,
+            Standing = EngineEnemy.StandingOf(old),
+            Timeline = timelineFile,
+            PictureOffset = EngineEnemy.NoOffset(),
+            MeetingTerrain = ProjectileTerrain.PassesThrough,
         };
         if (old.Properties.HasFlag(EnemyProjectilePropertyFlags.HarmlessToSamus))
-            projectile["delivers_hit"] = false;
-        _tree.WriteData(EscapeShaftWallBlastFile, new JsonObject
+            projectile.DeliversHit = false;
+        _tree.WriteData(EscapeShaftWallBlastFile, new()
         {
-            ["damage"] = old.Damage,
-            ["projectile"] = projectile,
-            ["scene"] = "res://game/rooms/crateria/escape_shaft_wall_blast.tscn",
+            Damage = old.Damage,
+            Projectile = projectile,
+            Scene = "res://game/rooms/crateria/escape_shaft_wall_blast.tscn",
         });
     }
 }

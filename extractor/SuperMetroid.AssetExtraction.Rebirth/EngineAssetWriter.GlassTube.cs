@@ -64,8 +64,8 @@ public sealed partial class EngineAssetWriter
         string Picture(EnemyProjectileFrameId frame) => pictures.Of(EnemySheetDefinitions.ProjectileFrameName(frame));
         JsonObject Placed(JsonArray steps) => new()
         {
-            ["steps"] = steps,
-            ["offset"] = new JsonObject { ["x"] = pictures.OffsetX, ["y"] = pictures.OffsetY },
+            Steps = steps,
+            Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY },
         };
         static string Drift(SignedEightEight across, SignedEightEight down) =>
             $"drift:{across.Pixels.ToString(CultureInfo.InvariantCulture)}:{down.Pixels.ToString(CultureInfo.InvariantCulture)}";
@@ -77,14 +77,14 @@ public sealed partial class EngineAssetWriter
                 EngineTimelines.Played(NoobTubeProjectileAnimations.Segments, NoobTubeProjectileAnimations.StartingAt[NoobTubeProjectileSegment.Crack]);
             if (cycle is not null)
                 throw new InvalidDataException("The glass tube's crack goes round and round, which an effect that ends cannot.");
-            var steps = new JsonArray();
+            var steps = [];
             bool flickers = false;
             string? cue = null;
             void Add(string picture, int updates)
             {
-                var step = new JsonObject { ["picture"] = picture, ["updates"] = updates };
+                var step = new() { Picture = picture, Updates = updates };
                 if (cue is not null)
-                    step["cues"] = new JsonArray(cue);
+                    step.Cues = [cue];
                 cue = null;
                 steps.Add(step);
             }
@@ -138,15 +138,15 @@ public sealed partial class EngineAssetWriter
                 EngineTimelines.Played(NoobTubeProjectileAnimations.Segments, animation);
             if (cycle is not null)
                 throw new InvalidDataException("A piece of the glass tube goes round and round, where the tube's pieces are each gone in the end.");
-            var steps = new JsonArray();
-            var cues = new JsonArray();
+            var steps = [];
+            var cues = [];
             void Add(string picture, int updates)
             {
-                var step = new JsonObject { ["picture"] = picture, ["updates"] = updates };
+                var step = new() { Picture = picture, Updates = updates };
                 if (cues.Count > 0)
                 {
-                    step["cues"] = cues;
-                    cues = new JsonArray();
+                    step.Cues = cues;
+                    cues = [];
                 }
 
                 steps.Add(step);
@@ -176,7 +176,7 @@ public sealed partial class EngineAssetWriter
         // Each shard flies out from the crack and then sinks. The old game draws one, by turns, at its own column and
         // as its mirror image across the tube; the Godot game draws both at once (#3743). The mirror images' pictures
         // are given beside its own.
-        var shards = new JsonArray();
+        var shards = [];
         for (int index = 0; index < NoobTubeDebrisDefinitions.Shards.Length; index++)
         {
             NoobTubeShard shard = NoobTubeDebrisDefinitions.Shards[index].Start is NoobTubePieceStart.ShardFlight flight
@@ -187,7 +187,7 @@ public sealed partial class EngineAssetWriter
             shards.Add(file);
         }
 
-        var mirrors = new JsonObject();
+        var mirrors = new();
         foreach (NoobTubeProjectileFrame frame in NoobTubeProjectileAnimations.Segments.Frames)
         {
             if (frame.Mirrored is not { } mirrored)
@@ -203,18 +203,18 @@ public sealed partial class EngineAssetWriter
         _tree.WriteData(bubble, Piece(NoobTubeProjectileAnimations.StartingAt[NoobTubeProjectileSegment.ReleasedAirBubble]));
 
         const int block = EngineRoomObjects.Block;
-        new EngineObjectFile(_tree, "objects/glass_tube.json", "GlassTube")
+        new EngineObjectFile<GlassTubeValues>(_tree, "objects/glass_tube.json")
             // The tube shows as the room's own blocks do; only what breaking it leaves is the tube's own to show.
-            .Value("intact", "")
-            .Value("cracking", "")
-            .Value("shattered", "")
-            .Value("crack", crack)
-            .Value("bubble", bubble)
-            .Value("open_patch", TubeOpenPatch)
-            .Value("break_sound", EngineNames.SoundOrStop(NoobTubeObjectDefinitions.BreakSound))
-            .Value("dud_sound", EngineNames.SoundOrStop(NoobTubeObjectDefinitions.IneffectiveShotSound))
-            .Group("shards", shards)
-            .Group("mirrors", mirrors)
+            .With(v => v.Intact = "")
+            .With(v => v.CrackingPicture = "")
+            .With(v => v.ShatteredPicture = "")
+            .With(v => v.CrackEffect = crack)
+            .With(v => v.BubbleTimeline = bubble)
+            .With(v => v.OpenPatch = TubeOpenPatch)
+            .With(v => v.BreakSound = EngineNames.SoundOrStop(NoobTubeObjectDefinitions.BreakSound))
+            .With(v => v.DudSound = EngineNames.SoundOrStop(NoobTubeObjectDefinitions.IneffectiveShotSound))
+            .With(v => v.Shards = shards)
+            .With(v => v.Mirrors = mirrors)
             // The one block a power bomb's blast must reach.
             .Collider("Hurtbox", 0, 0, block, block)
             .Write();

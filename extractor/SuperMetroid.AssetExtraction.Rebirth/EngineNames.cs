@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json.Nodes;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Audio;
 using SuperMetroid.Core.Spatial;
@@ -75,10 +74,16 @@ internal static partial class EngineNames
     internal static string Side(HorizontalDirection direction) => direction == HorizontalDirection.Left ? "left" : "right";
 
     /// <summary>A distance or speed as a plain number of pixels, as the Godot game's data writes one.</summary>
-    internal static JsonNode Number(SignedSixteenSixteen value) => JsonValue.Create(value.Pixels);
+    internal static double Number(SignedSixteenSixteen value) => (double)value.Pixels;
+
+    /// <summary>A distance or speed as the exact distance the Godot game holds it as.</summary>
+    internal static Pixels Distance(SignedSixteenSixteen value) => Pixels.FromNumber((double)value.Pixels);
 
     /// <summary>A distance or speed as a plain number of pixels.</summary>
-    internal static JsonNode Number(SignedEightEight value) => JsonValue.Create(value.Pixels);
+    internal static double Number(SignedEightEight value) => (double)value.Pixels;
+
+    /// <summary>A distance or speed as the exact distance the Godot game holds it as.</summary>
+    internal static Pixels Distance(SignedEightEight value) => Pixels.FromNumber((double)value.Pixels);
 
     /// <summary>A place on the curve of speeds as a whole number of its marks.</summary>
     /// <exception cref="InvalidDataException">The place lies between two marks.</exception>
@@ -94,17 +99,8 @@ internal static partial class EngineNames
             yield return choice.Choose(rolled << choice.Field.Shift);
     }
 
-    /// <summary>A list of numbers, as a data file writes one.</summary>
-    internal static JsonArray List(IEnumerable<JsonNode> numbers)
-    {
-        var list = new JsonArray();
-        foreach (JsonNode number in numbers)
-            list.Add(number);
-        return list;
-    }
-
-    /// <summary>A list of whole numbers, as a data file writes one.</summary>
-    internal static JsonArray List(IEnumerable<int> numbers) => List(numbers.Select(number => (JsonNode)JsonValue.Create(number)));
+    /// <summary>A list, as a data file writes one.</summary>
+    internal static List<T> List<T>(IEnumerable<T> items) => [.. items];
 
     /// <summary>A distance or speed as it is written inside a cue.</summary>
     internal static string InCue(SignedSixteenSixteen value) => value.Pixels.ToString(CultureInfo.InvariantCulture);

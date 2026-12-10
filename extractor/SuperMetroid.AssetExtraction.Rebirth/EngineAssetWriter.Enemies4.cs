@@ -57,35 +57,34 @@ public sealed partial class EngineAssetWriter
             RoomEnemyDefinition wings = RoomEnemyDefinitionCatalog.ById[Enum.Parse<EnemyDefinitionId>($"Kihunter{colour}Wings")];
             Enemy($"enemies/ki_hunter_{colour.ToLowerInvariant()}.json", "KiHunter", id, $"Kihunter{colour}", $"Kihunter{colour}Wings")
                 .BodyColliders(Ordinary)
-                .Value("swoop_distance", KiHunterMotionDefinitions.SwoopTriggerDistance)
-                .Value("swoop_least_depth", KiHunterMotionDefinitions.SwoopLeastDepth)
-                .Value("patrol_speed", KiHunterMotionDefinitions.PatrolSpeed)
-                .Value("patrol_rise", KiHunterMotionDefinitions.PatrolRise)
-                .Value("patrol_depth", KiHunterMotionDefinitions.PatrolDepth)
-                .Value("swoop_quickening", KiHunterMotionDefinitions.SwoopAcceleration.FractionsOfStep)
-                .Value("swoop_fastest_turn", KiHunterMotionDefinitions.SwoopMaximumAngularVelocity.WholeSteps)
-                .Value("strike_after_steps",
-                    KiHunterMotionDefinitions.RightSwoopAnimationChangeAngle.TurnFrom(KiHunterMotionDefinitions.RightSwoopStartAngle) / RotationAngle.FractionsPerStep)
-                .Value("gravity", EngineNames.Number(KiHunterMotionDefinitions.Gravity))
-                .Value("hop_across_speed", KiHunterMotionDefinitions.GroundJumpHorizontalSpeed)
-                .Value("hop_up_speed", KiHunterMotionDefinitions.GroundJumpUpwardSpeed)
-                .Value("landing_wait", KiHunterMotionDefinitions.LandingWait)
-                .Value("spit_wait", KiHunterMotionDefinitions.SpitWait)
-                .Value("spit_range", KiHunterMotionDefinitions.SpitRange)
-                .Value("wing_arc_radius", KiHunterMotionDefinitions.DetachedWingRadius)
-                .Value("wing_arc_climb", KiHunterMotionDefinitions.DetachedWingClimb.Height.WholePixels)
-                .Value("wing_arc_step", KiHunterMotionDefinitions.DetachedWingClimb.StepPerPass.InTwoHundredFiftySixthsOfMark)
-                .Value("wing_half_width", wings.Radius.X)
-                .Value("wing_half_height", wings.Radius.Y)
-                .Value("spit_reach", KiHunterMotionDefinitions.AcidSpitReach)
-                .Value("spit_height", KiHunterMotionDefinitions.AcidSpitHeight)
+                .With(v => v.SwoopDistance = KiHunterMotionDefinitions.SwoopTriggerDistance)
+                .With(v => v.SwoopLeastDepth = KiHunterMotionDefinitions.SwoopLeastDepth)
+                .With(v => v.PatrolSpeed = KiHunterMotionDefinitions.PatrolSpeed)
+                .With(v => v.PatrolRise = KiHunterMotionDefinitions.PatrolRise)
+                .With(v => v.PatrolDepth = KiHunterMotionDefinitions.PatrolDepth)
+                .With(v => v.SwoopQuickening = KiHunterMotionDefinitions.SwoopAcceleration.FractionsOfStep)
+                .With(v => v.SwoopFastestTurn = KiHunterMotionDefinitions.SwoopMaximumAngularVelocity.WholeSteps)
+                .With(v => v.StrikeAfterSteps = KiHunterMotionDefinitions.RightSwoopAnimationChangeAngle.TurnFrom(KiHunterMotionDefinitions.RightSwoopStartAngle) / RotationAngle.FractionsPerStep)
+                .With(v => v.Gravity = EngineNames.Number(KiHunterMotionDefinitions.Gravity))
+                .With(v => v.HopAcrossSpeed = KiHunterMotionDefinitions.GroundJumpHorizontalSpeed)
+                .With(v => v.HopUpSpeed = KiHunterMotionDefinitions.GroundJumpUpwardSpeed)
+                .With(v => v.LandingWait = KiHunterMotionDefinitions.LandingWait)
+                .With(v => v.SpitWait = KiHunterMotionDefinitions.SpitWait)
+                .With(v => v.SpitRange = KiHunterMotionDefinitions.SpitRange)
+                .With(v => v.WingArcRadius = KiHunterMotionDefinitions.DetachedWingRadius)
+                .With(v => v.WingArcClimb = KiHunterMotionDefinitions.DetachedWingClimb.Height.WholePixels)
+                .With(v => v.WingArcStep = KiHunterMotionDefinitions.DetachedWingClimb.StepPerPass.InTwoHundredFiftySixthsOfMark)
+                .With(v => v.WingHalfWidth = wings.Radius.X)
+                .With(v => v.WingHalfHeight = wings.Radius.Y)
+                .With(v => v.SpitReach = KiHunterMotionDefinitions.AcidSpitReach)
+                .With(v => v.SpitHeight = KiHunterMotionDefinitions.AcidSpitHeight)
                 // Each spit is heard, before its acid is made, whether or not the room has a place for the acid.
-                .Value("spit_sound", EngineNames.Sound(EnemySound.AcidSpit))
+                .With(v => v.SpitSound = EngineNames.Sound(EnemySound.AcidSpit))
                 // Its acid gathers at its mouth, shoots forward and falls; where it meets the floor it splashes.
                 .Shot("acid", RoomEnemyProjectileKind.KiHunterAcidSpit, static (hunter, shot, projectile) =>
                 {
-                    shot["speed"] = EngineNames.Number(KiHunterMotionDefinitions.AcidHorizontalSpeed);
-                    shot["scene"] = "res://game/enemies/ki_hunter/ki_hunter_acid.tscn";
+                    shot.Speed = EngineNames.Number(KiHunterMotionDefinitions.AcidHorizontalSpeed);
+                    shot.Scene = "res://game/enemies/ki_hunter/ki_hunter_acid.tscn";
                     hunter.SpawnedTimeline("acid_left", KiHunterAcidSpitAnimations.Segments, KiHunterAcidSpitAnimations.StartingAt[KiHunterAcidSpitSegment.Left], AcidCue);
                     hunter.SpawnedTimeline("acid_right", KiHunterAcidSpitAnimations.Segments, KiHunterAcidSpitAnimations.StartingAt[KiHunterAcidSpitSegment.Right], AcidCue);
                     // Every Ki-Hunter's acid splashes alike, in its own colours; the one data file of the acid names
@@ -93,9 +92,9 @@ public sealed partial class EngineAssetWriter
                     (List<SuperMetroid.Core.Animation.IAnimationBeat<EnemyProjectileFrameId, KiHunterAcidSpitCue>> splash, _) =
                         EngineTimelines.Played(KiHunterAcidSpitAnimations.Segments, KiHunterAcidSpitAnimations.StartingAt[KiHunterAcidSpitSegment.HitFloor]);
                     hunter.SpawnedTimeline(AcidSplashName, splash, null, AcidCue);
-                    projectile["timeline"] = $"{hunter.Folder}/acid_{{side}}.json";
-                    projectile["picture_offset"] = EngineEnemy.NoOffset();
-                    projectile["meeting_terrain"] = "passes_through";
+                    projectile.Timeline = $"{hunter.Folder}/acid_{{side}}.json";
+                    projectile.PictureOffset = EngineEnemy.NoOffset();
+                    projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
                 })
                 .ProjectileData("enemies/ki_hunter_acid.json", "KiHunterAcid",
                     ("launch_shift", KiHunterMotionDefinitions.AcidLaunchShift),
@@ -122,13 +121,13 @@ public sealed partial class EngineAssetWriter
         }
 
         // The Rio: its swoop begins and ends with animations that say when they are done.
-        Enemy("enemies/rio.json", "Rio", EnemyDefinitionId.Rio).BodyColliders(Ordinary)
-            .Value("reach", RioLaunchDefinitions.RioTriggerDistance)
-            .Value("across_speed", EngineNames.Number(RioLaunchDefinitions.RioXVelocity))
-            .Value("dive_speed", EngineNames.Number(RioLaunchDefinitions.RioYVelocity))
-            .Value("lift", EngineNames.Number(RioLaunchDefinitions.RioGravity))
-            .Value("return_speed", EngineNames.Number(-RioLaunchDefinitions.ReturnYVelocity))
-            .Value("dive_sound", EngineNames.Sound(EnemySoundEffectDefinitions.RioDiveSound))
+        Enemy<RioValues>("enemies/rio.json", EnemyDefinitionId.Rio).BodyColliders(Ordinary)
+            .With(v => v.Reach = RioLaunchDefinitions.RioTriggerDistance)
+            .With(v => v.AcrossSpeed = EngineNames.Number(RioLaunchDefinitions.RioXVelocity))
+            .With(v => v.DiveSpeed = EngineNames.Number(RioLaunchDefinitions.RioYVelocity))
+            .With(v => v.Lift = EngineNames.Number(RioLaunchDefinitions.RioGravity))
+            .With(v => v.ReturnSpeed = EngineNames.Number(-RioLaunchDefinitions.ReturnYVelocity))
+            .With(v => v.DiveSound = EngineNames.Sound(EnemySoundEffectDefinitions.RioDiveSound))
             .Looks(RioAnimations.Segments, RioAnimations.StartingWith, static (RioCue _) => "finished",
                 ("idle", RioSegment.TuckedWingbeat), ("swoop_start", RioSegment.SwoopOpening), ("swoop", RioSegment.SwoopLoop),
                 ("land", RioSegment.SwoopCooldown))
@@ -136,31 +135,31 @@ public sealed partial class EngineAssetWriter
             .Write();
 
         // The Squeept: its flame is the old game's second enemy, which only follows the first.
-        Enemy("enemies/squeept.json", "Squeept", EnemyDefinitionId.Squeept).BodyColliders("Hurtbox")
-            .Value("gravity", EngineNames.Number(NorfairLavaJumpDefinitions.Gravity))
-            .Value("flip_speed", EngineNames.Number(-NorfairLavaJumpDefinitions.AnimationSwitchVelocity))
+        Enemy<SqueeptValues>("enemies/squeept.json", EnemyDefinitionId.Squeept).BodyColliders("Hurtbox")
+            .With(v => v.Gravity = EngineNames.Number(NorfairLavaJumpDefinitions.Gravity))
+            .With(v => v.FlipSpeed = EngineNames.Number(-NorfairLavaJumpDefinitions.AnimationSwitchVelocity))
             // It is back in the lava once it is in the lowest row of blocks of any screen of the room.
-            .Value("screen_height", RoomGridConversions.BlocksPerScreen * RoomGridConversions.BlockPixels)
-            .Value("block_height", RoomGridConversions.BlockPixels)
+            .With(v => v.ScreenHeight = RoomGridConversions.BlocksPerScreen * RoomGridConversions.BlockPixels)
+            .With(v => v.BlockHeight = RoomGridConversions.BlockPixels)
             // The four upward speeds a leap may start with, picked by a number drawn.
-            .Group("launch_speeds", EngineNames.List(EngineNames.Each(NorfairLavaJumpDefinitions.Launch).Select(speed => EngineNames.Number(-speed))))
-            .Value("jump_sound", EngineNames.Sound(EnemySoundEffectDefinitions.SqueeptJumpSound))
+            .With(v => v.LaunchSpeeds = EngineNames.List(EngineNames.Each(NorfairLavaJumpDefinitions.Launch).Select(speed => EngineNames.Number(-speed))))
+            .With(v => v.JumpSound = EngineNames.Sound(EnemySoundEffectDefinitions.SqueeptJumpSound))
             .Looks(NorfairLavaJumperAnimations.Segments, NorfairLavaJumperAnimations.StartingWith, static (NorfairLavaJumperCue _) => "flipped",
                 ("hidden", NorfairLavaJumperSegment.Hidden), ("jump", NorfairLavaJumperSegment.Jump), ("flame", NorfairLavaJumperSegment.Follower))
             .Write();
 
-        Enemy("enemies/oum.json", "Oum", EnemyDefinitionId.Oum).BodyColliders("Body", "Solid")
-            .Value("pushing_reach_across", OumMotionDefinitions.PushingReachX)
-            .Value("pushing_reach_down", OumMotionDefinitions.PushingReachY)
-            .Value("attack_reach", OumMotionDefinitions.AttackReach)
-            .Value("attack_cooldown", OumMotionDefinitions.InitialAttackCooldown)
-            .Value("settling_bounces", OumMotionDefinitions.SettlingBounces)
-            .Value("bounce_step", OumMotionDefinitions.BounceAcceleration.InTwoHundredFiftySixthsOfMark)
-            .Value("fastest_fall_mark", EngineNames.Marks(OumMotionDefinitions.FastestFallPlace))
-            .Value("impact_loss_marks", EngineNames.Marks(OumMotionDefinitions.ImpactCurveLoss))
-            .Value("roll_speed", OumMotionDefinitions.RollSpeed.WholePixels)
-            .Value("push_reach", OumMotionDefinitions.PushReach.WholePixels)
-            .Value("shove_distance", OumMotionDefinitions.ShoveDistance)
+        Enemy<OumValues>("enemies/oum.json", EnemyDefinitionId.Oum).BodyColliders("Body", "Solid")
+            .With(v => v.PushingReachAcross = OumMotionDefinitions.PushingReachX)
+            .With(v => v.PushingReachDown = OumMotionDefinitions.PushingReachY)
+            .With(v => v.AttackReach = OumMotionDefinitions.AttackReach)
+            .With(v => v.AttackCooldown = OumMotionDefinitions.InitialAttackCooldown)
+            .With(v => v.SettlingBounces = OumMotionDefinitions.SettlingBounces)
+            .With(v => v.BounceStep = OumMotionDefinitions.BounceAcceleration.InTwoHundredFiftySixthsOfMark)
+            .With(v => v.FastestFallMark = EngineNames.Marks(OumMotionDefinitions.FastestFallPlace))
+            .With(v => v.ImpactLossMarks = EngineNames.Marks(OumMotionDefinitions.ImpactCurveLoss))
+            .With(v => v.RollSpeed = OumMotionDefinitions.RollSpeed.WholePixels)
+            .With(v => v.PushReach = OumMotionDefinitions.PushReach.WholePixels)
+            .With(v => v.ShoveDistance = OumMotionDefinitions.ShoveDistance)
             .Looks(OumAnimations.Segments, OumAnimations.StartingWith,
                 static (OumCue cue) => cue.Kind switch
                 {
@@ -179,26 +178,26 @@ public sealed partial class EngineAssetWriter
             .PosedByFrame(OumCollisionDefinitions.Frames, OumShotBox, OumTouchBox)
             .Write();
 
-        Enemy("enemies/mama_turtle.json", "MamaTurtle", EnemyDefinitionId.MamaTurtle).BodyColliders("Solid", "Hurtbox")
+        Enemy<MamaTurtleValues>("enemies/mama_turtle.json", EnemyDefinitionId.MamaTurtle).BodyColliders("Solid", "Hurtbox")
             // What hurts Samus is the box her spin looks for her in ($A2:9315), not her body: eight pixels wider than her
             // 20 each way and four shorter than her 16, met where Samus's left edge is short of its right edge by a pixel
             // more and her right edge reaches its left, her top short of its bottom and her bottom reaching its top.
             .Collider("Hitbox", -29, -13, 58, 24)
             // How high her shell stands at each pixel out from her middle, to the left and to the right.
-            .Group("shell_left", EngineNames.List(MamaTurtleShellContourDefinitions.LeftOfOrigin))
-            .Group("shell_right", EngineNames.List(MamaTurtleShellContourDefinitions.RightOfOrigin))
-            .Value("wall_sound", EngineNames.Sound(EnemySoundEffectDefinitions.MamaTurtleWallSound))
-            .Value("awake_half_height", MamaTurtleMotionDefinitions.AwakeHalfHeight)
-            .Value("rise_updates", MamaTurtleMotionDefinitions.RiseToHoverDuration)
-            .Value("hover_quickening", EngineNames.Number(MamaTurtleMotionDefinitions.HoverAcceleration))
-            .Value("fastest_hover", MamaTurtleMotionDefinitions.FastestHover.WholePixels)
-            .Value("ridden_peak", MamaTurtleMotionDefinitions.RiddenAscentPeak)
-            .Value("ridden_climb_speed", MamaTurtleMotionDefinitions.RiddenAscentSpeed)
-            .Value("peak_pause", MamaTurtleMotionDefinitions.PeakPause)
-            .Value("fall_quickening", EngineNames.Number(MamaTurtleMotionDefinitions.FallAcceleration))
-            .Value("fastest_fall", MamaTurtleMotionDefinitions.FastestFall.WholePixels)
-            .Value("wall_shake_strength", (int)MamaTurtleMotionDefinitions.WallQuake.Strength - (int)SuperMetroid.Core.Earthquakes.EarthquakeStrength.Light + 1)
-            .Value("wall_shake_updates", MamaTurtleMotionDefinitions.WallQuakeDuration)
+            .With(v => v.ShellLeft = EngineNames.List(MamaTurtleShellContourDefinitions.LeftOfOrigin))
+            .With(v => v.ShellRight = EngineNames.List(MamaTurtleShellContourDefinitions.RightOfOrigin))
+            .With(v => v.WallSound = EngineNames.Sound(EnemySoundEffectDefinitions.MamaTurtleWallSound))
+            .With(v => v.AwakeHalfHeight = MamaTurtleMotionDefinitions.AwakeHalfHeight)
+            .With(v => v.RiseUpdates = MamaTurtleMotionDefinitions.RiseToHoverDuration)
+            .With(v => v.HoverQuickening = EngineNames.Number(MamaTurtleMotionDefinitions.HoverAcceleration))
+            .With(v => v.FastestHover = MamaTurtleMotionDefinitions.FastestHover.WholePixels)
+            .With(v => v.RiddenPeak = MamaTurtleMotionDefinitions.RiddenAscentPeak)
+            .With(v => v.RiddenClimbSpeed = MamaTurtleMotionDefinitions.RiddenAscentSpeed)
+            .With(v => v.PeakPause = MamaTurtleMotionDefinitions.PeakPause)
+            .With(v => v.FallQuickening = EngineNames.Number(MamaTurtleMotionDefinitions.FallAcceleration))
+            .With(v => v.FastestFall = MamaTurtleMotionDefinitions.FastestFall.WholePixels)
+            .With(v => v.WallShakeStrength = (int)MamaTurtleMotionDefinitions.WallQuake.Strength - (int)SuperMetroid.Core.Earthquakes.EarthquakeStrength.Light + 1)
+            .With(v => v.WallShakeUpdates = MamaTurtleMotionDefinitions.WallQuakeDuration)
             .Looks(MamaTurtleAnimations.Segments, MamaTurtleAnimations.StartingWith,
                 static (MamaTurtleCue cue) => cue switch
                 {
@@ -212,13 +211,13 @@ public sealed partial class EngineAssetWriter
                 ("enter_shell_left", MamaTurtleSegment.EnterShellLeft), ("enter_shell_right", MamaTurtleSegment.EnterShellRight))
             .Write();
 
-        Enemy("enemies/baby_turtle.json", "BabyTurtle", EnemyDefinitionId.BabyTurtle).BodyColliders("Body", "Solid", "Hurtbox")
-            .Value("crawl_speed", MamaTurtleMotionDefinitions.BabyCrawlSpeed)
-            .Value("travel_distance", MamaTurtleMotionDefinitions.BabyTravelDistance)
-            .Value("rider_left_delay", MamaTurtleMotionDefinitions.BabyRiderLeftDelay)
-            .Value("hide_updates", MamaTurtleMotionDefinitions.BabyHideDuration)
-            .Value("spin_speed", (int)MamaTurtleMotionDefinitions.BabySpinVelocity.X)
-            .Value("spin_fall_speed", (int)MamaTurtleMotionDefinitions.BabySpinVelocity.Y)
+        Enemy<BabyTurtleValues>("enemies/baby_turtle.json", EnemyDefinitionId.BabyTurtle).BodyColliders("Body", "Solid", "Hurtbox")
+            .With(v => v.CrawlSpeed = MamaTurtleMotionDefinitions.BabyCrawlSpeed)
+            .With(v => v.TravelDistance = MamaTurtleMotionDefinitions.BabyTravelDistance)
+            .With(v => v.RiderLeftDelay = MamaTurtleMotionDefinitions.BabyRiderLeftDelay)
+            .With(v => v.HideUpdates = MamaTurtleMotionDefinitions.BabyHideDuration)
+            .With(v => v.SpinSpeed = (int)MamaTurtleMotionDefinitions.BabySpinVelocity.X)
+            .With(v => v.SpinFallSpeed = (int)MamaTurtleMotionDefinitions.BabySpinVelocity.Y)
             .Looks(BabyTurtleAnimations.Segments, BabyTurtleAnimations.StartingWith,
                 static (BabyTurtleCue cue) => cue.Kind switch
                 {
@@ -236,13 +235,13 @@ public sealed partial class EngineAssetWriter
             .Write();
 
         // The Rinka: it forms unseen, and then comes out to take aim.
-        Enemy("enemies/rinka.json", "Rinka", EnemyDefinitionId.Rinka).BodyColliders(Ordinary)
+        Enemy<RinkaValues>("enemies/rinka.json", EnemyDefinitionId.Rinka).BodyColliders(Ordinary)
             // Whatever destroys it, its own removal raises the small explosion (RinkaBehavior.RunRinkaDeathAnimation).
-            .Group("death", DeathWhateverDestroysIt(EnemyDeathExplosion.Small))
-            .Value("puff_effect", DustFile(DustExplosionAnimation.SmallExplosion))
-            .Value("aim_updates", RinkaLifeDefinitions.AimDelayUpdates)
-            .Value("speed", EngineNames.Number(RinkaLifeDefinitions.Speed))
-            .Value("view_margin", RinkaLifeDefinitions.FlightMargin)
+            .With(v => v.Death = DeathWhateverDestroysIt(EnemyDeathExplosion.Small))
+            .With(v => v.PuffEffect = DustFile(DustExplosionAnimation.SmallExplosion))
+            .With(v => v.AimUpdates = RinkaLifeDefinitions.AimDelayUpdates)
+            .With(v => v.Speed = EngineNames.Number(RinkaLifeDefinitions.Speed))
+            .With(v => v.ViewMargin = RinkaLifeDefinitions.FlightMargin)
             .Looks(RinkaAnimations.Segments, RinkaAnimations.StartingWith,
                 static (RinkaCue cue) => cue.Kind switch
                 {
@@ -255,9 +254,9 @@ public sealed partial class EngineAssetWriter
             .Write();
 
         // The Sbug: a look for each of the eight ways it can point.
-        Enemy("enemies/sbug.json", "Sbug", EnemyDefinitionId.Sbug).BodyColliders("Hurtbox")
-            .Value("dash_updates", SbugMovementDefinitions.LegDuration)
-            .Value("zigzag_leg_updates", SbugDefinitions.ZigZagSecondLeg.CountsEachWay)
+        Enemy<SbugValues>("enemies/sbug.json", EnemyDefinitionId.Sbug).BodyColliders("Hurtbox")
+            .With(v => v.DashUpdates = SbugMovementDefinitions.LegDuration)
+            .With(v => v.ZigZagLegUpdates = SbugDefinitions.ZigZagSecondLeg.CountsEachWay)
             .Looks(SbugAnimations.Segments, SbugAnimations.StartingWith,
                 ("facing_right", CompassDirection.Right), ("facing_up_right", CompassDirection.UpRight), ("facing_up", CompassDirection.Up),
                 ("facing_up_left", CompassDirection.UpLeft), ("facing_left", CompassDirection.Left),
@@ -266,32 +265,32 @@ public sealed partial class EngineAssetWriter
             .Write();
 
         // The Tripper, and the suspensor platform, which is the same thing with one look whether it sinks or not.
-        Enemy("enemies/tripper.json", "Tripper", EnemyDefinitionId.Tripper).BodyColliders("Body", "Solid", "Hurtbox")
-            .Value("resting_depth", PlatformMotionDefinitions.RestingDepthBelowPlacement)
+        Enemy<TripperValues>("enemies/tripper.json", EnemyDefinitionId.Tripper).BodyColliders("Body", "Solid", "Hurtbox")
+            .With(v => v.RestingDepth = PlatformMotionDefinitions.RestingDepthBelowPlacement)
             .Looks(PlatformAnimations.Segments, PlatformAnimations.StartingWith, static (PlatformCue _) => null,
                 ("moving_left", PlatformSegment.TripperMovingLeft), ("moving_right", PlatformSegment.TripperMovingRight),
                 ("still_left", PlatformSegment.TripperStillMovingLeft), ("still_right", PlatformSegment.TripperStillMovingRight))
             .Write();
-        Enemy("enemies/suspensor_platform.json", "Tripper", EnemyDefinitionId.SuspensorPlatform).BodyColliders("Body", "Solid", "Hurtbox")
-            .Value("resting_depth", PlatformMotionDefinitions.RestingDepthBelowPlacement)
+        Enemy<TripperValues>("enemies/suspensor_platform.json", EnemyDefinitionId.SuspensorPlatform).BodyColliders("Body", "Solid", "Hurtbox")
+            .With(v => v.RestingDepth = PlatformMotionDefinitions.RestingDepthBelowPlacement)
             .Looks(PlatformAnimations.Segments, PlatformAnimations.StartingWith, static (PlatformCue _) => null,
                 ("moving_left", PlatformSegment.SuspensorPlatformHeadingLeft), ("moving_right", PlatformSegment.SuspensorPlatformHeadingRight),
                 ("still_left", PlatformSegment.SuspensorPlatformHeadingLeft), ("still_right", PlatformSegment.SuspensorPlatformHeadingRight))
             .Write();
 
         SuperMetroid.Core.Compatibility.FallingSparkUnauthoredLaunch pastTheList = EnemyOverreadDecoding.Decode(_cartridge.Cartridge).FallingSparkUnauthoredLaunch;
-        Enemy("enemies/spark.json", "Spark", EnemyDefinitionId.Spark).BodyColliders(Ordinary)
-            .Value("drip_below", FallingSparkMotionDefinitions.SpawnBelowSource)
-            .Value("extra_off_updates", SparkTimingDefinitions.ExtraTimeOut)
+        Enemy<SparkValues>("enemies/spark.json", EnemyDefinitionId.Spark).BodyColliders(Ordinary)
+            .With(v => v.DripBelow = FallingSparkMotionDefinitions.SpawnBelowSource)
+            .With(v => v.ExtraOffUpdates = SparkTimingDefinitions.ExtraTimeOut)
             // The eight speeds across a falling spark may drip with; the old game lists seven and reads the eighth from past its list.
-            .Group("spark_drifts", EngineNames.List(EngineNames.Each(FallingSparkLaunchDefinitions.Launch).Select(launch => EngineNames.Number(launch.DriftWith(() => pastTheList)))))
+            .With(v => v.SparkDrifts = EngineNames.List(EngineNames.Each(FallingSparkLaunchDefinitions.Launch).Select(launch => EngineNames.Number(launch.DriftWith(() => pastTheList)))))
             .Shot("falling_spark", RoomEnemyProjectileKind.FallingSpark, static (spark, shot, projectile) =>
             {
-                shot["scene"] = "res://game/enemies/spark/falling_spark.tscn";
-                projectile["timeline"] = spark.SpawnedTimeline("falling_spark", FallingSparkAnimations.Segments,
+                shot.Scene = "res://game/enemies/spark/falling_spark.tscn";
+                projectile.Timeline = spark.SpawnedTimeline("falling_spark", FallingSparkAnimations.Segments,
                     FallingSparkAnimations.StartingAt[FallingSparkSegment.Falling], EngineEnemy.EndsOnly);
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
-                projectile["meeting_terrain"] = "passes_through";
+                projectile.PictureOffset = EngineEnemy.NoOffset();
+                projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
                 spark.ProjectileData("enemies/falling_spark.json", "FallingSpark",
                     ("gravity", EngineNames.Number(FallingSparkMotionDefinitions.Gravity)),
                     ("fall_speed_limit", FallingSparkMotionDefinitions.TerminalWholeSpeed),

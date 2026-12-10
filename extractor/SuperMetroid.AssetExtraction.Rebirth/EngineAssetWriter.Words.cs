@@ -38,7 +38,7 @@ public sealed partial class EngineAssetWriter
     {
         foreach (string language in Languages)
         {
-            var data = new JsonObject();
+            var data = new();
             foreach ((string name, string words) in _words)
                 data[name] = words;
             _tree.WriteData($"text/{language}.json", data);

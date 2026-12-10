@@ -1,6 +1,5 @@
 using SuperMetroid.Core;
 using SuperMetroid.Core.Spatial;
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.Artwork;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.AssetExtraction.Samus;
@@ -61,41 +60,39 @@ public sealed partial class EngineAssetWriter
     private readonly partial record struct SamusStep(P Pose, SamusAnimationFrame Frame, int Updates);
 
     /// <summary>One step as a timeline writes it: the picture the frame shows, lifted as the assets lift it.</summary>
-    private JsonObject SamusStepWritten(SamusStep step)
+    private TimelineStepData SamusStepWritten(SamusStep step)
     {
         if (step.Updates <= 0)
             throw new InvalidDataException($"Samus's pose {step.Pose} shows its frame {step.Frame} for no updates, which a timeline cannot.");
         if (!SamusBody.ShownFrames.TryPictureFrame(step.Pose, step.Frame, out SamusAnimationFrame picture))
             throw new InvalidDataException($"The installation has no picture for Samus's pose {step.Pose} at its frame {step.Frame}.");
-        var written = new JsonObject { ["picture"] = SamusPicture(new SamusBodyFrame(step.Pose, picture).Name), ["updates"] = step.Updates };
+        var written = new TimelineStepData { Picture = SamusPicture(new SamusBodyFrame(step.Pose, picture).Name), Updates = step.Updates };
 
         // The old game draws the picture so many pixels above her place.
         int rise = SamusBody.Gameplay.OriginRise(step.Pose, picture);
         if (rise != 0)
-            written["offset"] = new JsonObject { ["x"] = 0, ["y"] = -rise };
+            written.Offset = new() { X = 0, Y = -rise };
         return written;
     }
 
     /// <summary>A timeline of her body's pictures.</summary>
-    private JsonObject SamusTimeline(IEnumerable<JsonObject> steps, int? loopsTo)
+    private TimelineData SamusTimeline(IEnumerable<TimelineStepData> steps, int? loopsTo)
     {
-        var written = new JsonArray();
-        foreach (JsonObject step in steps)
-            written.Add(step);
+        List<TimelineStepData> written = [.. steps];
         if (written.Count == 0)
             throw new InvalidDataException("A timeline of Samus's shows no frame.");
-        var timeline = new JsonObject
+        var timeline = new TimelineData
         {
-            ["steps"] = written,
-            ["offset"] = new JsonObject { ["x"] = SamusPictures.OffsetX, ["y"] = SamusPictures.OffsetY },
+            Steps = written,
+            Offset = new() { X = SamusPictures.OffsetX, Y = SamusPictures.OffsetY },
         };
         if (loopsTo is { } to)
-            timeline["loops_to"] = to;
+            timeline.LoopsTo = to;
         return timeline;
     }
 
     /// <summary>A timeline of steps of her poses.</summary>
-    private JsonObject SamusTimeline((List<SamusStep> Steps, int? LoopsTo) played) =>
+    private TimelineData SamusTimeline((List<SamusStep> Steps, int? LoopsTo) played) =>
         SamusTimeline(played.Steps.Select(SamusStepWritten), played.LoopsTo);
 
     /// <summary>The frames of one segment of a pose's animation, each for its own length.</summary>
@@ -200,16 +197,16 @@ public sealed partial class EngineAssetWriter
     /// art is, the way it aims and whether it lies in front of her body. The aims used are gathered into
     /// <paramref name="aims"/>.
     /// </summary>
-    private JsonArray? ArmCannonPlaces(List<SamusStep> steps, HashSet<SamusProjectileDirection> aims)
+    private List<ArmCannonPlaceData>? ArmCannonPlaces(List<SamusStep> steps, HashSet<SamusProjectileDirection> aims)
     {
-        var places = new JsonArray();
+        var places = new List<ArmCannonPlaceData>();
         bool shows = false;
         foreach (SamusStep step in steps)
         {
             SamusArmCannonPlacement placement = SamusBody.Gameplay.ArmCannon.Placement(step.Pose);
             if (placement.DrawOrder == SamusArmCannonDrawOrder.Hidden)
             {
-                places.Add(new JsonObject());
+                places.Add(new ArmCannonPlaceData());
                 continue;
             }
 
@@ -217,13 +214,13 @@ public sealed partial class EngineAssetWriter
                 throw new InvalidDataException($"Samus's pose {step.Pose} draws the arm cannon's cover, but the installation has no place for it at its frame {step.Frame}.");
             SamusProjectileDirection aim = placement.Direction(step.Pose, step.Frame);
             aims.Add(aim);
-            places.Add(new JsonObject
+            places.Add(new ArmCannonPlaceData
             {
-                ["x"] = offset.X,
-                ["y"] = offset.Y - SamusBody.Gameplay.ArtOrigin(step.Pose),
-                ["aim"] = EngineSheets.FileName(aim.ToString()),
+                X = offset.X,
+                Y = offset.Y - SamusBody.Gameplay.ArtOrigin(step.Pose),
+                Aim = EngineSheets.FileName(aim.ToString()),
                 // The old game lists its sprites frontmost first: a cover drawn before her body lies in front of it.
-                ["in_front"] = placement.DrawOrder == SamusArmCannonDrawOrder.BeforeBody,
+                InFront = placement.DrawOrder == SamusArmCannonDrawOrder.BeforeBody,
             });
             shows = true;
         }
@@ -236,7 +233,7 @@ public sealed partial class EngineAssetWriter
     /// opens it, its pictures for each way it aims (slightly, half and fully open), where their corner lies from the
     /// cover's place, and its <paramref name="places"/> by timeline.
     /// </summary>
-    private JsonObject ArmCannonWritten(JsonObject places, IReadOnlyCollection<SamusProjectileDirection> aims)
+    private ArmCannonData ArmCannonWritten(Dictionary<string, List<ArmCannonPlaceData>> places, IReadOnlyCollection<SamusProjectileDirection> aims)
     {
         const string prefix = "ArmCannon.";
         SamusArmCannonCoverFrame[] opening = [SamusArmCannonCoverFrame.SlightlyOpen, SamusArmCannonCoverFrame.HalfOpen, SamusArmCannonCoverFrame.FullyOpen];
@@ -245,9 +242,9 @@ public sealed partial class EngineAssetWriter
             _tree, SpriteFamily, "samus/arm_cannon", sheet,
             aims.SelectMany(aim => opening.Select(frame => SamusOverlaySheetDefinitions.ArmCannonFrame(aim, frame))),
             shade: null, frame => EngineSheets.FileName(frame[prefix.Length..]), regionMaps: true);
-        var pictures = new JsonObject();
+        var pictures = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         foreach (SamusProjectileDirection aim in aims)
-            pictures[EngineSheets.FileName(aim.ToString())] = EngineNames.List(opening.Select(frame => (JsonNode)cut.Of(SamusOverlaySheetDefinitions.ArmCannonFrame(aim, frame))));
+            pictures[EngineSheets.FileName(aim.ToString())] = EngineNames.List(opening.Select(frame => cut.Of(SamusOverlaySheetDefinitions.ArmCannonFrame(aim, frame))));
 
         // What she has selected, as the Godot game names it.
         static string Selection(HudItem item) => item switch
@@ -261,13 +258,13 @@ public sealed partial class EngineAssetWriter
             _ => throw new InvalidDataException($"Samus's selection {item} has no name in the Godot game."),
         };
 
-        return new JsonObject
+        return new ArmCannonData
         {
-            ["steady_updates"] = SamusArmCannonDefinitions.StableSelectionUpdates,
-            ["opened_by"] = EngineNames.List(Enum.GetValues<HudItem>().Where(SamusArmCannonOpening.Opens).Select(item => (JsonNode)Selection(item))),
-            ["offset"] = new JsonObject { ["x"] = cut.OffsetX, ["y"] = cut.OffsetY },
-            ["pictures"] = pictures,
-            ["places"] = places,
+            SteadyUpdates = SamusArmCannonDefinitions.StableSelectionUpdates,
+            OpenedBy = EngineNames.List(Enum.GetValues<HudItem>().Where(SamusArmCannonOpening.Opens).Select(item => Selection(item))),
+            Offset = new() { X = cut.OffsetX, Y = cut.OffsetY },
+            Pictures = pictures,
+            Places = places,
         };
     }
 
@@ -277,7 +274,9 @@ public sealed partial class EngineAssetWriter
     /// a pose of its own, and into <paramref name="coverPlaces"/> where the arm cannon's cover lies at each step of each
     /// timeline that shows it, gathering the ways it aims into <paramref name="coverAims"/>.
     /// </summary>
-    private void WriteSamusLooks(JsonObject timelines, JsonObject heights, JsonObject coverPlaces, HashSet<SamusProjectileDirection> coverAims)
+    private void WriteSamusLooks(
+        Dictionary<string, TimelineData> timelines, Dictionary<string, int> heights, Dictionary<string, List<ArmCannonPlaceData>> coverPlaces,
+        HashSet<SamusProjectileDirection> coverAims)
     {
         void Add(string name, (List<SamusStep> Steps, int? LoopsTo) played)
         {
@@ -591,7 +590,7 @@ public sealed partial class EngineAssetWriter
     /// up, which are on a sheet of their own and each name the step of her death's colours they are shown in, and
     /// how the death is played.
     /// </summary>
-    private void WriteSamusDeath(JsonObject timelines)
+    private void WriteSamusDeath(Dictionary<string, TimelineData> timelines)
     {
         string sheet = SpriteSheetDefinitions.FileNames[SpriteSheetId.SamusDeath];
         SamusDeathSteps deathSteps = SamusBody.DeathSteps;
@@ -611,58 +610,58 @@ public sealed partial class EngineAssetWriter
                     SamusStepWritten(new SamusStep(pose, SamusDeathSequenceDefinitions.UprightStart, SamusDeathSequenceDefinitions.InitialFrameHold)),
                 ],
                 loopsTo: 1));
-            var steps = new List<JsonObject>();
+            var steps = new List<TimelineStepData>();
             foreach (IAnimationBeat<SamusDeathExplosionFrame, NoAnimationCue> beat in explosion)
             {
                 if (beat is not AnimationBeat<SamusDeathExplosionFrame, NoAnimationCue>.Frame shown)
                     throw new InvalidDataException($"The breaking up of Samus's suit has a beat this does not know: {beat.GetType().Name}.");
                 string path = pictures.Of(SamusDeathSheetDefinitions.ExplosionFrame(facing, shown.Shown));
-                steps.Add(new JsonObject
+                steps.Add(new TimelineStepData
                 {
-                    ["picture"] = path,
-                    ["updates"] = shown.Duration,
+                    Picture = path,
+                    Updates = shown.Duration,
 
                     // These pictures lie on a canvas of their own; the step puts them where that canvas lies.
-                    ["offset"] = new JsonObject { ["x"] = pictures.OffsetX - SamusPictures.OffsetX, ["y"] = pictures.OffsetY - SamusPictures.OffsetY },
+                    Offset = new() { X = pictures.OffsetX - SamusPictures.OffsetX, Y = pictures.OffsetY - SamusPictures.OffsetY },
 
                     // The step of her death's colours the cartridge's table shows the picture in.
-                    ["cues"] = new JsonArray($"shade:{deathSteps.ExplosionShade(shown.Shown).Step}"),
+                    Cues = [$"shade:{deathSteps.ExplosionShade(shown.Shown).Step}"],
                 });
             }
 
             timelines.Add($"death_explosion_{side}", SamusTimeline(steps, null));
         }
 
-        var flash = new JsonArray();
+        var flash = new List<DeathFlashStepData>();
         foreach (IAnimationBeat<SamusDeathShade, NoAnimationCue> beat in SamusDeathAnimations.FlashSegments.Beats(SamusDeathFlashSegment.Flash))
         {
             if (beat is not AnimationBeat<SamusDeathShade, NoAnimationCue>.Frame shown)
                 throw new InvalidDataException($"The flash of Samus's death has a beat this does not know: {beat.GetType().Name}.");
-            flash.Add(new JsonObject { ["shade"] = shown.Shown.Step, ["updates"] = shown.Duration });
+            flash.Add(new DeathFlashStepData { Shade = shown.Shown.Step, Updates = shown.Duration });
         }
 
-        var whiteout = new JsonArray();
+        var whiteout = new List<string>();
         foreach (SamusWhiteoutShade shade in SamusWhiteoutShade.All)
             whiteout.Add(Colour(deathSteps.WhiteoutColour(shade)));
-        _tree.WriteData("samus/death.json", new JsonObject
+        _tree.WriteData("samus/death.json", new DeathData
         {
-            ["fade_parts"] = SuperMetroid.Core.Frontend.SamusDeathDefinitions.FadeParts,
-            ["music_set"] = MusicSetName(SuperMetroid.Core.Audio.MusicDataSet.Death),
-            ["music"] = MusicName(SuperMetroid.Core.Frontend.SamusDeathDefinitions.FanfareTrack),
-            ["music_wait"] = SuperMetroid.Core.Frontend.SamusDeathDefinitions.FanfareDelay.Updates,
-            ["pose_first_updates"] = SamusDeathSequenceDefinitions.InitialFrameHold,
-            ["before_flash_updates"] = SamusDeathSequenceDefinitions.PreFlashFrameCount,
-            ["flash_updates"] = SamusDeathSequenceDefinitions.FlashFrameCount,
-            ["flash_first_wait"] = SamusDeathSequenceDefinitions.FirstFlashShadeUpdates,
-            ["flash"] = flash,
-            ["flash_last_shade"] = SamusDeathShade.First.Step,
-            ["whiteout"] = whiteout,
-            ["whiteout_resting"] = SamusWhiteoutShade.Brightest.Step,
-            ["whiteout_last"] = SamusWhiteoutShade.Final.Step,
+            FadeParts = SuperMetroid.Core.Frontend.SamusDeathDefinitions.FadeParts,
+            MusicSet = MusicSetName(SuperMetroid.Core.Audio.MusicDataSet.Death),
+            Music = MusicName(SuperMetroid.Core.Frontend.SamusDeathDefinitions.FanfareTrack),
+            MusicWait = SuperMetroid.Core.Frontend.SamusDeathDefinitions.FanfareDelay.Updates,
+            PoseFirstUpdates = SamusDeathSequenceDefinitions.InitialFrameHold,
+            BeforeFlashUpdates = SamusDeathSequenceDefinitions.PreFlashFrameCount,
+            FlashUpdates = SamusDeathSequenceDefinitions.FlashFrameCount,
+            FlashFirstWait = SamusDeathSequenceDefinitions.FirstFlashShadeUpdates,
+            Flash = flash,
+            FlashLastShade = SamusDeathShade.First.Step,
+            Whiteout = whiteout,
+            WhiteoutResting = SamusWhiteoutShade.Brightest.Step,
+            WhiteoutLast = SamusWhiteoutShade.Final.Step,
 
             // The old last black-out waits one update before each level; it is written as a number there.
-            ["final_fade_wait"] = 1,
-        });
+            FinalFadeWait = 1,
+        }.Serialize());
     }
 
     /// <summary>The place of the grapple beam's own pictures.</summary>
@@ -674,7 +673,7 @@ public sealed partial class EngineAssetWriter
     /// each shows; how many pixels of the line each of the line's pictures stands for; and where a picture's corner
     /// lies from its middle.
     /// </summary>
-    private JsonObject SamusGrappleLine()
+    private GrappleLineData SamusGrappleLine()
     {
         string sheet = SpriteSheetDefinitions.FileNames[SpriteSheetId.Grapple];
         EngineSheetPictures pictures = _sheets.CutNamed(
@@ -689,8 +688,8 @@ public sealed partial class EngineAssetWriter
             throw new InvalidDataException("The grapple beam's pictures do not each show for the same time, which its data gives as one number.");
 
         // The sets of the line's pictures, and the set each angle step shows: by the way it lies and how it is mirrored there.
-        var sets = new JsonArray();
-        var setOfAngle = new JsonArray();
+        var sets = new List<List<string>>();
+        var setOfAngle = new List<int>();
         var known = new Dictionary<(GrappleRopeOrientation, SpriteMirror), int>();
         for (int step = 0; step < RotationAngle.StepsPerTurn; step++)
         {
@@ -700,7 +699,7 @@ public sealed partial class EngineAssetWriter
             {
                 set = known.Count;
                 known.Add(key, set);
-                var paths = new JsonArray();
+                var paths = new List<string>();
                 foreach (AnimationBeat<GrappleRopePicture, NoAnimationCue>.Frame beat in rope)
                     paths.Add(pictures.Of(GrappleSheets.RopeFrame(key.Lies, beat.Shown, key.Mirrored)));
                 sets.Add(paths);
@@ -709,19 +708,19 @@ public sealed partial class EngineAssetWriter
             setOfAngle.Add(set);
         }
 
-        var ends = new JsonArray();
+        var ends = new List<string>();
         foreach (AnimationBeat<GrappleEndpointFrame, NoAnimationCue>.Frame beat in end)
             ends.Add(pictures.Of(GrappleSheets.EndpointFrame(beat.Shown)));
-        return new JsonObject
+        return new GrappleLineData
         {
-            ["spacing"] = GrappleBeamDefinitions.Rendering.SegmentSpacing,
-            ["picture_updates"] = rope[0].Duration,
-            ["first_picture_updates"] = GrappleBeamDefinitions.Rendering.FirstSegmentAnimationDelay,
-            ["rope"] = sets,
-            ["rope_of_angle"] = setOfAngle,
-            ["end"] = ends,
-            ["end_updates"] = end[0].Duration,
-            ["offset"] = new JsonObject { ["x"] = pictures.OffsetX, ["y"] = pictures.OffsetY },
+            Spacing = GrappleBeamDefinitions.Rendering.SegmentSpacing,
+            PictureUpdates = rope[0].Duration,
+            FirstPictureUpdates = GrappleBeamDefinitions.Rendering.FirstSegmentAnimationDelay,
+            Rope = sets,
+            RopeOfAngle = setOfAngle,
+            End = ends,
+            EndUpdates = end[0].Duration,
+            Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY },
         };
     }
 
@@ -742,15 +741,15 @@ public sealed partial class EngineAssetWriter
             IEnumerable<string> frames = lead.Select(beat => beat.ShownFrame).Where(frame => frame.HasValue)
                 .Select(frame => SamusAtmosphereSheetDefinitions.FrameName(frame!.Value)).Distinct(StringComparer.Ordinal);
             EngineSheetPictures pictures = _sheets.CutNamed(_tree, SpriteFamily, file[..file.LastIndexOf('.')], sheet, frames, null, EngineSheets.FileName);
-            JsonObject timeline = EngineTimelines.Of<SamusAtmosphereFrame, NoAnimationCue>(
+            TimelineData timeline = EngineTimelines.Of<SamusAtmosphereFrame, NoAnimationCue>(
                 lead, null, frame => pictures.Of(SamusAtmosphereSheetDefinitions.FrameName(frame)), static _ => null);
-            timeline["offset"] = new JsonObject { ["x"] = pictures.OffsetX, ["y"] = pictures.OffsetY };
+            timeline.Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY };
 
             // One that drifts the same way wherever it is raised, as her dust rises, moves on each update it is shown.
             // Lava spray drifts to the side it is thrown, which is not known here.
             if (SteadyParticles.SingleOrDefault(steady => steady.Kind == kind) is { } drifting && drifting.Drift != default)
-                timeline["steps"] = Drifted(kind, timeline, drifting.Drift.X, drifting.Drift.Y);
-            _tree.WriteData(file, timeline);
+                timeline.Steps = Drifted(kind, timeline, drifting.Drift.X, drifting.Drift.Y);
+            _tree.WriteData(file, timeline.Serialize());
         }
     }
 
@@ -767,25 +766,25 @@ public sealed partial class EngineAssetWriter
     /// much further than the one before.
     /// </summary>
     /// <exception cref="InvalidDataException">The timeline loops or rests, or a step shows nothing or raises a cue.</exception>
-    private static JsonArray Drifted(SamusParticleKind kind, JsonObject timeline, int x, int y)
+    private static List<TimelineStepData> Drifted(SamusParticleKind kind, TimelineData timeline, int x, int y)
     {
-        if (timeline["loops_to"] is not null)
+        if (timeline.LoopsTo is not null)
             throw new InvalidDataException($"Samus's {kind} comes round to a step, which splitting its steps by update would not keep.");
-        var drifted = new JsonArray();
+        var drifted = new List<TimelineStepData>();
         int shown = 0;
-        foreach (JsonNode? step in timeline["steps"]!.AsArray())
+        foreach (TimelineStepData step in timeline.Steps)
         {
-            string picture = step!["picture"]!.GetValue<string>();
-            if (picture.Length == 0 || step["cues"] is not null || step["offset"] is not null)
+            string picture = step.Picture ?? "";
+            if (picture.Length == 0 || step.Cues is not null || step.Offset is not null)
                 throw new InvalidDataException($"A step of Samus's {kind} shows nothing, raises a cue or has a place of its own, which splitting it by update would not keep.");
-            for (int update = 0; update < step["updates"]!.GetValue<int>(); update++)
+            for (int update = 0; update < step.Updates; update++)
             {
                 shown++;
-                drifted.Add(new JsonObject
+                drifted.Add(new TimelineStepData
                 {
-                    ["picture"] = picture,
-                    ["updates"] = 1,
-                    ["offset"] = new JsonObject { ["x"] = x * shown, ["y"] = y * shown },
+                    Picture = picture,
+                    Updates = 1,
+                    Offset = new() { X = x * shown, Y = y * shown },
                 });
             }
         }

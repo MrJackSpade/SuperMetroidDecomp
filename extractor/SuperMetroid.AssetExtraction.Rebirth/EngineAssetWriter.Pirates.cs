@@ -20,13 +20,13 @@ public sealed partial class EngineAssetWriter
         {
             Enemy($"enemies/walking_pirate_{colour.ToLowerInvariant()}.json", "WalkingPirate", Enum.Parse<EnemyDefinitionId>($"Pirate{colour}Walking"))
                 .BodyColliders("Body")
-                .Value("walk_speed_left", EngineNames.Number(-SpacePirateMotionDefinitions.WalkingLeftStep))
-                .Value("walk_speed_right", EngineNames.Number(SpacePirateMotionDefinitions.WalkingRightStep))
-                .Value("firing_band", SpacePirateMotionDefinitions.WalkingFiringBand)
-                .Value("flinch_reach", SpacePirateMotionDefinitions.WalkingFlinchReach)
-                .Value("ledge_reach_left", SpacePirateMotionDefinitions.WalkingLeftLedgeProbe)
-                .Value("ledge_reach_right", SpacePirateMotionDefinitions.WalkingRightLedgeProbe)
-                .Value("muzzle_ahead", SpacePirateMotionDefinitions.WalkingLaserMuzzleAhead)
+                .With(v => v.WalkSpeedLeft = EngineNames.Number(-SpacePirateMotionDefinitions.WalkingLeftStep))
+                .With(v => v.WalkSpeedRight = EngineNames.Number(SpacePirateMotionDefinitions.WalkingRightStep))
+                .With(v => v.FiringBand = SpacePirateMotionDefinitions.WalkingFiringBand)
+                .With(v => v.FlinchReach = SpacePirateMotionDefinitions.WalkingFlinchReach)
+                .With(v => v.LedgeReachLeft = SpacePirateMotionDefinitions.WalkingLeftLedgeProbe)
+                .With(v => v.LedgeReachRight = SpacePirateMotionDefinitions.WalkingRightLedgeProbe)
+                .With(v => v.MuzzleAhead = SpacePirateMotionDefinitions.WalkingLaserMuzzleAhead)
                 .Looks(WalkingSpacePirateAnimations.Segments, WalkingSpacePirateAnimations.StartingWith,
                     static (WalkingSpacePirateCue cue) => cue switch
                     {
@@ -49,15 +49,15 @@ public sealed partial class EngineAssetWriter
         {
             Enemy($"enemies/wall_pirate_{colour.ToLowerInvariant()}.json", "WallPirate", Enum.Parse<EnemyDefinitionId>($"Pirate{colour}Wall"))
                 .BodyColliders("Body")
-                .Value("detection_band", SpacePirateMotionDefinitions.WallDetectionBand)
-                .Value("muzzle_above", SpacePirateMotionDefinitions.WallLaserMuzzleAbove)
-                .Value("muzzle_ahead", SpacePirateMotionDefinitions.WalkingLaserMuzzleAhead)
+                .With(v => v.DetectionBand = SpacePirateMotionDefinitions.WallDetectionBand)
+                .With(v => v.MuzzleAbove = SpacePirateMotionDefinitions.WallLaserMuzzleAbove)
+                .With(v => v.MuzzleAhead = SpacePirateMotionDefinitions.WalkingLaserMuzzleAhead)
                 // Its two leaps: how fast each turns, and how far short of the far wall the slow one is aimed.
-                .Value("fast_jump_turn", (int)SpacePirateMotionDefinitions.FastWallJump.TurnPerUpdate.ToTrigonometryAngle().RawValue)
-                .Value("slow_jump_turn", (int)SpacePirateMotionDefinitions.SlowWallJump.TurnPerUpdate.ToTrigonometryAngle().RawValue)
-                .Value("slow_jump_short_by", SpacePirateMotionDefinitions.FastWallJump.RightTarget.ToTrigonometryAngle()
+                .With(v => v.FastJumpTurn = (int)SpacePirateMotionDefinitions.FastWallJump.TurnPerUpdate.ToTrigonometryAngle().RawValue)
+                .With(v => v.SlowJumpTurn = (int)SpacePirateMotionDefinitions.SlowWallJump.TurnPerUpdate.ToTrigonometryAngle().RawValue)
+                .With(v => v.SlowJumpShortBy = SpacePirateMotionDefinitions.FastWallJump.RightTarget.ToTrigonometryAngle()
                     .StepsFrom(SpacePirateMotionDefinitions.SlowWallJump.RightTarget.ToTrigonometryAngle()))
-                .Value("block_size", SuperMetroid.Core.Spatial.RoomGridConversions.BlockPixels)
+                .With(v => v.BlockSize = SuperMetroid.Core.Spatial.RoomGridConversions.BlockPixels)
                 .Looks(WallSpacePirateAnimations.Segments, WallSpacePirateAnimations.StartingWith,
                     static (WallSpacePirateCue cue) => cue switch
                     {
@@ -83,26 +83,26 @@ public sealed partial class EngineAssetWriter
 
         foreach (string colour in new[] { "Gold", "Silver" })
         {
-            EngineEnemy ninja = Enemy($"enemies/ninja_pirate_{colour.ToLowerInvariant()}.json", "NinjaPirate", Enum.Parse<EnemyDefinitionId>($"Pirate{colour}Ninja"));
+            var ninja = Enemy($"enemies/ninja_pirate_{colour.ToLowerInvariant()}.json", "NinjaPirate", Enum.Parse<EnemyDefinitionId>($"Pirate{colour}Ninja"));
             // The colours its dive-kick flashes in: the gold wall Pirates', over its own pictures.
-            ninja.Group("gold_colours", ShadeChange(NinjaSpacePirateShades.GoldWall.Key, AssetFamilyNames.EnemySheetDirectoryName, ninja.Places));
+            ninja.With(v => v.GoldColours = ShadeChange(NinjaSpacePirateShades.GoldWall.Key, AssetFamilyNames.EnemySheetDirectoryName, ninja.Places));
             ninja
                 .BodyColliders("Body")
-                .Value("activation_distance", SpacePirateMotionDefinitions.NinjaActivationDistance)
-                .Value("flinch_distance", SpacePirateMotionDefinitions.NinjaFlinchDistance)
-                .Value("midpoint_distance", SpacePirateMotionDefinitions.NinjaMidpointTriggerDistance)
-                .Value("kick_distance", SpacePirateMotionDefinitions.NinjaKickDistance)
-                .Value("spin_speed_change", EngineNames.Number(SpacePirateMotionDefinitions.NinjaSpinSpeedChange))
-                .Value("spin_climb_step", SpacePirateMotionDefinitions.NinjaSpinClimbStep)
-                .Value("dive_start_speed", (int)SpacePirateMotionDefinitions.NinjaDiveStartSpeed.Pixels)
-                .Value("dive_speed_change", EngineNames.Number(SpacePirateMotionDefinitions.NinjaDiveSpeedChange))
-                .Value("dive_step", SpacePirateMotionDefinitions.NinjaDiveStep)
-                .Value("return_step", SpacePirateMotionDefinitions.NinjaReturnStep)
-                .Value("landing_dust_spread", SpacePirateMotionDefinitions.NinjaLandingDustSpread)
-                .Value("landing_dust_drop", SpacePirateMotionDefinitions.NinjaLandingDustDrop)
-                .Value("claw_attack_every", NinjaSpacePirateCadenceDefinitions.ClawAttack.Period)
+                .With(v => v.ActivationDistance = SpacePirateMotionDefinitions.NinjaActivationDistance)
+                .With(v => v.FlinchDistance = SpacePirateMotionDefinitions.NinjaFlinchDistance)
+                .With(v => v.MidpointDistance = SpacePirateMotionDefinitions.NinjaMidpointTriggerDistance)
+                .With(v => v.KickDistance = SpacePirateMotionDefinitions.NinjaKickDistance)
+                .With(v => v.SpinSpeedChange = EngineNames.Number(SpacePirateMotionDefinitions.NinjaSpinSpeedChange))
+                .With(v => v.SpinClimbStep = SpacePirateMotionDefinitions.NinjaSpinClimbStep)
+                .With(v => v.DiveStartSpeed = (int)SpacePirateMotionDefinitions.NinjaDiveStartSpeed.Pixels)
+                .With(v => v.DiveSpeedChange = EngineNames.Number(SpacePirateMotionDefinitions.NinjaDiveSpeedChange))
+                .With(v => v.DiveStep = SpacePirateMotionDefinitions.NinjaDiveStep)
+                .With(v => v.ReturnStep = SpacePirateMotionDefinitions.NinjaReturnStep)
+                .With(v => v.LandingDustSpread = SpacePirateMotionDefinitions.NinjaLandingDustSpread)
+                .With(v => v.LandingDustDrop = SpacePirateMotionDefinitions.NinjaLandingDustDrop)
+                .With(v => v.ClawAttackEvery = NinjaSpacePirateCadenceDefinitions.ClawAttack.Period)
                 // The gold one scatters drops about itself as a shot destroys it.
-                .Value("scattered_drops", colour == "Gold" ? GoldNinjaSpacePirateDefinitions.DropScatterCount : 0)
+                .With(v => v.ScatteredDrops = colour == "Gold" ? GoldNinjaSpacePirateDefinitions.DropScatterCount : 0)
                 .Looks(NinjaSpacePirateAnimations.Segments, NinjaSpacePirateAnimations.StartingWith,
                     static (NinjaSpacePirateCue cue) => cue switch
                     {
@@ -145,27 +145,27 @@ public sealed partial class EngineAssetWriter
                 // Its claw flies out, slows, and comes back through everything until it is out of view.
                 .Shot("claw", RoomEnemyProjectileKind.PirateClaw, static (ninja, shot, projectile) =>
                 {
-                    shot["speed"] = SpacePirateMotionDefinitions.NinjaClawLaunchSpeed.WholePixels;
-                    shot["scene"] = "res://game/enemies/space_pirate/pirate_claw.tscn";
+                    shot.Speed = SpacePirateMotionDefinitions.NinjaClawLaunchSpeed.WholePixels;
+                    shot.Scene = "res://game/enemies/space_pirate/pirate_claw.tscn";
                     // The claw's throw starts its flight, from its next turn.
                     static string? ClawCue(SpacePirateProjectileCue cue) => cue.Kind == SpacePirateProjectileCueKind.ThrowClaw ? "throw" : null;
                     ninja.SpawnedTimeline("claw_left", SpacePirateProjectileAnimations.Segments,
                         SpacePirateProjectileAnimations.StartingAt[SpacePirateProjectileSegment.ClawLeft], ClawCue);
                     ninja.SpawnedTimeline("claw_right", SpacePirateProjectileAnimations.Segments,
                         SpacePirateProjectileAnimations.StartingAt[SpacePirateProjectileSegment.ClawRight], ClawCue);
-                    projectile["timeline"] = $"{ninja.Folder}/claw_{{side}}.json";
-                    projectile["picture_offset"] = EngineEnemy.NoOffset();
-                    projectile["meeting_terrain"] = "passes_through";
+                    projectile.Timeline = $"{ninja.Folder}/claw_{{side}}.json";
+                    projectile.PictureOffset = EngineEnemy.NoOffset();
+                    projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
                     // The view is asked by the claw's own flight, which a claw on the turn it is thrown has not begun.
-                    projectile["view_margin"] = -1;
+                    projectile.ViewMargin = -1;
                     // The dust of its landing, as its rooms draw it.
-                    ninja.Value("landing_dust_effect", ninja.SpawnedEffect("landing_dust", RoomEffectActorKind.RisingDustPuff));
+                    ninja.With(v => v.LandingDustEffect = ninja.SpawnedEffect("landing_dust", RoomEffectActorKind.RisingDustPuff));
                 })
                 .ProjectileData("enemies/pirate_claw.json", "PirateClaw")
                 // The gold one answers a shot by the box it lands on; every other pirate's boxes answer alike.
                 .PosedByFrame(SpacePirateCollisionDefinitions.Frames, colour == "Gold" ? GoldNinjaBox : null)
-                .Value("reflect_unhittable_updates", SpacePirateCollisionDefinitions.ReflectInvincibility)
-                .Value("reflect_sound", EngineNames.Sound(EnemySoundEffectDefinitions.WalkingPirateReflectSound))
+                .With(v => v.ReflectUnhittableUpdates = SpacePirateCollisionDefinitions.ReflectInvincibility)
+                .With(v => v.ReflectSound = EngineNames.Sound(EnemySoundEffectDefinitions.WalkingPirateReflectSound))
                 .Write();
         }
     }
@@ -181,20 +181,21 @@ public sealed partial class EngineAssetWriter
         : SpacePirateReactions.GoldNinjaOrdinary.Contains(reaction) ? "plain"
         : throw new InvalidDataException($"A box of the gold ninja pirate meets a shot with {reaction}, which this does not know.");
 
-    private static void PirateLaser(EngineEnemy pirate, JsonObject shot, JsonObject projectile)
+    private static void PirateLaser<TValues>(EngineEnemy<TValues> pirate, ShotData shot, ProjectileData projectile)
+        where TValues : EnemyValues, new()
     {
-        shot["damage"] = pirate.Definition.Damage;
-        shot["sound"] = EngineNames.Sound(EnemySoundEffectDefinitions.PirateMotherBrainLaserSound);
+        shot.Damage = pirate.Definition.Damage;
+        shot.Sound = EngineNames.Sound(EnemySoundEffectDefinitions.PirateMotherBrainLaserSound);
         pirate.SpawnedTimeline("laser_left", SpacePirateProjectileAnimations.Segments,
             SpacePirateProjectileAnimations.StartingAt[SpacePirateProjectileSegment.LaserLeft], static (SpacePirateProjectileCue _) => null);
         pirate.SpawnedTimeline("laser_right", SpacePirateProjectileAnimations.Segments,
             SpacePirateProjectileAnimations.StartingAt[SpacePirateProjectileSegment.LaserRight], static (SpacePirateProjectileCue _) => null);
-        projectile["timeline"] = $"{pirate.Folder}/laser_{{side}}.json";
-        projectile["picture_offset"] = EngineEnemy.NoOffset();
-        projectile["meeting_terrain"] = "passes_through";
-        projectile["meeting_target"] = "ends";
-        projectile["met_by_shot"] = "ignored";
-        projectile["launch_delay_updates"] = UpdatesBefore(
+        projectile.Timeline = $"{pirate.Folder}/laser_{{side}}.json";
+        projectile.PictureOffset = EngineEnemy.NoOffset();
+        projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
+        projectile.MeetingTarget = ProjectileTarget.Ends;
+        projectile.MetByShot = ProjectileMetBy.Ignored;
+        projectile.LaunchDelayUpdates = UpdatesBefore(
             SpacePirateProjectileAnimations.Segments.Beats(SpacePirateProjectileSegment.LaserLeft),
             static (SpacePirateProjectileCue cue) => cue.Kind == SpacePirateProjectileCueKind.FireLaser);
         EngineEnemy.GoneOutOfView(projectile);

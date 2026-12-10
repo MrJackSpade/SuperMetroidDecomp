@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Rooms;
 using SuperMetroid.Core.Rooms.LevelData;
@@ -47,7 +46,7 @@ public sealed partial class EngineAssetWriter
     /// <param name="directory">The extracted directory that holds its frames.</param>
     /// <param name="drawn">The extracted frame, and the kinds of block it makes, of what one of its frames draws.</param>
     /// <param name="leaves">The name of the patch its last frame is, where the Godot project asks for it by a name of its own.</param>
-    private JsonObject TerrainChangeAt(
+    private PatchSequenceData TerrainChangeAt(
         IReadOnlyList<(RoomDefinition Room, RoomStateSettings State)> states, string name, Position16<RoomBlocks> block, TerrainChange change,
         string directory, Func<RoomObjectDraw, (string Frame, RoomBlockShape Shape)> drawn, string? leaves = null) =>
         TerrainChangeAt(states, name, block, change, draw => (directory, drawn(draw).Frame, drawn(draw).Shape), leaves);
@@ -56,13 +55,13 @@ public sealed partial class EngineAssetWriter
     /// As the other <c>TerrainChangeAt</c>, for a change whose frames are not all kept in one extracted directory:
     /// <paramref name="drawn"/> says, for what a frame draws, the directory as well.
     /// </summary>
-    private JsonObject TerrainChangeAt(
+    private PatchSequenceData TerrainChangeAt(
         IReadOnlyList<(RoomDefinition Room, RoomStateSettings State)> states, string name, Position16<RoomBlocks> block, TerrainChange change,
         Func<RoomObjectDraw, (string Directory, string Frame, RoomBlockShape Shape)> drawn, string? leaves = null)
     {
         if (change.Frames.Count == 0)
             throw new InvalidDataException($"The change {name} to a room's blocks draws nothing.");
-        var steps = new JsonArray();
+        var steps = new List<PatchStepData>();
         Position16<RoomBlocks> at = block;
         for (int index = 0; index < change.Frames.Count; index++)
         {
@@ -73,14 +72,14 @@ public sealed partial class EngineAssetWriter
             (string directory, string picture, RoomBlockShape shape) = drawn(frame.Draw);
             foreach ((RoomDefinition room, RoomStateSettings state) in states)
                 Layouts.Patch(room, state, patch, at, Layouts.PatchCells(directory, (picture, shape)));
-            var step = new JsonObject { ["patch"] = patch };
+            var step = new PatchStepData { Patch = patch };
             if (!last)
-                step["updates"] = frame.Updates;
+                step.Updates = frame.Updates;
             if (frame.SoundBefore is { } sound)
-                step["sound"] = EngineNames.Sound(sound, frame.SoundPriority);
+                step.Sound = EngineNames.Sound(sound, frame.SoundPriority);
             steps.Add(step);
         }
 
-        return new JsonObject { ["delay"] = change.FirstFrameDelay, ["steps"] = steps };
+        return new PatchSequenceData { Delay = change.FirstFrameDelay, Steps = steps };
     }
 }

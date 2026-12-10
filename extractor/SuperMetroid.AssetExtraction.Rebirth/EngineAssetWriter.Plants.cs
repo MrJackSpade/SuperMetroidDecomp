@@ -13,7 +13,7 @@ public sealed partial class EngineAssetWriter
     /// <exception cref="InvalidDataException">A plant's mouth is not the shape this knows how to say.</exception>
     private void WriteSamusEaters()
     {
-        var data = new JsonObject();
+        var data = new();
         foreach ((string name, SpecialAirReaction air) in new[] { ("floor", SpecialAirReaction.FloorPlant), ("ceiling", SpecialAirReaction.CeilingPlant) })
         {
             SamusEaterObjectDefinition plant = EngineLayouts.PlantOf(air) ?? throw new InvalidDataException($"The air {air} is no plant.");
@@ -29,36 +29,36 @@ public sealed partial class EngineAssetWriter
             if (waiting.Cells.Count(cell => cell.Collision == RoomCollisionType.HorizontalExtension) != reachLeft)
                 throw new InvalidDataException($"The mouth of the plant {air} reaches somewhere other than to the left of its block.");
 
-            var chew = new JsonArray();
+            var chew = [];
             foreach (SamusEaterChewFrame frame in plant.Chew)
             {
-                chew.Add(new JsonObject
+                chew.Add(new()
                 {
-                    ["look"] = frame.Image == plant.Idle ? "" : EngineLayouts.PlantLook(frame.Image),
-                    ["updates"] = frame.Updates,
-                    ["bites"] = frame.BiteBefore is SamusEaterBite.Damage or SamusEaterBite.SoundAndDamage,
-                    ["sound"] = frame.BiteBefore == SamusEaterBite.SoundAndDamage,
+                    Look = frame.Image == plant.Idle ? "" : EngineLayouts.PlantLook(frame.Image),
+                    Updates = frame.Updates,
+                    Bites = frame.BiteBefore is SamusEaterBite.Damage or SamusEaterBite.SoundAndDamage,
+                    Sound = frame.BiteBefore == SamusEaterBite.SoundAndDamage,
                 });
             }
 
-            data[name] = new JsonObject
+            data[name] = new()
             {
-                ["block"] = EngineLayouts.PlantBlockFile(air),
-                ["reach_left"] = reachLeft,
+                Block = EngineLayouts.PlantBlockFile(air),
+                ReachLeft = reachLeft,
 
                 // She is held a pixel out of the plant from where she was: down from one in a ceiling, up from one in a floor.
-                ["held_offset"] = plant.Side == VerticalDirection.Up ? 1 : -1,
-                ["chew"] = chew,
-                ["chews"] = plant.Chews,
-                ["released"] = plant.Released == plant.Idle ? "" : EngineLayouts.PlantLook(plant.Released),
+                HeldOffset = plant.Side == VerticalDirection.Up ? 1 : -1,
+                Chew = chew,
+                Chews = plant.Chews,
+                Released = plant.Released == plant.Idle ? "" : EngineLayouts.PlantLook(plant.Released),
             };
         }
 
-        data["release_updates"] = SamusEaterObjectDefinitions.ReleaseDuration;
-        data["damage_hundredths"] = Hundredths(SamusEaterObjectDefinitions.ChewDamage);
-        data["chew_sound"] = EngineNames.Sound(SamusEaterObjectDefinitions.ChewSound);
-        data["held_invincible_updates"] = SamusEaterObjectDefinitions.HeldInvincibilityFrames;
-        data["released_invincible_updates"] = SamusEaterObjectDefinitions.ReleaseInvincibilityFrames;
+        data.ReleaseUpdates = SamusEaterObjectDefinitions.ReleaseDuration;
+        data.DamageHundredths = Hundredths(SamusEaterObjectDefinitions.ChewDamage);
+        data.ChewSound = EngineNames.Sound(SamusEaterObjectDefinitions.ChewSound);
+        data.HeldInvincibleUpdates = SamusEaterObjectDefinitions.HeldInvincibilityFrames;
+        data.ReleasedInvincibleUpdates = SamusEaterObjectDefinitions.ReleaseInvincibilityFrames;
         _tree.WriteData("objects/samus_eater.json", data);
     }
 }

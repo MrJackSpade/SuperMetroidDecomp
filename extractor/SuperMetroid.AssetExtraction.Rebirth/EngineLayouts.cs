@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.AssetExtraction.Rooms;
 using SuperMetroid.Core.Compatibility;
@@ -50,39 +49,45 @@ internal sealed partial class EngineLayouts
 
         /// <summary>What the room's own things put into it, as text: every use of the layout must put the same.</summary>
         internal string Placed { get; } = placed;
-        internal JsonObject Legend { get; } = [];
+        internal Dictionary<string, TileData> Legend { get; } = new(StringComparer.Ordinal);
         internal Dictionary<string, char> Letters { get; } = new(StringComparer.Ordinal);
         internal List<string> Rows { get; } = [];
-        internal JsonObject Patches { get; } = [];
+        internal Dictionary<string, TerrainPatchData> Patches { get; } = new(StringComparer.Ordinal);
 
         /// <summary>What a Wave shot's scan finds halfway through a block of the layout's top rows, where it reacts (<see cref="HalfwayReads"/>).</summary>
-        internal JsonArray Halfway { get; } = [];
+        internal List<HalfwayReadData> Halfway { get; } = [];
 
         /// <summary>
         /// Each blue door's cap the level holds, by the block that answers a shot and the side it faces, which the
         /// layout leaves as the open doorway (<see cref="BlueCapsFile"/>).
         /// </summary>
-        internal JsonArray BlueCaps { get; } = [];
+        internal List<BlueCapData> BlueCaps { get; } = [];
 
         /// <summary>A copy of it as it is, for a part of its room played as a room of its own (<see cref="Part"/>).</summary>
         internal Layout Copy()
         {
             var copy = new Layout(Tileset, Level, Placed);
-            foreach ((string key, JsonNode? tile) in Legend)
-                copy.Legend[key] = tile?.DeepClone();
+            foreach ((string key, TileData tile) in Legend)
+            {
+                // A tile is copied by writing it and reading it back, so that marking the copy changes nothing of this.
+                var copied = new TileData();
+                copied.Deserialize(tile.Serialize());
+                copy.Legend[key] = copied;
+            }
+
             foreach ((string key, char letter) in Letters)
                 copy.Letters[key] = letter;
             copy.Rows.AddRange(Rows);
-            foreach ((string key, JsonNode? patch) in Patches)
-                copy.Patches[key] = patch?.DeepClone();
-            foreach (JsonNode? read in Halfway)
-                copy.Halfway.Add(read?.DeepClone());
-            foreach (JsonNode? cap in BlueCaps)
-                copy.BlueCaps.Add(cap?.DeepClone());
-            foreach (JsonNode? drip in Drips)
-                copy.Drips.Add(drip?.DeepClone());
-            foreach (JsonNode? block in DripBlocks)
-                copy.DripBlocks.Add(block?.DeepClone());
+            foreach ((string key, TerrainPatchData patch) in Patches)
+                copy.Patches[key] = new TerrainPatchData { Column = patch.Column, Row = patch.Row, Rows = [.. patch.Rows] };
+            foreach (HalfwayReadData read in Halfway)
+                copy.Halfway.Add(new HalfwayReadData { Column = read.Column, Row = read.Row, Block = read.Block });
+            foreach (BlueCapData cap in BlueCaps)
+                copy.BlueCaps.Add(new BlueCapData { X = cap.X, Y = cap.Y, Way = cap.Way });
+            foreach (List<int> drip in Drips)
+                copy.Drips.Add([.. drip]);
+            foreach (DripBlockData block in DripBlocks)
+                copy.DripBlocks.Add(new DripBlockData { X = block.X, Y = block.Y, Picture = block.Picture });
             return copy;
         }
     }
@@ -282,33 +287,30 @@ internal sealed partial class EngineLayouts
     {
         foreach ((string path, Layout layout) in _layouts)
         {
-            var rows = new JsonArray();
-            foreach (string row in layout.Rows)
-                rows.Add(row);
-            var data = new JsonObject
+            var data = new TerrainLayoutData
             {
-                ["tile_size"] = Block,
+                TileSize = Block,
                 // What stands in the room and looks as its graphics do is drawn with this set.
-                ["graphics"] = EngineRoomObjects.GraphicsName(layout.Tileset),
-                ["tiles"] = layout.Legend,
-                ["rows"] = rows,
+                Graphics = EngineRoomObjects.GraphicsName(layout.Tileset),
+                Tiles = layout.Legend,
+                Rows = [.. layout.Rows],
             };
             // Where nothing of the room is drawn the cartridge shows the first colour of the set's palette.
             if (_sheets.BackdropOf(AssetFamilyNames.RoomBlockSheetDirectoryName, layout.Tileset) is { } backdrop)
-                data["backdrop"] = backdrop;
+                data.Backdrop = backdrop;
             if (layout.Patches.Count > 0)
-                data["patches"] = layout.Patches;
+                data.Patches = layout.Patches;
             if (layout.Halfway.Count > 0)
-                data["halfway"] = layout.Halfway;
-            _tree.WriteData(path, data);
+                data.Halfway = layout.Halfway;
+            _tree.WriteData(path, data.Serialize());
             if (layout.Drips.Count > 0)
-                _tree.WriteData(DripsPath(path), new JsonObject { ["drips"] = layout.Drips, ["blocks"] = layout.DripBlocks });
+                _tree.WriteData(DripsPath(path), new DripsData { Drips = layout.Drips, Blocks = layout.DripBlocks }.Serialize());
         }
 
-        var caps = new JsonObject();
+        var caps = new BlueCapsData();
         foreach ((string path, Layout layout) in _layouts.OrderBy(built => built.Key, StringComparer.Ordinal))
-            caps[path] = layout.BlueCaps.DeepClone();
-        _tree.WriteData(BlueCapsFile, caps);
+            caps.Layouts[path] = layout.BlueCaps;
+        _tree.WriteData(BlueCapsFile, caps.Serialize());
         WriteDoorBlocks();
     }
 
@@ -319,30 +321,30 @@ internal sealed partial class EngineLayouts
     /// </summary>
     private void WriteDoorBlocks()
     {
-        var rooms = new JsonObject();
+        var rooms = new DoorBlocksData();
         foreach (IGrouping<RoomDefinition, RoomLevelUse> room in RoomDoorBlockExtractor.RetailUses
                      .GroupBy(use => use.Room).OrderBy(uses => uses.Key.Name, StringComparer.Ordinal))
         {
-            var levels = new JsonObject();
+            var levels = new Dictionary<string, Dictionary<string, List<Point>>>(StringComparer.Ordinal);
             foreach (RoomLevelUse use in room.OrderBy(use => use.Level.Name, StringComparer.Ordinal))
             {
-                var exits = new JsonObject();
+                var exits = new Dictionary<string, List<Point>>(StringComparer.Ordinal);
                 foreach (IGrouping<string, RoomDoorBlock> exit in _levels.DoorBlocks(use.Room, use.Level)
                              .OrderBy(block => block.Block.Y).ThenBy(block => block.Block.X)
                              .GroupBy(block => RoomDoorBlockExtractor.NameOf(block.Exit))
                              .OrderBy(blocks => blocks.Key, StringComparer.Ordinal))
-                    exits[exit.Key] = new JsonArray([.. exit.Select(block => (JsonNode)new JsonObject { ["x"] = (int)block.Block.X, ["y"] = (int)block.Block.Y })]);
+                    exits[exit.Key] = [.. exit.Select(block => new Point { X = (int)block.Block.X, Y = (int)block.Block.Y })];
                 levels[use.Level.Name] = exits;
             }
-            rooms[room.Key.Name] = levels;
+            rooms.Rooms[room.Key.Name] = levels;
         }
-        _tree.WriteData(DoorBlocksFile, new JsonObject { ["rooms"] = rooms });
+        _tree.WriteData(DoorBlocksFile, rooms.Serialize());
     }
 
     /// <summary>The letter of a tile in a layout, given the first time the layout has that tile.</summary>
-    private static char Letter(Layout layout, JsonObject tile, string path)
+    private static char Letter(Layout layout, TileData tile, string path)
     {
-        string key = tile.ToJsonString();
+        string key = tile.Serialize();
         if (!layout.Letters.TryGetValue(key, out char letter))
         {
             letter = (char)(FirstLetter + layout.Letters.Count);
@@ -402,7 +404,7 @@ internal sealed partial class EngineLayouts
         int right = origin.X + last.Keys.Max(at => at.Across), bottom = origin.Y + last.Keys.Max(at => at.Down);
         if (left < 0 || top < 0 || right >= layout.Level.Size.X || bottom >= layout.Level.Size.Y)
             throw new InvalidDataException($"The patch {name} of the layout {path} does not lie inside its level.");
-        var rows = new JsonArray();
+        var rows = new List<string>();
         var row = new StringBuilder(right - left + 1);
         for (int y = top; y <= bottom; y++)
         {
@@ -428,10 +430,10 @@ internal sealed partial class EngineLayouts
             rows.Add(row.ToString());
         }
 
-        var patch = new JsonObject { ["column"] = left, ["row"] = top, ["rows"] = rows };
-        if (layout.Patches[name] is { } given)
+        var patch = new TerrainPatchData { Column = left, Row = top, Rows = rows };
+        if (layout.Patches.TryGetValue(name, out TerrainPatchData? given))
         {
-            if (given.ToJsonString() != patch.ToJsonString())
+            if (given.Serialize() != patch.Serialize())
                 throw new InvalidDataException($"The layout {path} is given the patch {name} twice, with different blocks.");
             return;
         }
@@ -496,9 +498,9 @@ internal sealed partial class EngineLayouts
     /// block an item is hidden in, the blank air where an item lies in the open or in an orb, and an elevator's
     /// platform.
     /// </summary>
-    private Dictionary<int, JsonObject> PlacedTiles(RoomDefinition room, RoomStateSettings state, RoomLevel level, string tileset, string path)
+    private Dictionary<int, TileData> PlacedTiles(RoomDefinition room, RoomStateSettings state, RoomLevel level, string tileset, string path)
     {
-        var tiles = new Dictionary<int, JsonObject>();
+        var tiles = new Dictionary<int, TileData>();
         foreach (RoomObjectPlacement placement in state.ObjectPopulation.Placements.ToArray())
         {
             int cell = placement.Block.Y * level.Size.X + placement.Block.X;
@@ -510,18 +512,18 @@ internal sealed partial class EngineLayouts
                     // game shows the item.
                     // It crumbles away and comes back over the item with the old game's own pictures.
                     var crumbling = new List<int>();
-                    var block = new ReactingBlock("hidden_item", new JsonObject
+                    var block = new ReactingBlock("hidden_item", new BlockTypeData
                     {
-                        ["solid"] = true,
-                        ["broken_by"] = AnyWeapon(),
-                        ["regrows_after"] = HiddenItemBlockUpdates(),
-                        ["break_sound"] = EngineNames.Sound(
+                        Solid = true,
+                        BrokenBy = AnyWeapon(),
+                        RegrowsAfter = HiddenItemBlockUpdates(),
+                        BreakSound = EngineNames.Sound(
                             SuperMetroid.Core.Audio.EnemySound.BlockCrumble, SuperMetroid.Core.Compatibility.SoundRequestPriority.Normal),
 
                         // The pictures of its crumbling and of its coming back are solid blocks on the cartridge.
-                        ["blocks_while_crumbling"] = true,
-                        ["breaking"] = HiddenItemBlockLooks(CollectibleSequence.ShotBlockReveal, crumbling),
-                        ["regrowing"] = HiddenItemBlockLooks(CollectibleSequence.ShotBlockConceal, crumbling),
+                        BlocksWhileCrumbling = true,
+                        Breaking = HiddenItemBlockLooks(CollectibleSequence.ShotBlockReveal, crumbling),
+                        Regrowing = HiddenItemBlockLooks(CollectibleSequence.ShotBlockConceal, crumbling),
                     }, Pictures: crumbling);
                     foreach (int shared in crumbling)
                     {
@@ -529,10 +531,10 @@ internal sealed partial class EngineLayouts
                             throw new InvalidDataException($"The graphics {tileset} draw nothing for the block {shared}, which the block an item hides in shows.");
                     }
 
-                    var tile = new JsonObject { ["kind"] = "block", ["block"] = BlockType(block) };
+                    var tile = new TileData { Kind = TileKind.Block, Block = BlockType(block) };
                     RoomBlockAppearance shown = level.Foreground[cell].Appearance;
                     if (shown.Shows == RoomBlockShown.Block && Picture(tileset, shown.Block, shown.Mirroring) is { } picture)
-                        tile["picture"] = picture;
+                        tile.Picture = picture;
                     tiles[cell] = tile;
                     break;
                 }
@@ -546,7 +548,7 @@ internal sealed partial class EngineLayouts
                     RoomTerrainBlock own = level.Foreground[cell];
                     bool shows = own.Appearance.Shows == RoomBlockShown.Block && Picture(tileset, own.Appearance.Block, own.Appearance.Mirroring) is not null;
                     if (shows || own.Collision != RoomCollisionType.Air)
-                        tiles[cell] = new JsonObject { ["kind"] = "empty" };
+                        tiles[cell] = new TileData { Kind = TileKind.Empty };
                     break;
 
                 case ElevatorPlatformSetup:
@@ -559,10 +561,10 @@ internal sealed partial class EngineLayouts
                         int at = (placement.Block.Y + part.Cell.Y) * level.Size.X + placement.Block.X + part.Cell.X;
                         if (placement.Block.X + part.Cell.X >= level.Size.X || placement.Block.Y + part.Cell.Y >= level.Size.Y)
                             throw new InvalidDataException($"An elevator platform of the layout {path} does not lie inside its level.");
-                        tiles[at] = new JsonObject
+                        tiles[at] = new()
                         {
-                            ["kind"] = "solid", ["pictures"] = new JsonArray([.. shown.Select(picture => JsonValue.Create(picture))]),
-                            ["updates"] = updates, ["lights"] = true,
+                            Kind = TileKind.Solid, Pictures = [.. shown],
+                            Updates = updates, Lights = true,
                         };
                     }
 
@@ -583,9 +585,9 @@ internal sealed partial class EngineLayouts
                         int x = placement.Block.X + part.Cell.X, y = placement.Block.Y + part.Cell.Y;
                         if (x >= level.Size.X || y >= level.Size.Y)
                             throw new InvalidDataException($"The escape room's gate of the layout {path} does not lie inside its level.");
-                        var shut = new JsonObject { ["kind"] = "solid" };
+                        var shut = new TileData { Kind = TileKind.Solid };
                         if (FrameBlock(directory, closed, part.Cell.X, part.Cell.Y) is { } drawn && Picture(tileset, drawn.Block, drawn.Mirroring) is { } picture)
-                            shut["picture"] = picture;
+                            shut.Picture = picture;
                         tiles[y * level.Size.X + x] = shut;
                     }
 
@@ -627,10 +629,10 @@ internal sealed partial class EngineLayouts
                 if (x >= level.Size.X || y >= level.Size.Y)
                     throw new InvalidDataException($"The seal of the door of the layout {path} does not lie inside its level.");
                 int cell = y * level.Size.X + x;
-                var sealedBlock = new JsonObject { ["kind"] = "solid" };
+                var sealedBlock = new TileData { Kind = TileKind.Solid };
                 RoomBlockAppearance shown = level.Foreground[cell].Appearance;
                 if (shown.Shows == RoomBlockShown.Block && Picture(tileset, shown.Block, shown.Mirroring) is { } picture)
-                    sealedBlock["picture"] = picture;
+                    sealedBlock.Picture = picture;
                 tiles[cell] = sealedBlock;
             }
         }
@@ -687,19 +689,19 @@ internal sealed partial class EngineLayouts
         var pictures = new HashSet<string>(StringComparer.Ordinal);
         void Add(char letter)
         {
-            if (layout.Legend[letter.ToString()]?["picture"]?.GetValue<string>() is { } picture)
+            if (layout.Legend.GetValueOrDefault(letter.ToString())?.Picture is { } picture)
                 pictures.Add(picture);
         }
 
         foreach (string name in names)
         {
-            JsonObject patch = layout.Patches[name]?.AsObject()
+            TerrainPatchData patch = layout.Patches.GetValueOrDefault(name)
                 ?? throw new InvalidDataException($"The layout {path} has no patch {name}.");
-            int column = patch["column"]!.GetValue<int>(), row = patch["row"]!.GetValue<int>();
-            JsonArray rows = patch["rows"]!.AsArray();
+            int column = patch.Column, row = patch.Row;
+            List<string> rows = patch.Rows;
             for (int down = 0; down < rows.Count; down++)
             {
-                string drawn = rows[down]!.GetValue<string>();
+                string drawn = rows[down];
                 for (int across = 0; across < drawn.Length; across++)
                 {
                     Add(drawn[across]);
@@ -723,11 +725,11 @@ internal sealed partial class EngineLayouts
             ? built
             : throw new InvalidDataException($"The layout {path} has not been built, to mark its tiles as lighting.");
         bool marked = false;
-        foreach ((string _, JsonNode? tile) in layout.Legend)
+        foreach (TileData tile in layout.Legend.Values)
         {
-            if (tile?["picture"]?.GetValue<string>() is { } picture && pictures.Contains(picture))
+            if (tile.Picture is { } picture && pictures.Contains(picture))
             {
-                tile["lights"] = true;
+                tile.Lights = true;
                 marked = true;
             }
         }
@@ -746,8 +748,8 @@ internal sealed partial class EngineLayouts
     /// </summary>
     internal IEnumerable<(Position16<RoomBlocks> Block, ColoredDoorOrientation Way)> BlueCapsOf(RoomDefinition room, RoomStateSettings state) =>
         _layouts[PathOf(room, state)].BlueCaps.Select(cap => (
-            new Position16<RoomBlocks>(cap!["x"]!.GetValue<int>(), cap["y"]!.GetValue<int>()),
-            Enum.Parse<ColoredDoorOrientation>(cap["way"]!.GetValue<string>(), ignoreCase: true)));
+            new Position16<RoomBlocks>(cap!.X, cap.Y),
+            Enum.Parse<ColoredDoorOrientation>(cap.Way, ignoreCase: true)));
 
     /// <summary>The doors that lead out of one state of a room, through its level's door blocks; not the elevator's ride.</summary>
     internal IEnumerable<DoorDefinition> DoorsOutOf(RoomDefinition room, RoomStateSettings state) =>
@@ -765,8 +767,8 @@ internal sealed partial class EngineLayouts
         string tileset = state.GraphicsSet.ToString();
         _moving = MovedIn(state);
         _heavySpikesHurt = HeavySpikeDamageIn(room, state);
-        Dictionary<int, JsonObject> placed = PlacedTiles(room, state, level, tileset, path);
-        string placedAs = string.Join('|', placed.OrderBy(tile => tile.Key).Select(tile => $"{tile.Key}:{tile.Value.ToJsonString()}"));
+        Dictionary<int, TileData> placed = PlacedTiles(room, state, level, tileset, path);
+        string placedAs = string.Join('|', placed.OrderBy(tile => tile.Key).Select(tile => $"{tile.Key}:{tile.Value.Serialize()}"));
         if (_layouts.TryGetValue(path, out Layout? built))
         {
             if (built.Placed != placedAs)
@@ -801,7 +803,7 @@ internal sealed partial class EngineLayouts
                     _ => (0, 0, ""),
                 };
                 if ((across, down) != (0, 0))
-                    layout.BlueCaps.Add(new JsonObject { ["x"] = x, ["y"] = y, ["way"] = side });
+                    layout.BlueCaps.Add(new() { X = x, Y = y, Way = side });
                 for (int part = 0; part < DoorCapBlocks && (across, down) != (0, 0); part++)
                 {
                     int capX = x + across * part, capY = y + down * part;
@@ -827,9 +829,9 @@ internal sealed partial class EngineLayouts
                 RoomBlockBehavior behavior = level.Behaviors[cell].In(room.Area);
                 if (terrain.Collision == RoomCollisionType.SpecialAir && behavior.SpecialAir is { } air && PlantOf(air) is not null)
                     plants.Add((x, y, air));
-                JsonObject tile = capCells.TryGetValue(cell, out (int Block, BlockMirroring Mirroring) doorway)
+                TileData tile = capCells.TryGetValue(cell, out (int Block, BlockMirroring Mirroring) doorway)
                     ? EmptyShowing(Picture(tileset, doorway.Block, doorway.Mirroring))
-                    : placed.TryGetValue(cell, out JsonObject? put)
+                    : placed.TryGetValue(cell, out TileData? put)
                         ? put
                         : Tile(terrain, behavior, elevatorBlocks.Contains(new Position16<RoomBlocks>(x, y)), tileset);
                 if (!capCells.ContainsKey(cell) && !placed.ContainsKey(cell) && terrain.Appearance.Shows == RoomBlockShown.Block && IsDrip(tileset, terrain.Appearance.Block))
@@ -840,7 +842,7 @@ internal sealed partial class EngineLayouts
                     // One that continues open air is met as that cell, where a room object may stand (a scroll
                     // trigger, which the cell's touch sets off on the cartridge: the Crab Hole's hole, #4097).
                     if (Continued(level, room, x, y, path) is { } into && level.Foreground[into.Row * level.Size.X + into.Column].Collision == RoomCollisionType.Air)
-                        tile["continues"] = new JsonArray(into.Column - x, into.Row - y);
+                        tile.Continues = [into.Column - x, into.Row - y];
                 }
                 row.Append(Letter(layout, tile, path));
             }
@@ -876,12 +878,12 @@ internal sealed partial class EngineLayouts
             RoomTerrainBlock straddled = Straddled.Value.Straddling(level.Foreground[cell], level.Foreground[cell + 1]);
             RoomBlockBehavior behavior = level.Behaviors[cell].In(room.Area);
             if (!RoomBlockKind.TryOf(straddled.Collision, behavior, out _) || Reacting(straddled.Collision, behavior) is not { Width: 1, Height: 1 } block
-                || block.Rules["broken_by"] is not JsonArray brokenBy || !brokenBy.Any(kind => kind?.GetValue<string>() == "beam"))
+                || block.Rules.BrokenBy is not { } brokenBy || !brokenBy.Contains("beam"))
             {
                 continue;
             }
 
-            layout.Halfway.Add(new JsonObject { ["column"] = cell % width, ["row"] = cell / width, ["block"] = BlockType(block) });
+            layout.Halfway.Add(new HalfwayReadData { Column = cell % width, Row = cell / width, Block = BlockType(block) });
         }
     }
 
@@ -966,21 +968,21 @@ internal sealed partial class EngineLayouts
     }
 
     /// <summary>What one block of a level is as a tile of a layout.</summary>
-    private JsonObject Tile(RoomTerrainBlock terrain, RoomBlockBehavior behavior, bool underElevator, string tileset)
+    private TileData Tile(RoomTerrainBlock terrain, RoomBlockBehavior behavior, bool underElevator, string tileset)
     {
-        var tile = new JsonObject();
+        var tile = new TileData();
         switch (terrain.Collision)
         {
             case RoomCollisionType.SolidBlock:
-                tile["kind"] = "solid";
+                tile.Kind = TileKind.Solid;
                 break;
             case RoomCollisionType.DoorBlock:
                 // A door's blocks are open, for the room's exit to lie over; those under an elevator are what it rests on.
-                tile["kind"] = underElevator ? "solid" : "empty";
+                tile.Kind = underElevator ? TileKind.Solid : TileKind.Empty;
                 break;
             case RoomCollisionType.Slope:
-                tile["kind"] = "slope";
-                var solid = new JsonArray();
+                tile.Kind = TileKind.Slope;
+                var solid = new List<int>();
                 for (int column = 0; column < SlopeShape.Columns; column++)
                 {
                     // The old height of a column is how far its surface lies from the block's far edge, so the rest of
@@ -991,15 +993,15 @@ internal sealed partial class EngineLayouts
                     solid.Add(Block - Math.Max(behavior.Slope.Shape.HeightAt(across), 0));
                 }
 
-                tile["solid"] = solid;
+                tile.Solid = solid;
                 if (behavior.Slope.FlipsVertically)
-                    tile["from"] = "top";
+                    tile.From = SlopeAnchor.Top;
 
                 // The old sloped shapes hold Samus up by her middle column alone; the square ones are steps and walls.
                 if (behavior.Slope.IsNonSquare)
-                    tile["holds"] = "middle";
+                    tile.Holds = "middle";
                 else
-                    tile["step"] = Block / 2;
+                    tile.Step = Block / 2;
 
                 // A slope read as a height profile lets only a share of a move along it through, counted in 256ths:
                 // of Samus's on the ground where it is a floor's, and of a crawler's on a floor's or a ceiling's. The
@@ -1008,18 +1010,18 @@ internal sealed partial class EngineLayouts
                 if (behavior.Slope.Shape.CrawlerTangentShare.TwoHundredFiftySixths != share)
                     throw new InvalidDataException($"The slope shape {behavior.Slope.Shape} lets a crawler through by another share than Samus, and a tile keeps one share.");
                 if (behavior.Slope.IsNonSquare && share != SpeedShare.Whole.TwoHundredFiftySixths)
-                    tile["share"] = share;
+                    tile.Share = share;
                 break;
             case RoomCollisionType.HorizontalExtension:
             case RoomCollisionType.VerticalExtension:
                 // A cell that continues the block beside or above it: that block's own tile covers it.
-                tile["kind"] = "empty";
+                tile.Kind = TileKind.Empty;
                 break;
             default:
                 if (Reacting(terrain.Collision, behavior) is { } block)
                 {
-                    tile["kind"] = "block";
-                    tile["block"] = BlockType(block);
+                    tile.Kind = TileKind.Block;
+                    tile.Block = BlockType(block);
 
                     // What it shows as it breaks, and for what it is, every set of graphics that has it must hold.
                     foreach (int shared in block.Pictures ?? [])
@@ -1028,13 +1030,13 @@ internal sealed partial class EngineLayouts
                             throw new InvalidDataException($"The graphics {tileset} draw nothing for the block {shared}, which the block {block.Name} shows.");
                     }
                     if (block.Width > 1)
-                        tile["width"] = block.Width;
+                        tile.Width = block.Width;
                     if (block.Height > 1)
-                        tile["height"] = block.Height;
+                        tile.Height = block.Height;
                 }
                 else
                 {
-                    tile["kind"] = terrain.Collision.ToString().EndsWith("Block", StringComparison.Ordinal) ? "solid" : "empty";
+                    tile.Kind = terrain.Collision.ToString().EndsWith("Block", StringComparison.Ordinal) ? TileKind.Solid : TileKind.Empty;
                 }
 
                 break;
@@ -1045,31 +1047,31 @@ internal sealed partial class EngineLayouts
         {
             if (Picture(tileset, terrain.Appearance.Block, terrain.Appearance.Mirroring) is { } picture)
             {
-                tile["picture"] = picture;
+                tile.Picture = picture;
             }
             else if (MovingPictures(tileset, terrain.Appearance.Block, terrain.Appearance.Mirroring) is { } moving)
             {
                 // A block the room's effect animates: its pictures in turn, or the one it rests on where nothing moves it.
                 if (moving.Pictures.Count == 1)
                 {
-                    tile["picture"] = moving.Pictures[0]!.GetValue<string>();
+                    tile.Picture = moving.Pictures[0];
                 }
                 else
                 {
-                    tile["pictures"] = moving.Pictures;
-                    tile["updates"] = moving.Updates;
+                    tile.Pictures = moving.Pictures;
+                    tile.Updates = moving.Updates;
                 }
             }
         }
 
         // What the X-ray scope shows of a tile that is no reacting block, where that is not what it always shows.
-        if (tile["kind"]!.GetValue<string>() != "block" && SeenAs(terrain, behavior, tileset, tile["picture"]?.GetValue<string>()) is { } seen)
-            tile["seen"] = seen;
+        if (tile.Kind != TileKind.Block && SeenAs(terrain, behavior, tileset, tile.Picture) is { } seen)
+            tile.Seen = seen;
         return tile;
     }
 
     /// <summary>A block that reacts: the rules it follows, by a name, and how many tiles it covers.</summary>
-    private sealed partial record ReactingBlock(string Name, JsonObject Rules, int Width = 1, int Height = 1, IReadOnlyList<int>? Pictures = null);
+    private sealed partial record ReactingBlock(string Name, BlockTypeData Rules, int Width = 1, int Height = 1, IReadOnlyList<int>? Pictures = null);
 
     /// <summary>The hit kind of the Godot game by which an enemy cuts through the blocks an enemy breaks, as its Shaktool's saws do.</summary>
     private const string EnemyCutKind = "saw";
@@ -1078,10 +1080,10 @@ internal sealed partial class EngineLayouts
     /// The hit kinds of the Godot game that are "any weapon" to a block: every shot and bomb, and the grapple's touch,
     /// which strikes a block the cartridge's shots meet as a beam does (ShootableTable, BlockStrike.GrappleTouch).
     /// </summary>
-    internal static JsonArray AnyWeapon() => ["beam", "missile", "super_missile", "bomb", "power_bomb", "grapple"];
+    internal static List<string> AnyWeapon() => ["beam", "missile", "super_missile", "bomb", "power_bomb", "grapple"];
 
     /// <summary>Every shot and bomb without the grapple's touch, which the wall the animals escape through turns away.</summary>
-    internal static JsonArray AnyShot() => ["beam", "missile", "super_missile", "bomb", "power_bomb"];
+    internal static List<string> AnyShot() => ["beam", "missile", "super_missile", "bomb", "power_bomb"];
 
     /// <summary>What a block of a kind that reacts is, or null for one that does nothing a plain tile does not.</summary>
     private ReactingBlock? Reacting(RoomCollisionType collision, RoomBlockBehavior behavior)
@@ -1095,7 +1097,7 @@ internal sealed partial class EngineLayouts
                 string reaction = behavior.Shootable.ToString();
                 (int width, int height) = Span(reaction);
                 bool comesBack = reaction.StartsWith("Respawning", StringComparison.Ordinal);
-                JsonArray? brokenBy = reaction switch
+                List<string>? brokenBy = reaction switch
                 {
                     _ when reaction.Contains("Break", StringComparison.Ordinal) => AnyWeapon(),
                     _ when reaction.Contains("PowerBomb", StringComparison.Ordinal) => ["power_bomb"],
@@ -1104,7 +1106,7 @@ internal sealed partial class EngineLayouts
                 };
                 if (brokenBy is null)
                     return null;
-                var rules = new JsonObject { ["solid"] = solid, ["broken_by"] = brokenBy };
+                var rules = new BlockTypeData { Solid = solid, BrokenBy = brokenBy };
                 var pictures = new List<int>();
                 if (reaction.Contains("Break", StringComparison.Ordinal))
                 {
@@ -1131,21 +1133,21 @@ internal sealed partial class EngineLayouts
                 string reaction = bombable.ToString();
                 (int width, int height) = Span(reaction);
                 // A bomb, a power bomb, and Samus breaking through at speed or with the screw attack.
-                var rules = new JsonObject
+                var rules = new BlockTypeData
                 {
-                    ["solid"] = solid,
-                    ["broken_by"] = new JsonArray("bomb", "power_bomb", "screw_attack", "speed_boost", "shinespark"),
+                    Solid = solid,
+                    BrokenBy = ["bomb", "power_bomb", "screw_attack", "speed_boost", "shinespark"],
                 };
                 // A bombable block stands by the PLM it spawns as it is met; with none to spawn it is as air (#4108).
                 if (solid)
-                    rules["held_by_room_object"] = true;
+                    rules.HeldByRoomObject = true;
                 // The breaking a bomb sets off, which is silent under the bomb's own blast.
                 BlockReactionChange bombed = BlockReactionChangeDefinitions.BombBreak[bombable];
                 List<int> pictures = AddBreakup(rules, Frames(bombed));
                 // A power bomb and Samus's body break it the same way, each with a sound of its own.
                 string byPowerBomb = BreakSoundOf(bombed, BlockReactionChangeDefinitions.ReactionBomb[bombable]);
                 string byBody = BreakSoundOf(bombed, BlockReactionChangeDefinitions.CollisionBomb[bombable]);
-                rules["break_sound_by_kind"] = new JsonObject
+                rules.BreakSoundByKind = new()
                 {
                     ["power_bomb"] = byPowerBomb,
                     ["screw_attack"] = byBody,
@@ -1163,20 +1165,20 @@ internal sealed partial class EngineLayouts
                 string reaction = special.ToString();
                 (int width, int height) = Span(reaction);
                 // A special block stands by the PLM it spawns as it is met; with none to spawn it is as air (#4108).
-                var rules = new JsonObject { ["solid"] = true, ["held_by_room_object"] = true };
+                var rules = new BlockTypeData { Solid = true, HeldByRoomObject = true };
                 var pictures = new List<int>();
                 if (BlockReactionDefinitions.ContactCrumbles.TryGetMeaning(special, out ContactCrumbleBlock crumble))
                 {
                     // It gives way a moment after it is stood on.
                     BlockReactionChange change = BlockReactionChanges.ContactCrumble(crumble);
-                    rules["breaks_when_stood_on"] = true;
-                    rules["stood_on_updates"] = change.FirstFrameDelay;
+                    rules.BreaksWhenStoodOn = true;
+                    rules.StoodOnUpdates = change.FirstFrameDelay;
                     pictures.AddRange(AddBreakup(rules, Frames(change)));
                 }
                 else if (SpeedBoosterBlockObjectDefinitions.CommonBlocks.TryGetValue(special, out BlockReactionChange? common)
                     || SpeedBoosterBlockObjectDefinitions.BrinstarBlocks.TryGetValue(special, out common))
                 {
-                    rules["broken_by"] = new JsonArray("speed_boost", "shinespark");
+                    rules.BrokenBy = ["speed_boost", "shinespark"];
                     pictures.AddRange(AddBreakup(rules, Frames(common)));
                 }
                 else if (special != SpecialBlockReaction.BombRevealsSpeedBlock)
@@ -1201,7 +1203,7 @@ internal sealed partial class EngineLayouts
                 // of the saw's kind, clears it at once. It breaks up as a single block does, with the crumble's sound.
                 if (SuperMetroid.Core.Enemies.EnemyBreakableTerrain.IsEnemyBreakable(spike))
                 {
-                    var cut = new JsonObject { ["solid"] = solid, ["broken_by"] = new JsonArray(EnemyCutKind) };
+                    var cut = new BlockTypeData { Solid = solid, BrokenBy = [EnemyCutKind] };
                     List<int> shown = AddBreakup(cut, Frames(ScriptedTerrainChangeDefinitions.EnemyBreakableBlockBreak));
                     return new ReactingBlock($"spike_{body}_{EngineSheets.FileName(spike.ToString())}", cut, Pictures: shown);
                 }
@@ -1213,10 +1215,10 @@ internal sealed partial class EngineLayouts
                     ?? throw new InvalidDataException("A heavy spike lies in a layout that is shown both with its area's power and without it.")) == 0;
                 if (unpowered)
                 {
-                    var underRedux = new JsonObject
+                    var underRedux = new BlockTypeData
                     {
-                        ["solid"] = true, ["contact"] = "hurts", ["contact_hit"] = SpikeHazardDefinitions.HeavySpikeDamage,
-                        ["hurts_only_under"] = ReduxPhysicsRule,
+                        Solid = true, Contact = BlockContact.Hurts, ContactHit = SpikeHazardDefinitions.HeavySpikeDamage,
+                        HurtsOnlyUnder = ReduxPhysicsRule,
                     };
                     return new ReactingBlock($"spike_{body}_{EngineSheets.FileName(spike.ToString())}_unpowered", underRedux);
                 }
@@ -1233,12 +1235,12 @@ internal sealed partial class EngineLayouts
                 };
                 if (damage == 0)
                     return null;
-                var hurts = new JsonObject { ["solid"] = solid, ["contact"] = "hurts", ["contact_hit"] = damage };
+                var hurts = new BlockTypeData { Solid = solid, Contact = BlockContact.Hurts, ContactHit = damage };
 
                 // The air's hurt, found by what she is inside, spares her while her body is an attack: the cartridge
                 // asks her contact damage first. A solid spike's, met by a move, asks nothing of it.
                 if (!solid)
-                    hurts["spares_body_powers"] = true;
+                    hurts.SparesBodyPowers = true;
                 return new ReactingBlock($"spike_{body}_{EngineSheets.FileName(spike.ToString())}", hurts);
             }
 
@@ -1247,7 +1249,7 @@ internal sealed partial class EngineLayouts
                 if (behavior.Grapple is not { } grapple || grapple == GrappleReaction.Rejected)
                     return null;
                 bool breaks = grapple is GrappleReaction.RespawningBreakableAnchor or GrappleReaction.PermanentBreakableAnchor;
-                var rules = new JsonObject { ["solid"] = true, ["contact"] = breaks ? "latch_once" : "latch" };
+                var rules = new BlockTypeData { Solid = true, Contact = breaks ? BlockContact.LatchOnce : BlockContact.Latch };
                 var pictures = new List<int>();
                 if (breaks)
                 {
@@ -1255,7 +1257,7 @@ internal sealed partial class EngineLayouts
                     BlockReactionChange change = grapple == GrappleReaction.RespawningBreakableAnchor
                         ? BlockReactionChangeDefinitions.RespawningBreakableGrappleBlock
                         : BlockReactionChangeDefinitions.PermanentBreakableGrappleBlock;
-                    rules["latched_updates"] = GrappleHeldUpdates(change);
+                    rules.LatchedUpdates = GrappleHeldUpdates(change);
                     pictures.AddRange(AddBreakup(rules, GrappleFrames(change)));
                 }
 
@@ -1267,28 +1269,28 @@ internal sealed partial class EngineLayouts
             {
                 if (behavior.SpecialAir is not { } air)
                     return null;
-                JsonObject? rules = air switch
+                BlockTypeData? rules = air switch
                 {
                     SpecialAirReaction.RightwardConveyor or SpecialAirReaction.RightwardConveyorOnFoot
                         or SpecialAirReaction.LeftwardConveyor or SpecialAirReaction.LeftwardConveyorOnFoot => Conveyor(air),
                     SpecialAirReaction.SlowSandfall =>
-                        new JsonObject { ["solid"] = false, ["contact"] = "pulls_down", ["contact_speed"] = EngineNames.Number(QuicksandDefinitions.SlowSandfallDisplacement) },
+                        new() { Solid = false, Contact = BlockContact.PullsDown, ContactSpeed = EngineNames.Distance(QuicksandDefinitions.SlowSandfallDisplacement) },
                     SpecialAirReaction.FastSandfall =>
-                        new JsonObject { ["solid"] = false, ["contact"] = "pulls_down", ["contact_speed"] = EngineNames.Number(QuicksandDefinitions.FastSandfallDisplacement) },
+                        new() { Solid = false, Contact = BlockContact.PullsDown, ContactSpeed = EngineNames.Distance(QuicksandDefinitions.FastSandfallDisplacement) },
                     SpecialAirReaction.QuicksandSurface => QuicksandSurface(),
 
                     // A plant that seizes Samus: a block that does nothing of itself, which the room's plants are found by.
-                    SpecialAirReaction.FloorPlant or SpecialAirReaction.CeilingPlant => new JsonObject { ["solid"] = false },
+                    SpecialAirReaction.FloorPlant or SpecialAirReaction.CeilingPlant => new() { Solid = false },
 
                     // Sand she sinks through: a move of hers that reaches it ends her speed up and down, and it takes
                     // her down at its own pace and holds nothing up: she is in the air in it, as the cartridge's move
                     // passes through it.
-                    SpecialAirReaction.SubmergingQuicksand => new JsonObject
+                    SpecialAirReaction.SubmergingQuicksand => new()
                     {
-                        ["solid"] = false,
-                        ["contact"] = "pulls_down",
-                        ["contact_speed"] = EngineNames.Number(QuicksandDefinitions.SubmergingSinkDisplacement),
-                        ["stops_vertical_speed"] = SpecialAirReactions.CollisionOf(air).StopsFall,
+                        Solid = false,
+                        Contact = BlockContact.PullsDown,
+                        ContactSpeed = EngineNames.Distance(QuicksandDefinitions.SubmergingSinkDisplacement),
+                        StopsVerticalSpeed = SpecialAirReactions.CollisionOf(air).StopsFall,
                     },
                     _ => null,
                 };
@@ -1297,7 +1299,7 @@ internal sealed partial class EngineLayouts
                 if (rules is not null && air is SpecialAirReaction.SlowSandfall or SpecialAirReaction.FastSandfall
                     or SpecialAirReaction.QuicksandSurface or SpecialAirReaction.SubmergingQuicksand)
                 {
-                    rules["acts_by_room_object"] = true;
+                    rules.ActsByRoomObject = true;
                 }
 
                 return rules is null ? null : new ReactingBlock($"air_{EngineSheets.FileName(air.ToString())}", rules);
@@ -1320,7 +1322,7 @@ internal sealed partial class EngineLayouts
     {
         string path = $"blocks/{block.Name}.json";
         if (_blockTypes.Add(path))
-            _tree.WriteData(path, block.Rules);
+            _tree.WriteData(path, block.Rules.Serialize());
         return path;
     }
 
@@ -1333,7 +1335,7 @@ internal sealed partial class EngineLayouts
     /// </summary>
     /// <exception cref="InvalidDataException">Its doorway draws nothing.</exception>
     private void PutDoorway(
-        Dictionary<int, JsonObject> tiles, RoomDefinition room, RoomLevel level, string tileset, Position16<RoomBlocks> block,
+        Dictionary<int, TileData> tiles, RoomDefinition room, RoomLevel level, string tileset, Position16<RoomBlocks> block,
         ColoredDoorOrientation way, string path)
     {
         // A door placed where the level has a blue door's cap stands on blocks every layout already leaves as the doorway.
@@ -1375,11 +1377,11 @@ internal sealed partial class EngineLayouts
     }
 
     /// <summary>A tile that is open and shows a picture, or nothing where there is none.</summary>
-    private static JsonObject EmptyShowing(string? picture)
+    private static TileData EmptyShowing(string? picture)
     {
-        var tile = new JsonObject { ["kind"] = "empty" };
+        var tile = new TileData { Kind = TileKind.Empty };
         if (picture is not null)
-            tile["picture"] = picture;
+            tile.Picture = picture;
         return tile;
     }
 

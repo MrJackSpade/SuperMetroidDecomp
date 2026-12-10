@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Rooms;
 using SuperMetroid.Core.Rooms.LevelData;
 using SuperMetroid.Core.Spatial;
@@ -36,34 +35,34 @@ internal sealed partial class EngineLayouts
     /// <param name="blockName">The name of the block's rules, as its data file is named.</param>
     /// <param name="rules">The rules.</param>
     /// <exception cref="InvalidDataException">The layout is not built, the patch lies outside the level, or it is given twice with different blocks.</exception>
-    internal void PatchReactingBlock(RoomDefinition room, RoomStateSettings state, string name, Position16<RoomBlocks> origin, int height, string blockName, JsonObject rules)
+    internal void PatchReactingBlock(RoomDefinition room, RoomStateSettings state, string name, Position16<RoomBlocks> origin, int height, string blockName, BlockTypeData rules)
     {
         string path = PathOf(room, state);
         Layout layout = _layouts.TryGetValue(path, out Layout? built)
             ? built
             : throw new InvalidDataException($"The layout {path} has not been built, and is given the patch {name}.");
-        var rows = new JsonArray();
+        var rows = new List<string>();
         for (int row = 0; row < height; row++)
         {
             RoomBlockAppearance shown = BlockAt(state, origin.X, origin.Y + row).Terrain.Appearance;
             // The block's own tile is its topmost; those below it are the block's too, and only show themselves.
-            var tile = new JsonObject { ["kind"] = row == 0 ? "block" : "empty" };
+            var tile = new TileData { Kind = row == 0 ? TileKind.Block : TileKind.Empty };
             if (row == 0)
             {
-                tile["block"] = BlockType(new ReactingBlock(blockName, rules, 1, height));
+                tile.Block = BlockType(new ReactingBlock(blockName, rules, 1, height));
                 if (height > 1)
-                    tile["height"] = height;
+                    tile.Height = height;
             }
 
             if (shown.Shows == RoomBlockShown.Block && Picture(layout.Tileset, shown.Block, shown.Mirroring) is { } picture)
-                tile["picture"] = picture;
+                tile.Picture = picture;
             rows.Add(Letter(layout, tile, path).ToString());
         }
 
-        var patch = new JsonObject { ["column"] = (int)origin.X, ["row"] = (int)origin.Y, ["rows"] = rows };
-        if (layout.Patches[name] is { } given)
+        var patch = new TerrainPatchData { Column = (int)origin.X, Row = (int)origin.Y, Rows = rows };
+        if (layout.Patches.TryGetValue(name, out TerrainPatchData? given))
         {
-            if (given.ToJsonString() != patch.ToJsonString())
+            if (given.Serialize() != patch.Serialize())
                 throw new InvalidDataException($"The layout {path} is given the patch {name} twice, with different blocks.");
             return;
         }
@@ -77,10 +76,10 @@ internal sealed partial class EngineLayouts
     /// state of a room that shows them. Empty for a tile the frame draws nothing at.
     /// </summary>
     /// <exception cref="InvalidDataException">The state's set of graphics draws nothing for a block the frame shows.</exception>
-    internal JsonArray ColumnPictures(RoomStateSettings state, string directory, string frame, int height)
+    internal List<string> ColumnPictures(RoomStateSettings state, string directory, string frame, int height)
     {
         string tileset = state.GraphicsSet.ToString();
-        var pictures = new JsonArray();
+        var pictures = new List<string>();
         for (int row = 0; row < height; row++)
         {
             if (FrameBlock(directory, frame, 0, row) is not { } drawn)

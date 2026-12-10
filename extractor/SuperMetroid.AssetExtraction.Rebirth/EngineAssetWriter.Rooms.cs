@@ -159,11 +159,11 @@ public sealed partial class EngineAssetWriter
         {
             string sheet = set.ToString();
             JsonArray Lit(SuperMetroid.Core.Assets.PictureShade dark) =>
-                new([.. _sheets.ShadeKeeps(RoomBlockFamily, sheet, dark.Key).Select(kept => (JsonNode)Written(kept.Colour, kept.Region))]);
-            _tree.WriteData($"tiles/{EngineRoomObjects.GraphicsName(sheet)}/door_lit.json", new JsonObject
+                new([.. _sheets.ShadeKeeps(RoomBlockFamily, sheet, dark.Key).Select(kept => Written(kept.Colour, kept.Region))]);
+            _tree.WriteData($"tiles/{EngineRoomObjects.GraphicsName(sheet)}/door_lit.json", new()
             {
-                ["lit"] = Lit(SuperMetroid.Core.World.DoorFadeShades.BackgroundDark),
-                ["lit_between_common_rooms"] = Lit(SuperMetroid.Core.World.DoorFadeShades.BackgroundDarkBetweenCommonRooms),
+                Lit = Lit(SuperMetroid.Core.World.DoorFadeShades.BackgroundDark),
+                LitBetweenCommonRooms = Lit(SuperMetroid.Core.World.DoorFadeShades.BackgroundDarkBetweenCommonRooms),
             });
         }
     }
@@ -174,10 +174,10 @@ public sealed partial class EngineAssetWriter
     /// <summary>Writes the bands of the scrolling sky: from the top of the room down, the row each begins at and how far it drifts an update.</summary>
     private void WriteSkyBands()
     {
-        var bands = new JsonArray();
+        var bands = [];
         foreach (SuperMetroid.Core.Fx.SkyBand band in SuperMetroid.Core.Fx.ScrollingSkyBandDefinitions.Bands)
-            bands.Add(new JsonObject { ["from"] = band.TopRow, ["drift"] = EngineNames.Number(band.Drift.Speed) });
-        _tree.WriteData(SkyBandsFile, new JsonObject { ["bands"] = bands, ["to"] = SuperMetroid.Core.Fx.ScrollingSkyBandDefinitions.EndRow });
+            bands.Add(new() { From = band.TopRow, Drift = EngineNames.Number(band.Drift.Speed) });
+        _tree.WriteData(SkyBandsFile, new() { Bands = bands, To = SuperMetroid.Core.Fx.ScrollingSkyBandDefinitions.EndRow });
     }
 
     /// <summary>
@@ -244,12 +244,12 @@ public sealed partial class EngineAssetWriter
             JsonArray played = EngineTimelines.Of<ArtworkFrame, SuperMetroid.Core.Animation.NoAnimationCue>(
                 [], SuperMetroid.Core.Fx.BlockAnimationLoopDefinitions.IdleLoops[animation]
                     .Select(SuperMetroid.Core.Animation.IAnimationBeat<ArtworkFrame, SuperMetroid.Core.Animation.NoAnimationCue> (beat) => beat),
-                frame => frame.Name, _ => null)["steps"]!.AsArray();
-            List<(string Shown, int Updates)> steps = [.. played.Select(step => (step!["picture"]!.GetValue<string>(), step["updates"]!.GetValue<int>()))];
+                frame => frame.Name, _ => null).Steps;
+            List<(string Shown, int Updates)> steps = [.. played.Select(step => (step!.Picture, step.Updates))];
             if (steps.Select(step => step.Updates).Distinct().Count() != 1)
                 throw new InvalidDataException($"The animation {animation} shows its pictures for different lengths of time, which a backdrop cannot.");
             string stem = $"{backdrop[..^".png".Length]}_{EngineSheets.FileName(animation.ToString())}";
-            var pictures = new JsonArray();
+            var pictures = [];
             foreach ((string shown, int _) in steps)
             {
                 string path = $"{stem}_{EngineSheets.FileName(shown)}.png";
@@ -271,7 +271,7 @@ public sealed partial class EngineAssetWriter
 
             string file = stem + ".json";
             if (!_tree.Holds(file))
-                _tree.WriteData(file, new JsonObject { ["pictures"] = pictures, ["updates"] = steps[0].Updates });
+                _tree.WriteData(file, new() { Pictures = pictures, Updates = steps[0].Updates });
         }
     }
 }

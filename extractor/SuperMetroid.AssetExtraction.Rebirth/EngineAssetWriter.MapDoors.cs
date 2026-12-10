@@ -114,7 +114,7 @@ public sealed partial class EngineAssetWriter
         {
             IReadOnlyDictionary<Position16<MapTiles>, VariaMapTile> shown = VariaMap.Cells(area);
             bool Drawn(DoorHalfPlace half) => half.Area == area && shown.ContainsKey(new Position16<MapTiles>(half.Column, half.Row));
-            var marked = new JsonArray();
+            var marked = [];
             foreach (DoorHalfPlace half in blue.Where(Drawn).OrderBy(half => half.Row).ThenBy(half => half.Column).ThenBy(half => half.Edge))
                 marked.Add(DoorHalfMarker(half, DoorHalfPicture("blue", BlueDoor, half.Edge), ""));
             foreach (JsonObject locked in locks.Where(entry => Drawn(entry.Key.Place))
@@ -176,12 +176,12 @@ public sealed partial class EngineAssetWriter
             _ => throw new ArgumentOutOfRangeException(nameof(half), half.Edge, "Undefined cell edge."),
         };
         JsonObject marker = At(left, top);
-        marker["column"] = half.Column;
-        marker["row"] = half.Row;
-        marker["picture"] = picture;
-        marker["when"] = "explored";
+        marker.Column = half.Column;
+        marker.Row = half.Row;
+        marker.Picture = picture;
+        marker.When = AreaMarkerShows.Explored;
         if (unless.Length > 0)
-            marker["unless"] = unless;
+            marker.Unless = unless;
         return marker;
     }
 }

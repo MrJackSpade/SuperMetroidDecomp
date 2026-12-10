@@ -60,10 +60,10 @@ public sealed partial class EngineAssetWriter
         JsonObject Placed(string frame)
         {
             if (_sheets.SpriteIsBlank(sheet, frame))
-                return new JsonObject { ["picture"] = "", ["x"] = 0, ["y"] = 0 };
+                return new() { Picture = "", X = 0, Y = 0 };
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(sheet, frame);
             JsonObject at = At(-originX, -originY);
-            at["picture"] = _sheets.WriteSprite(_tree, sheet, frame, $"{folder}/{EngineSheets.FileName(frame)}.png");
+            at.Picture = _sheets.WriteSprite(_tree, sheet, frame, $"{folder}/{EngineSheets.FileName(frame)}.png");
             return at;
         }
 
@@ -72,7 +72,7 @@ public sealed partial class EngineAssetWriter
         {
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(sheet, frame);
             JsonObject at = At(-originX, -originY);
-            at["picture"] = _sheets.WriteSprite(
+            at.Picture = _sheets.WriteSprite(
                 _tree, sheet, frame, $"{folder}/{EngineSheets.FileName(frame)}_{EngineSheets.FileName(shade.Effect)}_{shade.Step}.png", shade.Key);
             return at;
         }
@@ -85,78 +85,78 @@ public sealed partial class EngineAssetWriter
             .Select(beat => beat as SuperMetroid.Core.Animation.AnimationBeat<PauseSelectorLook, SuperMetroid.Core.Animation.NoAnimationCue>.Frame
                 ?? throw new InvalidDataException("The pause screen's selector does something other than show a look, which this does not know."))
             .ToList();
-        var selectorLooks = new JsonObject();
+        var selectorLooks = new();
         foreach (PauseEquipmentCategory category in Enum.GetValues<PauseEquipmentCategory>())
         {
-            var looks = new JsonArray();
+            var looks = [];
             foreach (var step in selectorSteps)
             {
                 string frame = PauseSelectorAnchors.SheetFrameName(step.Shown.FrameOf(category));
                 (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.PauseSprites, frame);
                 JsonObject look = At(-originX, -originY);
-                look["picture"] = _sheets.WriteSprite(_tree, SpriteSheetId.PauseSprites, frame, $"{folder}/{EngineSheets.FileName(frame)}.png");
+                look.Picture = _sheets.WriteSprite(_tree, SpriteSheetId.PauseSprites, frame, $"{folder}/{EngineSheets.FileName(frame)}.png");
                 looks.Add(look);
             }
 
             selectorLooks[Named(category)] = looks;
         }
 
-        var backdrops = new JsonObject();
+        var backdrops = new();
         foreach (AreaId area in AreaIds.All)
             backdrops[Named(area)] = Placed(PauseFramePictures.BackdropFrame(area));
 
-        var buttons = new JsonObject();
+        var buttons = new();
         foreach (PauseButtonLabel label in Enum.GetValues<PauseButtonLabel>())
         {
             JsonObject lit = Placed(PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Lit));
             JsonObject dim = Placed(PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Dim));
-            if (lit["x"]!.GetValue<int>() != dim["x"]!.GetValue<int>() || lit["y"]!.GetValue<int>() != dim["y"]!.GetValue<int>())
+            if (lit.X != dim.X || lit.Y != dim.Y)
                 throw new InvalidDataException($"The pause screen's {label} button lies in two places, lit and dim.");
-            buttons[Named(label)] = new JsonObject
+            buttons[Named(label)] = new()
             {
-                ["lit"] = lit["picture"]!.GetValue<string>(), ["dim"] = dim["picture"]!.GetValue<string>(), ["x"] = lit["x"]!.GetValue<int>(),
-                ["y"] = lit["y"]!.GetValue<int>(),
+                Lit = lit.Picture, Dim = dim.Picture, X = lit.X,
+                Y = lit.Y,
             };
         }
 
         // The things she can switch: the beams on the left of the page, under her reserves; her suits and boots on the right.
-        var controls = new JsonArray();
+        var controls = [];
         foreach (PauseUpgradeControl control in PauseEquipmentControls.Upgrades)
         {
             JsonObject on = Placed(PauseEquipmentPictures.LabelFrame(control.Label, PauseEquipmentLabelState.Enabled));
             JsonObject off = Placed(PauseEquipmentPictures.LabelFrame(control.Label, PauseEquipmentLabelState.Disabled));
             bool beam = control.Category == PauseEquipmentCategory.Beams;
-            controls.Add(new JsonObject
+            controls.Add(new()
             {
-                ["equipment"] = control.Upgrade switch
+                Equipment = control.Upgrade switch
                 {
                     BeamPauseUpgrade beamUpgrade => BeamName(beamUpgrade.Beam),
                     ItemPauseUpgrade item => EquipmentName(item.Item),
                     _ => throw new InvalidDataException($"The pause screen switches {control.Upgrade}, which this does not know."),
                 },
-                ["side"] = beam ? "left" : "right",
-                ["beam"] = beam,
+                Side = beam ? "left" : "right",
+                Beam = beam,
                 // The column of the page it is in, which the selector moves along and between.
-                ["group"] = Named(control.Category),
-                ["on"] = on["picture"]!.GetValue<string>(),
-                ["off"] = off["picture"]!.GetValue<string>(),
-                ["x"] = on["x"]!.GetValue<int>(),
-                ["y"] = on["y"]!.GetValue<int>(),
-                ["selector"] = Selector(control),
+                Group = Named(control.Category),
+                On = on.Picture,
+                Off = off.Picture,
+                X = on.X,
+                Y = on.Y,
+                Selector = Selector(control),
             });
         }
 
-        var digits = new JsonArray();
+        var digits = [];
         for (int place = 0; place < new ShownReserveDisplay(ReserveTankMode.Auto, 0).Digits().Length; place++)
         {
             JsonObject at = Placed(PauseEquipmentPictures.ReserveDigitFrame(place, 0));
-            var pictures = new JsonArray();
+            var pictures = [];
             for (int digit = 0; digit < GameplayHudDefinitions.Numerals; digit++)
-                pictures.Add(Placed(PauseEquipmentPictures.ReserveDigitFrame(place, digit))["picture"]!.GetValue<string>());
-            digits.Add(new JsonObject { ["x"] = at["x"]!.GetValue<int>(), ["y"] = at["y"]!.GetValue<int>(), ["pictures"] = pictures });
+                pictures.Add(Placed(PauseEquipmentPictures.ReserveDigitFrame(place, digit)).Picture);
+            digits.Add(new() { X = at.X, Y = at.Y, Pictures = pictures });
         }
 
-        var wireframes = new JsonObject();
+        var wireframes = new();
         foreach (PauseWireframe wireframe in PauseWireframe.All)
         {
             string name = (wireframe.Suit, wireframe.Boots) switch
@@ -174,24 +174,24 @@ public sealed partial class EngineAssetWriter
         string Bar(PauseReserveTankVisual visual) => _sheets.WriteSprite(
             _tree, SpriteSheetId.PauseSprites, PauseReserveTankParts.SheetFrameName(PauseReserveTankDefinitions.WrittenNames.Of(visual)),
             $"pause/reserve_bar_{Named(visual)}.png");
-        var barPlaces = new JsonArray();
+        var barPlaces = [];
         for (int place = 0; place < PauseReserveTankDefinitions.AnchorCount; place++)
         {
             var anchor = screens.PauseReserveTanks.Anchor(place);
             barPlaces.Add(At(anchor.X, anchor.Y));
         }
 
-        var bar = new JsonObject
+        var bar = new()
         {
-            ["full"] = Bar(PauseReserveTankVisual.Full),
-            ["end_cap"] = Bar(PauseReserveTankVisual.EndCap),
+            Full = Bar(PauseReserveTankVisual.Full),
+            EndCap = Bar(PauseReserveTankVisual.EndCap),
             // A tank by how many steps full it is, from none.
-            ["fills"] = new JsonArray([.. PauseReserveTankDefinitions.FillLevels.Select(level => (JsonNode)Bar(level))]),
-            ["places"] = barPlaces,
-            ["energy_per_tank"] = SamusEnergyDefinitions.EnergyPerTank,
-            ["energy_per_step"] = PauseReserveEnergyDefinitions.EnergyPerFillStep,
-            ["flicker_below_steps"] = PauseReserveEnergyDefinitions.FlickerFillStepLimit,
-            ["flicker_updates"] = PauseCadenceDefinitions.ReserveFlickerStepHidden.CountsEachWay,
+            Fills = [.. PauseReserveTankDefinitions.FillLevels.Select(level => Bar(level))],
+            Places = barPlaces,
+            EnergyPerTank = SamusEnergyDefinitions.EnergyPerTank,
+            EnergyPerStep = PauseReserveEnergyDefinitions.EnergyPerFillStep,
+            FlickerBelowSteps = PauseReserveEnergyDefinitions.FlickerFillStepLimit,
+            FlickerUpdates = PauseCadenceDefinitions.ReserveFlickerStepHidden.CountsEachWay,
         };
 
         // The arrow of her reserves while they refill by themselves and the selector is on that line: one picture
@@ -199,18 +199,18 @@ public sealed partial class EngineAssetWriter
         string litArrow = PauseEquipmentPictures.ReserveArrowFrame(ShownReserveArrow.Lit);
         JsonObject arrowPulse = Shaded(litArrow, PauseReserveArrowShades.Solid);
         arrowPulse.Remove("picture");
-        arrowPulse["updates_each"] = PauseCadenceDefinitions.ReserveArrowPulseFrame.CountsPerStep;
-        arrowPulse["pictures"] = new JsonArray(
-            [.. PauseReserveArrowPulseFrame.All.Select(pulseFrame => (JsonNode)Shaded(litArrow, PauseReserveArrowShades.Pulse(pulseFrame))["picture"]!.GetValue<string>())]);
+        arrowPulse.UpdatesEach = PauseCadenceDefinitions.ReserveArrowPulseFrame.CountsPerStep;
+        arrowPulse.Pictures = [
+            [.. PauseReserveArrowPulseFrame.All.Select(pulseFrame => Shaded(litArrow, PauseReserveArrowShades.Pulse(pulseFrame)).Picture)]];
         if (PauseReserveArrowPulseFrame.All.Count != PauseCadenceDefinitions.ReserveArrowPulseFrame.Steps)
             throw new InvalidDataException("The pause screen's reserve arrow has other than one picture for each step of its pulse.");
 
         // The map is a plane behind the page, moved under it; over it lie the arrows that say which ways it can be
         // moved, their colours going round as the old highlight does, and the sign of where Samus is.
         JsonObject map = MapFramingData(MapFramingDefinitions.Pause);
-        map["highlight"] = MapHighlightData(screens);
-        map["arrows"] = MapArrowData(screens, MapFramingDefinitions.Pause, folder);
-        map["indicator"] = MapIndicatorPulse(MapSpriteScreen.Pause, folder, null);
+        map.Highlight = MapHighlightData(screens);
+        map.Arrows = MapArrowData(screens, MapFramingDefinitions.Pause, folder);
+        map.Indicator = MapIndicatorPulse(MapSpriteScreen.Pause, folder, null);
 
         // The options page's pieces, cut from the frame of the first area's backdrop (the areas' differ in their names
         // alone), the equipment page's base, the first control's labels and the reserves' mode line, and named with the
@@ -218,72 +218,72 @@ public sealed partial class EngineAssetWriter
         JsonObject equipmentBase = Placed(PauseEquipmentPictures.BaseFrame);
         JsonObject autoMode = Placed(PauseEquipmentPictures.ReserveModeFrame(ReserveTankMode.Auto));
         JsonObject optionsPage = OptionsPagePieces(
-            backdrops[Named(AreaIds.All.First())]!["picture"]!.GetValue<string>(), equipmentBase["picture"]!.GetValue<string>(),
-            controls[0]!["on"]!.GetValue<string>(), controls[0]!["off"]!.GetValue<string>(), autoMode["picture"]!.GetValue<string>(),
-            selectorLooks[Named(PauseEquipmentCategory.Suits)]![0]!["picture"]!.GetValue<string>());
-        _tree.WriteData("pause/pause.json", new JsonObject
+            backdrops[Named(AreaIds.All.First())]!.Picture, equipmentBase.Picture,
+            controls[0]!.On, controls[0]!.Off, autoMode.Picture,
+            selectorLooks[Named(PauseEquipmentCategory.Suits)]![0]!.Picture);
+        _tree.WriteData("pause/pause.json", new()
         {
-            ["backdrop"] = Colour(screens.Backdrops.Pause),
-            ["backdrops"] = backdrops,
-            ["frame"] = new JsonArray(Placed(PauseFramePictures.ButtonRowsFrame)),
-            ["buttons"] = buttons,
-            ["options_page"] = optionsPage,
-            ["fade"] = new JsonObject
+            Backdrop = Colour(screens.Backdrops.Pause),
+            Backdrops = backdrops,
+            Frame = [Placed(PauseFramePictures.ButtonRowsFrame)],
+            Buttons = buttons,
+            OptionsPage = optionsPage,
+            Fade = new()
             {
-                ["levels"] = SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull,
-                ["wait"] = PauseFadeTiming.WaitBeforeEachStep,
+                Levels = SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull,
+                Wait = PauseFadeTiming.WaitBeforeEachStep,
                 // The page being left darkens a level every update: the old game restarts its fade with no wait.
-                ["page_out_wait"] = 0,
+                PageOutWait = 0,
             },
-            ["held_repeat_delay"] = PauseCadenceDefinitions.HeldInputRepeatDelay,
-            ["map"] = map,
-            ["area_folder"] = "areas",
+            HeldRepeatDelay = PauseCadenceDefinitions.HeldInputRepeatDelay,
+            Map = map,
+            AreaFolder = "areas",
             // The areas the map page switches between (#3032): Zebes's, in the cartridge's order; not Ceres, left at the
             // start never to be come back to (#4521).
-            ["switched_areas"] = new JsonArray([.. AreaIds.Zebes.Select(area => (JsonNode)Named(area))]),
-            ["sounds"] = new JsonObject
+            SwitchedAreas = [.. AreaIds.Zebes.Select(area => Named(area))],
+            Sounds = new()
             {
-                ["move"] = EngineNames.Sound(SamusSound.MenuCursor),
-                ["scroll"] = EngineNames.Sound(SamusSound.MapScroll),
-                ["switch"] = EngineNames.Sound(SamusSound.MenuConfirm),
+                Move = EngineNames.Sound(SamusSound.MenuCursor),
+                Scroll = EngineNames.Sound(SamusSound.MapScroll),
+                Switch = EngineNames.Sound(SamusSound.MenuConfirm),
                 // Changing how her reserves refill sounds as the selector moving does.
-                ["mode"] = EngineNames.Sound(SamusSound.MenuCursor),
-                ["page"] = EngineNames.Sound(SamusSound.MenuConfirm),
-                ["leave"] = EngineNames.Sound(SamusSound.MenuConfirm),
-                ["highlight"] = EngineNames.Sound(RoomSound.PauseBeep),
-                ["pour"] = EngineNames.Sound(PauseReserveEnergyDefinitions.RefillSound),
-                ["pour_every"] = PauseReserveEnergyDefinitions.RefillSoundInterval,
+                Mode = EngineNames.Sound(SamusSound.MenuCursor),
+                Page = EngineNames.Sound(SamusSound.MenuConfirm),
+                Leave = EngineNames.Sound(SamusSound.MenuConfirm),
+                Highlight = EngineNames.Sound(RoomSound.PauseBeep),
+                Pour = EngineNames.Sound(PauseReserveEnergyDefinitions.RefillSound),
+                PourEvery = PauseReserveEnergyDefinitions.RefillSoundInterval,
             },
-            ["equipment"] = new JsonObject
+            Equipment = new()
             {
-                ["base"] = equipmentBase,
-                ["hyper"] = Placed(PauseEquipmentPictures.HyperBeamsFrame),
-                ["hyper_side"] = "left",
+                Base = equipmentBase,
+                Hyper = Placed(PauseEquipmentPictures.HyperBeamsFrame),
+                HyperSide = "left",
                 // The suit the selector goes to from the beams when it is sent right.
-                ["beams_right_enters"] = EquipmentName(((ItemPauseUpgrade)PauseEquipmentControls.BeamsRightSuitEntry.Upgrade).Item),
-                ["controls"] = controls,
-                ["selector"] = new JsonObject
+                BeamsRightEnters = EquipmentName(((ItemPauseUpgrade)PauseEquipmentControls.BeamsRightSuitEntry.Upgrade).Item),
+                Controls = controls,
+                Selector = new()
                 {
-                    ["first_updates"] = selectors.InitialDurationTicks,
-                    ["updates"] = new JsonArray([.. selectorSteps.Select(step => (JsonNode)step.Duration)]),
-                    ["looks"] = selectorLooks,
+                    FirstUpdates = selectors.InitialDurationTicks,
+                    Updates = [.. selectorSteps.Select(step => step.Duration)],
+                    Looks = selectorLooks,
                 },
-                ["wireframes"] = wireframes,
-                ["reserve"] = new JsonObject
+                Wireframes = wireframes,
+                Reserve = new()
                 {
-                    ["absent"] = Placed(PauseEquipmentPictures.ReserveAbsentFrame),
-                    ["arrow_none"] = Placed(PauseEquipmentPictures.ReserveArrowFrame(ShownReserveArrow.NoReserves)),
-                    ["tank"] = Placed(PauseEquipmentPictures.ReserveTankFrame),
-                    ["arrow"] = Shaded(PauseEquipmentPictures.ReserveArrowFrame(ShownReserveArrow.Dim), PauseReserveArrowShades.Solid),
-                    ["arrow_lit"] = Shaded(litArrow, PauseReserveArrowShades.Solid),
-                    ["arrow_pulse"] = arrowPulse,
-                    ["pour_per_update"] = PauseEquipmentRules.ReserveEnergyPerFrame,
-                    ["bar"] = bar,
-                    ["auto"] = autoMode,
-                    ["manual"] = Placed(PauseEquipmentPictures.ReserveModeFrame(ReserveTankMode.Manual)),
-                    ["digits"] = digits,
-                    ["mode_selector"] = Selector(PauseEquipmentControls.ReserveMode),
-                    ["transfer_selector"] = Selector(PauseEquipmentControls.ReserveTransfer),
+                    Absent = Placed(PauseEquipmentPictures.ReserveAbsentFrame),
+                    ArrowNone = Placed(PauseEquipmentPictures.ReserveArrowFrame(ShownReserveArrow.NoReserves)),
+                    Tank = Placed(PauseEquipmentPictures.ReserveTankFrame),
+                    Arrow = Shaded(PauseEquipmentPictures.ReserveArrowFrame(ShownReserveArrow.Dim), PauseReserveArrowShades.Solid),
+                    ArrowLit = Shaded(litArrow, PauseReserveArrowShades.Solid),
+                    ArrowPulse = arrowPulse,
+                    PourPerUpdate = PauseEquipmentRules.ReserveEnergyPerFrame,
+                    Bar = bar,
+                    Auto = autoMode,
+                    Manual = Placed(PauseEquipmentPictures.ReserveModeFrame(ReserveTankMode.Manual)),
+                    Digits = digits,
+                    ModeSelector = Selector(PauseEquipmentControls.ReserveMode),
+                    TransferSelector = Selector(PauseEquipmentControls.ReserveTransfer),
                 },
             },
         });

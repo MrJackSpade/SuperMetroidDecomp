@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Audio;
 using SuperMetroid.Core.Compatibility;
@@ -38,10 +37,10 @@ public sealed partial class EngineAssetWriter
     /// <summary>Writes what many things share.</summary>
     private void WriteShared()
     {
-        var speeds = new JsonArray();
+        var speeds = [];
         foreach (QuadraticCurveSpeed mark in QuadraticSpeedCurveDefinitions.Speeds)
             speeds.Add(EngineNames.Number(mark.Speed));
-        _tree.WriteData(SpeedCurveFile, new JsonObject { ["speeds"] = speeds });
+        _tree.WriteData(SpeedCurveFile, new() { Speeds = speeds });
 
         foreach (RoomEffectActorKind kind in SharedEffects)
         {
@@ -50,7 +49,7 @@ public sealed partial class EngineAssetWriter
             if (cycle is not null)
                 throw new InvalidDataException($"The lesser effect {kind} never ends, which an effect left in a room must.");
             string file = EffectFile(kind);
-            _tree.WriteData(file, SharedTimeline(file, lead, null, EngineEnemy.EffectFrame, static (NoAnimationCue _) => null));
+            _tree.WriteData(file, SharedTimeline(file, lead, null, EngineEnemy.EffectFrame, static (NoAnimationCue _) => null).Serialize());
         }
 
         foreach (DustExplosionAnimation animation in Enum.GetValues<DustExplosionAnimation>())
@@ -62,7 +61,7 @@ public sealed partial class EngineAssetWriter
             _tree.WriteData(file, SharedTimeline(file, lead, cycle, EnemySheetDefinitions.ProjectileFrameName,
                 static (EnemyProjectileCommonCue cue) => cue is EnemyProjectileCommonCue.Signal { Kind: EnemyProjectileCommonCueKind.Delete }
                     ? null
-                    : throw new InvalidDataException($"A cloud of dust raises {cue}, which this does not know.")));
+                    : throw new InvalidDataException($"A cloud of dust raises {cue}, which this does not know.")).Serialize());
         }
 
         foreach (EnemyDeathExplosion explosion in Enum.GetValues<EnemyDeathExplosion>())
@@ -72,7 +71,7 @@ public sealed partial class EngineAssetWriter
             if (cycle is not null)
                 throw new InvalidDataException($"The death {explosion} never ends.");
             string file = DeathFile(explosion);
-            _tree.WriteData(file, SharedTimeline(file, lead, null, EnemySheetDefinitions.ProjectileFrameName, DeathCue));
+            _tree.WriteData(file, SharedTimeline(file, lead, null, EnemySheetDefinitions.ProjectileFrameName, DeathCue).Serialize());
         }
 
         WritePickup(EnemyPickupKind.SmallEnergy, "small energy", "energy", "reserve_energy", EnemyPickupDefinitions.SmallEnergyAmount, EnemySound.SmallEnergyPickup);
@@ -114,7 +113,7 @@ public sealed partial class EngineAssetWriter
     /// A timeline of pictures every room shares, cut into a folder named as the timeline's file is, with where those
     /// pictures lie from the place of what they show.
     /// </summary>
-    private JsonObject SharedTimeline<TFrame, TEvent>(
+    private TimelineData SharedTimeline<TFrame, TEvent>(
         string file, IReadOnlyList<IAnimationBeat<TFrame, TEvent>> lead, IReadOnlyList<IAnimationBeat<TFrame, TEvent>>? cycle, Func<TFrame, string> frameName,
         Func<TEvent, string?> cue)
         where TFrame : struct
@@ -122,8 +121,8 @@ public sealed partial class EngineAssetWriter
     {
         IEnumerable<string> frames = lead.Concat(cycle ?? []).Select(beat => beat.ShownFrame).Where(frame => frame.HasValue).Select(frame => frameName(frame!.Value));
         EngineSheetPictures pictures = _sheets.CutSpawned(_tree, file[..file.LastIndexOf('.')], EngineSheets.SharedSpawner, frames);
-        JsonObject timeline = EngineTimelines.Of(lead, cycle, frame => pictures.Of(frameName(frame)), cue);
-        timeline["offset"] = new JsonObject { ["x"] = pictures.OffsetX, ["y"] = pictures.OffsetY };
+        TimelineData timeline = EngineTimelines.Of(lead, cycle, frame => pictures.Of(frameName(frame)), cue);
+        timeline.Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY };
         return timeline;
     }
 
@@ -134,50 +133,50 @@ public sealed partial class EngineAssetWriter
         string timelineFile = file[..file.LastIndexOf('.')] + "_timeline.json";
         (List<IAnimationBeat<EnemyProjectileFrameId, EnemyDeathAndDropCue>> lead, List<IAnimationBeat<EnemyProjectileFrameId, EnemyDeathAndDropCue>>? cycle) =
             EngineTimelines.Played(EnemyDeathAndDropAnimations.Segments, EnemyDeathAndDropAnimations.StartingAt[EnemyPickupDefinitions.Animations[kind].Animation]);
-        _tree.WriteData(timelineFile, SharedTimeline(timelineFile, lead, cycle, EnemySheetDefinitions.ProjectileFrameName, DeathCue));
+        _tree.WriteData(timelineFile, SharedTimeline(timelineFile, lead, cycle, EnemySheetDefinitions.ProjectileFrameName, DeathCue).Serialize());
 
         // A pickup is touched as far from its middle each way as the old game's drop is.
         EnemyProjectileDefinition drop = EnemyProjectileDefinitionCatalog.Definitions[RoomEnemyProjectileKind.EnemyDeathPickup];
         if (drop.Radius.X != drop.Radius.Y)
             throw new InvalidDataException("The old game's drop is not as wide as it is tall, which a pickup's one size cannot say.");
-        var data = new JsonObject
+        var data = new()
         {
-            ["name"] = name,
-            ["adds_to"] = addsTo,
-            ["quantity"] = quantity,
-            ["lasts_updates"] = EnemyPickupDefinitions.Lifetime,
-            ["size"] = drop.Radius.X * 2,
-            ["timeline"] = timelineFile,
+            Name = name,
+            AddsTo = addsTo,
+            Quantity = quantity,
+            LastsUpdates = EnemyPickupDefinitions.Lifetime,
+            Size = drop.Radius.X * 2,
+            Timeline = timelineFile,
             // A pickup's sound joins only an empty queue.
-            ["sound"] = EngineNames.Sound(sound, SoundRequestPriority.WhenIdle),
+            Sound = EngineNames.Sound(sound, SoundRequestPriority.WhenIdle),
         };
         if (thenTo is not null)
-            data["then_to"] = thenTo;
+            data.ThenTo = thenTo;
         _tree.WriteData(file, data);
     }
 
     /// <summary>What an enemy drops, as its data file says it; null for one that drops nothing.</summary>
-    internal static JsonObject? Drops(EnemyDrops drops)
+    internal static DropTableData? Drops(EnemyDrops drops)
     {
         if (drops is not EnemyDrops.Rolled { Chances: var chances })
             return null;
-        static JsonObject Chance(EnemyPickupKind kind, int chance) => new() { ["pickup"] = PickupFile(kind), ["chance"] = chance };
-        return new JsonObject
+        static DropData Chance(EnemyPickupKind kind, int chance) => new() { Pickup = PickupFile(kind), Chance = chance };
+        return new()
         {
-            ["out_of"] = EnemyDropSelectionDefinitions.FullWeightBudget,
-            ["nothing"] = chances.Nothing,
-            ["minor"] = new JsonArray(
+            OutOf = EnemyDropSelectionDefinitions.FullWeightBudget,
+            Nothing = chances.Nothing,
+            Minor = [
                 Chance(EnemyPickupKind.SmallEnergy, chances.SmallEnergy), Chance(EnemyPickupKind.BigEnergy, chances.BigEnergy),
-                Chance(EnemyPickupKind.Missile, chances.Missile)),
-            ["major"] = new JsonArray(Chance(EnemyPickupKind.SuperMissile, chances.SuperMissile), Chance(EnemyPickupKind.PowerBomb, chances.PowerBomb)),
+                Chance(EnemyPickupKind.Missile, chances.Missile)],
+            Major = [Chance(EnemyPickupKind.SuperMissile, chances.SuperMissile), Chance(EnemyPickupKind.PowerBomb, chances.PowerBomb)],
             // While Samus is short of energy, only energy is offered.
-            ["need"] = new JsonObject
+            Need = new()
             {
-                ["name"] = "energy",
-                ["amounts"] = new JsonArray("energy", "reserve_energy"),
-                ["below"] = EnemyDropSelectionDefinitions.CriticalEnergy,
-                ["until"] = EnemyDropSelectionDefinitions.RecoveredEnergy,
-                ["only"] = new JsonArray(PickupFile(EnemyPickupKind.SmallEnergy), PickupFile(EnemyPickupKind.BigEnergy)),
+                Name = "energy",
+                Amounts = ["energy", "reserve_energy"],
+                Below = EnemyDropSelectionDefinitions.CriticalEnergy,
+                Until = EnemyDropSelectionDefinitions.RecoveredEnergy,
+                Only = [PickupFile(EnemyPickupKind.SmallEnergy), PickupFile(EnemyPickupKind.BigEnergy)],
             },
         };
     }
@@ -190,9 +189,9 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     /// <param name="explosion">The explosion a shot's kill gives it.</param>
     /// <param name="raisedBySuperMissile">Whether a Super Missile's kill raises it: not so for one whose death names its own explosion whatever killed it.</param>
-    internal static JsonObject Death(EnemyDeathExplosion explosion, bool raisedBySuperMissile = true)
+    internal static EnemyEffectData Death(EnemyDeathExplosion explosion, bool raisedBySuperMissile = true)
     {
-        var byKind = new JsonObject
+        var byKind = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["power_bomb"] = DeathFile(EnemyDeathExplosion.Small),
             ["grapple"] = DeathFile(EnemyDeathExplosion.Small),
@@ -203,12 +202,12 @@ public sealed partial class EngineAssetWriter
         };
         if (raisedBySuperMissile)
             byKind["super_missile"] = DeathFile(EnemyDeathExplosions.RaisedBySuperMissile(explosion));
-        return new JsonObject { ["effect"] = DeathFile(explosion), ["by_kind"] = byKind };
+        return new() { Effect = DeathFile(explosion), ByKind = byKind };
     }
 
     /// <summary>
     /// How an enemy dies whatever destroys it, by a shot, a power bomb, the grapple or Samus's own body: the one
     /// explosion of a death of its own, as the Rinka's removal always raises the small one.
     /// </summary>
-    internal static JsonObject DeathWhateverDestroysIt(EnemyDeathExplosion explosion) => new() { ["effect"] = DeathFile(explosion) };
+    internal static EnemyEffectData DeathWhateverDestroysIt(EnemyDeathExplosion explosion) => new() { Effect = DeathFile(explosion) };
 }

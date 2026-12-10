@@ -5,7 +5,6 @@ using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.World.RoomStates;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Fx;
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.AssetExtraction.Rooms;
 using SuperMetroid.Core.Audio;
@@ -60,7 +59,7 @@ internal sealed partial class EngineLayouts
     /// going. None for a block the set of graphics has no such pictures of.
     /// </summary>
     /// <exception cref="InvalidDataException">The animations that move it do not keep time with one another, or a picture is missing.</exception>
-    private (JsonArray Pictures, int Updates)? MovingPictures(string tileset, int block, BlockMirroring mirroring)
+    private (List<string> Pictures, int Updates)? MovingPictures(string tileset, int block, BlockMirroring mirroring)
     {
         const string family = AssetFamilyNames.RoomBlockSheetDirectoryName;
         string subject = $"block {block}";
@@ -82,10 +81,10 @@ internal sealed partial class EngineLayouts
         var steps = new List<(string Shown, int Updates)>();
         foreach (BlockAnimation animation in going)
         {
-            JsonArray played = EngineTimelines.Of<ArtworkFrame, NoAnimationCue>(
+            List<TimelineStepData> played = EngineTimelines.Of<ArtworkFrame, NoAnimationCue>(
                 [], BlockAnimationLoopDefinitions.IdleLoops[animation].Select(IAnimationBeat<ArtworkFrame, NoAnimationCue> (beat) => beat),
-                frame => frame.Name, _ => null)["steps"]!.AsArray();
-            List<(string Shown, int Updates)> own = [.. played.Select(step => (step!["picture"]!.GetValue<string>(), step["updates"]!.GetValue<int>()))];
+                frame => frame.Name, _ => null).Steps;
+            List<(string Shown, int Updates)> own = [.. played.Select(step => (step.Picture ?? "", step.Updates))];
             if (steps.Count == 0)
                 steps = own;
             else if (!steps.SequenceEqual(own))
@@ -98,7 +97,7 @@ internal sealed partial class EngineLayouts
             throw new InvalidDataException($"The block {block} of the graphics {tileset} shows its pictures for different lengths of time, which a tile cannot.");
         string mirrored = $"{(mirroring.HasFlag(BlockMirroring.Horizontal) ? "_h" : "")}{(mirroring.HasFlag(BlockMirroring.Vertical) ? "_v" : "")}";
         string moved = going.Count == 0 ? "still" : string.Join('_', going.Select(animation => EngineSheets.FileName(animation.ToString())));
-        var pictures = new JsonArray();
+        var pictures = new List<string>();
         foreach ((string shown, int _) in steps)
         {
             string frame = subject + string.Concat(inputs.Select(input =>
@@ -233,7 +232,7 @@ internal sealed partial class EngineLayouts
     /// block type; the blocks whose pictures they are are added to <paramref name="shown"/>.
     /// </summary>
     /// <exception cref="InvalidDataException">The part shows something that is not a frame of the items' own, or one that draws nothing.</exception>
-    private JsonObject HiddenItemBlockLooks(CollectibleSequence part, List<int> shown)
+    private TimelineData HiddenItemBlockLooks(CollectibleSequence part, List<int> shown)
     {
         string Look(CollectibleImage image)
         {
@@ -246,8 +245,8 @@ internal sealed partial class EngineLayouts
             return SharedPicture(block);
         }
 
-        JsonObject played = EngineTimelines.Of(CollectibleSequenceAnimations.Segments, part, false, Look, static (CollectiblePhase _) => null);
-        return new JsonObject { ["steps"] = played["steps"]!.DeepClone() };
+        TimelineData played = EngineTimelines.Of(CollectibleSequenceAnimations.Segments, part, false, Look, static (CollectiblePhase _) => null);
+        return new TimelineData { Steps = played.Steps };
     }
 
     /// <summary>The old game's plant that a kind of air is, or null for air that is no plant.</summary>
@@ -330,30 +329,30 @@ internal sealed partial class EngineLayouts
     /// drawn down, faster while rising or falling; it lets her rise only so fast and takes her momentum; and the
     /// Gravity Suit eases it.
     /// </summary>
-    private static JsonObject QuicksandSurface()
+    private static BlockTypeData QuicksandSurface()
     {
         QuicksandSurfacePhysics plain = QuicksandDefinitions.WithoutGravitySuit, eased = QuicksandDefinitions.WithGravitySuit;
-        return new JsonObject
+        return new()
         {
-            ["solid"] = false,
-            ["contact"] = "pulls_down",
-            ["contact_speed"] = EngineNames.Number(plain.StationaryDisplacement),
-            ["moving_contact_speed"] = EngineNames.Number(plain.MovingDisplacement),
-            ["rise_limit"] = EngineNames.Number(plain.UpwardSpeedLimit),
-            ["holds_up"] = true,
-            ["feet_only"] = true,
-            ["stops_momentum"] = true,
+            Solid = false,
+            Contact = BlockContact.PullsDown,
+            ContactSpeed = EngineNames.Distance(plain.StationaryDisplacement),
+            MovingContactSpeed = EngineNames.Distance(plain.MovingDisplacement),
+            RiseLimit = EngineNames.Distance(plain.UpwardSpeedLimit),
+            HoldsUp = true,
+            FeetOnly = true,
+            StopsMomentum = true,
             // A Samus whose body is the Speed Booster's weapon is stopped by it outright, and so runs over it: the power's
             // name is the one her own data gives it ("body_powers").
-            ["stops_body_powers"] = new JsonArray("speed_boost"),
+            StopsBodyPowers = ["speed_boost"],
             // Standing on it she sinks only this far an update, the downward probe of a standing Samus being held to it.
-            ["standing_limit"] = EngineNames.Number(QuicksandDefinitions.StationarySurfaceProbeLimit),
-            ["eased"] = new JsonObject
+            StandingLimit = EngineNames.Distance(QuicksandDefinitions.StationarySurfaceProbeLimit),
+            Eased = new()
             {
-                ["by"] = new JsonArray("gravity_suit"),
-                ["contact_speed"] = EngineNames.Number(eased.StationaryDisplacement),
-                ["moving_contact_speed"] = EngineNames.Number(eased.MovingDisplacement),
-                ["rise_limit"] = EngineNames.Number(eased.UpwardSpeedLimit),
+                By = ["gravity_suit"],
+                ContactSpeed = EngineNames.Distance(eased.StationaryDisplacement),
+                MovingContactSpeed = EngineNames.Distance(eased.MovingDisplacement),
+                RiseLimit = EngineNames.Distance(eased.UpwardSpeedLimit),
             },
         };
     }
@@ -363,15 +362,15 @@ internal sealed partial class EngineLayouts
     /// what is on foot. One that carries only where there is power is a conveyor in the rooms whose effect sets its
     /// belt going, and plain air in the others: null.
     /// </summary>
-    private JsonObject? Conveyor(SpecialAirReaction air)
+    private BlockTypeData? Conveyor(SpecialAirReaction air)
     {
         ConveyorBlock conveyor = ConveyorBlockDefinitions.Conveyors[air];
         bool rightward = conveyor.Direction == HorizontalDirection.Right;
-        var rules = new JsonObject
+        var rules = new BlockTypeData
         {
-            ["solid"] = false,
-            ["contact"] = "carries",
-            ["contact_speed"] = EngineNames.Number(rightward ? ConveyorBlockDefinitions.RightwardCarry : ConveyorBlockDefinitions.LeftwardCarry),
+            Solid = false,
+            Contact = BlockContact.Carries,
+            ContactSpeed = EngineNames.Distance(rightward ? ConveyorBlockDefinitions.RightwardCarry : ConveyorBlockDefinitions.LeftwardCarry),
         };
         switch (conveyor.Condition)
         {
@@ -382,7 +381,7 @@ internal sealed partial class EngineLayouts
                     rightward ? WreckedShipTreadmillDirection.Rightwards : WreckedShipTreadmillDirection.Leftwards];
                 if (!_moving.Contains(belt))
                     return null;
-                rules["carries_only_level"] = true;
+                rules.CarriesOnlyLevel = true;
                 return rules;
             default:
                 throw new InvalidDataException($"A conveyor carries on a condition this does not know: {conveyor.Condition}.");
@@ -390,7 +389,7 @@ internal sealed partial class EngineLayouts
     }
 
     /// <summary>The hit kinds that show a hidden block for what it is without breaking it: a bomb's blast.</summary>
-    private static JsonArray Revealers() => ["bomb"];
+    private static List<string> Revealers() => ["bomb"];
 
     /// <summary>The picture of one of the blocks every set of graphics has, as a block type names it: the room puts its set of graphics in.</summary>
     private static string SharedPicture(int block) => $"tiles/{{graphics}}/{block}.png";
@@ -401,10 +400,10 @@ internal sealed partial class EngineLayouts
     /// pictures those are, which every set of graphics that shows the block must have.
     /// </summary>
     /// <exception cref="InvalidDataException">The change shows something other than a block breaking up and coming back.</exception>
-    private static List<int> AddBreakup(JsonObject rules, IEnumerable<(BreakupFrame Shown, int Updates, SoundEffectId? Sound, SoundRequestPriority Priority)> frames)
+    private static List<int> AddBreakup(BlockTypeData rules, IEnumerable<(BreakupFrame Shown, int Updates, SoundEffectId? Sound, SoundRequestPriority Priority)> frames)
     {
-        var breaking = new JsonArray();
-        var regrowing = new JsonArray();
+        var breaking = new List<TimelineStepData>();
+        var regrowing = new List<TimelineStepData>();
         var blocks = new List<int>();
         int updatesInAll = 0;
         bool gone = false, back = false;
@@ -430,18 +429,18 @@ internal sealed partial class EngineLayouts
             }
 
             blocks.Add(block);
-            (gone ? regrowing : breaking).Add(new JsonObject { ["picture"] = SharedPicture(block), ["updates"] = updates });
+            (gone ? regrowing : breaking).Add(new() { Picture = SharedPicture(block), Updates = updates });
         }
 
         if (!gone)
             throw new InvalidDataException("A block breaks up and is never gone.");
         if (breaking.Count > 0)
-            rules["breaking"] = new JsonObject { ["steps"] = breaking };
+            rules.Breaking = new() { Steps = breaking };
         if (back)
         {
             if (regrowing.Count > 0)
-                rules["regrowing"] = new JsonObject { ["steps"] = regrowing };
-            rules["regrows_after"] = updatesInAll;
+                rules.Regrowing = new() { Steps = regrowing };
+            rules.RegrowsAfter = updatesInAll;
         }
         else if (regrowing.Count > 0)
         {
@@ -449,7 +448,7 @@ internal sealed partial class EngineLayouts
         }
 
         if (sound is not null)
-            rules["break_sound"] = sound;
+            rules.BreakSound = sound;
         return blocks;
     }
 
@@ -522,25 +521,24 @@ internal sealed partial class EngineLayouts
     /// whose pictures those are; none for a kind of block the scope shows nothing for.
     /// </summary>
     /// <exception cref="InvalidDataException">The scope's pictures are not one for each tile, or differ from what a bomb shows.</exception>
-    private List<int> AddSight(JsonObject rules, RoomCollisionType collision, string reaction, int width, int height, bool showsItselfAgain = false)
+    private List<int> AddSight(BlockTypeData rules, RoomCollisionType collision, string reaction, int width, int height, bool showsItselfAgain = false)
     {
         if (!Sight().TryGetValue((collision.ToString(), reaction), out int[]? parts))
             return [];
         if (parts.Length != width * height)
             throw new InvalidDataException($"The X-ray scope shows the {collision} block {reaction} with {parts.Length} pictures, and it has {width * height} tiles.");
-        rules["revealed_by_sight"] = true;
-        JsonObject pictures = rules["pictures"]?.AsObject() ?? [];
-        if (pictures["intact"]?.GetValue<string>() is { } bombed && parts.Any(part => SharedPicture(part) != bombed))
+        rules.RevealedBySight = true;
+        BlockPicturesData pictures = rules.Pictures ?? new BlockPicturesData();
+        if (pictures.Intact is { } bombed && parts.Any(part => SharedPicture(part) != bombed))
             throw new InvalidDataException($"The X-ray scope and a bomb show the {collision} block {reaction} differently.");
-        pictures.Remove("intact");
+        pictures.Intact = null;
         if (parts.Distinct().Count() == 1)
-            pictures["intact"] = SharedPicture(parts[0]);
+            pictures.Intact = SharedPicture(parts[0]);
         else
-            pictures["intact_parts"] = new JsonArray([.. parts.Select(part => (JsonNode)SharedPicture(part))]);
-        if (rules["pictures"] is null)
-            rules["pictures"] = pictures;
+            pictures.IntactParts = [.. parts.Select(part => SharedPicture(part))];
+        rules.Pictures ??= pictures;
         if (parts.Length == 1 && !showsItselfAgain)
-            rules["hides_again"] = true;
+            rules.HidesAgain = true;
         return [.. parts];
     }
 
@@ -649,7 +647,7 @@ internal sealed partial class EngineLayouts
     /// it. Gives the block whose picture that is.
     /// </summary>
     /// <exception cref="InvalidDataException">The change draws other than one picture, or different pictures over the block's parts.</exception>
-    private int AddReveal(JsonObject rules, LastingBlockReactionChange reveal, int width, int height)
+    private int AddReveal(BlockTypeData rules, LastingBlockReactionChange reveal, int width, int height)
     {
         if (reveal.Frames.Count != 1)
             throw new InvalidDataException($"A bomb's showing of a block draws {reveal.Frames.Count} pictures, where one was expected.");
@@ -674,8 +672,8 @@ internal sealed partial class EngineLayouts
             }
         }
 
-        rules["hidden_until"] = Revealers();
-        rules["pictures"] = new JsonObject { ["intact"] = SharedPicture(shown!.Value) };
+        rules.HiddenUntil = Revealers();
+        rules.Pictures = new() { Intact = SharedPicture(shown!.Value) };
         return shown.Value;
     }
 }

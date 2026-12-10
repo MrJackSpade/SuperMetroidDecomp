@@ -33,35 +33,35 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static JsonObject MapFramingData(MapFraming framing) => new()
     {
-        ["cell"] = GameplayHudDefinitions.MinimapSquarePixels,
-        ["screen_width"] = ScreenGeometry.ScreenWidthPixels,
-        ["screen_height"] = ScreenGeometry.ScreenHeightPixels,
+        Cell = GameplayHudDefinitions.MinimapSquarePixels,
+        ScreenWidth = ScreenGeometry.ScreenWidthPixels,
+        ScreenHeight = ScreenGeometry.ScreenHeightPixels,
         // The opening of the frame the map shows through, in the frame's own picture.
-        ["opening"] = new JsonObject
+        Opening = new()
         {
-            ["x"] = MapFrameDefinitions.OpeningCorner.X, ["y"] = MapFrameDefinitions.OpeningCorner.Y,
-            ["width"] = MapFrameDefinitions.OpeningSize.X, ["height"] = MapFrameDefinitions.OpeningSize.Y,
+            X = MapFrameDefinitions.OpeningCorner.X, Y = MapFrameDefinitions.OpeningCorner.Y,
+            Width = MapFrameDefinitions.OpeningSize.X, Height = MapFrameDefinitions.OpeningSize.Y,
         },
-        ["centre_line"] = framing.CentreLine,
-        ["left_edge"] = framing.LeftEdge,
-        ["right_edge"] = framing.RightEdge,
-        ["top_edge"] = framing.TopEdge,
-        ["bottom_edge"] = framing.BottomEdge,
-        ["centre_column"] = MapFramingDefinitions.CentreColumn,
-        ["row_middle_above_centre"] = MapFramingDefinitions.RowMiddleAboveCentredLine,
-        ["here_leftmost"] = MapFramingDefinitions.MarkerLeftmostColumn,
-        ["here_rightmost"] = MapFramingDefinitions.MarkerRightmostColumn,
-        ["here_top"] = MapFramingDefinitions.MarkerTopLine,
-        ["lowest_map_top"] = MapFramingDefinitions.LowestMapTop,
+        CentreLine = framing.CentreLine,
+        LeftEdge = framing.LeftEdge,
+        RightEdge = framing.RightEdge,
+        TopEdge = framing.TopEdge,
+        BottomEdge = framing.BottomEdge,
+        CentreColumn = MapFramingDefinitions.CentreColumn,
+        RowMiddleAboveCentre = MapFramingDefinitions.RowMiddleAboveCentredLine,
+        HereLeftmost = MapFramingDefinitions.MarkerLeftmostColumn,
+        HereRightmost = MapFramingDefinitions.MarkerRightmostColumn,
+        HereTop = MapFramingDefinitions.MarkerTopLine,
+        LowestMapTop = MapFramingDefinitions.LowestMapTop,
         // The cells its bounds are taken to be while none of it shows.
-        ["unrevealed"] = new JsonObject
+        Unrevealed = new()
         {
-            ["left"] = MapFramingDefinitions.UnrevealedLeftColumn, ["right"] = MapFramingDefinitions.UnrevealedRightColumn,
-            ["top"] = MapFramingDefinitions.UnrevealedTopRow, ["bottom"] = MapFramingDefinitions.UnrevealedBottomRow,
+            Left = MapFramingDefinitions.UnrevealedLeftColumn, Right = MapFramingDefinitions.UnrevealedRightColumn,
+            Top = MapFramingDefinitions.UnrevealedTopRow, Bottom = MapFramingDefinitions.UnrevealedBottomRow,
         },
         // How the map is moved: VARIA's smooth map controls (#3032).
-        ["scroll_top_speed"] = VariaMap.ScrollTopSpeed,
-        ["scroll_speed_every"] = VariaMap.ScrollSpeedEvery,
+        ScrollTopSpeed = VariaMap.ScrollTopSpeed,
+        ScrollSpeedEvery = VariaMap.ScrollSpeedEvery,
     };
 
     /// <summary>
@@ -70,8 +70,8 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static JsonObject MapHighlightData(ScreenContent screens) => new()
     {
-        ["first_updates"] = new MapHighlightAnimation(screens.Maps.HighlightCycle).player.UpdatesLeft,
-        ["updates"] = new JsonArray([.. screens.Maps.HighlightCycle.Frames.Select(look => (JsonNode)screens.Maps.HighlightCycle.Duration(look))]),
+        FirstUpdates = new MapHighlightAnimation(screens.Maps.HighlightCycle).player.UpdatesLeft,
+        Updates = [.. screens.Maps.HighlightCycle.Frames.Select(look => screens.Maps.HighlightCycle.Duration(look))],
     };
 
     /// <summary>
@@ -81,12 +81,12 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private JsonObject MapArrowData(ScreenContent screens, MapFraming framing, string folder)
     {
-        var arrows = new JsonObject();
+        var arrows = new();
         foreach (MapScrollDirection direction in MapScrollControls.Directions)
         {
             string frame = MapSpriteDefinitions.Names[MapArrowDefinitions.ArrowPictures[direction]];
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
-            var looks = new JsonArray();
+            var looks = [];
             foreach (MapHighlightFrame look in screens.Maps.HighlightCycle.Frames)
             {
                 looks.Add(_sheets.WriteSprite(
@@ -94,7 +94,7 @@ public sealed partial class EngineAssetWriter
             }
 
             var at = screens.Maps.Arrows.Get(direction).Position;
-            arrows[Named(direction)] = new JsonObject { ["x"] = at.X - originX, ["y"] = at.Y + framing.ArrowDrop - originY, ["pictures"] = looks };
+            arrows[Named(direction)] = new() { X = at.X - originX, Y = at.Y + framing.ArrowDrop - originY, Pictures = looks };
         }
 
         return arrows;
@@ -112,13 +112,13 @@ public sealed partial class EngineAssetWriter
         {
             string frame = MapSpriteDefinitions.Names[sprite];
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
-            return new JsonObject
+            return new()
             {
-                ["picture"] = _sheets.WriteSprite(
+                Picture = _sheets.WriteSprite(
                     _tree, SpriteSheetId.MapSprites, frame, $"{folder}/map_{EngineSheets.FileName(frame)}.png",
                     MapSpriteShades.Drawn(screen, MapSpriteColouring.Markers).Key),
-                ["updates"] = updates,
-                ["offset"] = At(-originX, -originY),
+                Updates = updates,
+                Offset = At(-originX, -originY),
             };
         }
 
@@ -133,14 +133,14 @@ public sealed partial class EngineAssetWriter
         }
 
         // The first look, cut short the first time; the rest; and the first again as the pulse comes round to it.
-        var steps = new JsonArray(Step(looks[0].Shown, new MapIndicatorPulse().player.UpdatesLeft));
+        var steps = [Step(looks[0].Shown, new MapIndicatorPulse().player.UpdatesLeft)];
         foreach (AnimationBeat<MapSpriteId, MapIndicatorCue>.Frame look in looks.Skip(1))
             steps.Add(Step(look.Shown, look.Duration));
         JsonObject round = Step(looks[0].Shown, looks[0].Duration);
         if (cue is not null)
-            round["cues"] = new JsonArray(cue);
+            round.Cues = [cue];
         steps.Add(round);
-        return new JsonObject { ["steps"] = steps, ["loops_to"] = 1 };
+        return new() { Steps = steps, LoopsTo = 1 };
     }
 
     /// <summary>
@@ -149,18 +149,18 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private JsonArray SaveMapMarkers(ScreenContent screens, AreaId area, string folder)
     {
-        var markers = new JsonArray();
+        var markers = [];
         JsonObject Marker(MapSpriteId sprite, Position16<MapPixels> at, int column, int row, string when)
         {
             string frame = MapSpriteDefinitions.Names[sprite];
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
-            return new JsonObject
+            return new()
             {
-                ["column"] = column, ["row"] = row,
-                ["picture"] = _sheets.WriteSprite(
+                Column = column, Row = row,
+                Picture = _sheets.WriteSprite(
                     _tree, SpriteSheetId.MapSprites, frame, $"{folder}/{EngineSheets.FileName(frame)}.png",
                     MapSpriteShades.Drawn(MapSpriteScreen.FileSelect, MapSpriteColouring.Markers).Key),
-                ["x"] = at.X - originX, ["y"] = at.Y - originY, ["when"] = when,
+                X = at.X - originX, Y = at.Y - originY, When = when,
             };
         }
 
@@ -209,14 +209,14 @@ public sealed partial class EngineAssetWriter
             string frame = MapSpriteDefinitions.Names[sprite];
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
             JsonObject at = At(x - originX, y - originY);
-            at["picture"] = _sheets.WriteSprite(
+            at.Picture = _sheets.WriteSprite(
                 _tree, SpriteSheetId.MapSprites, frame, $"{folder}/{EngineSheets.FileName(frame)}_{Named(colouring)}.png",
                 MapSpriteShades.Drawn(MapSpriteScreen.FileSelect, colouring).Key);
             return at;
         }
 
-        var areas = new JsonObject();
-        var frames = new JsonObject();
+        var areas = new();
+        var frames = new();
         foreach (ZebesArea zebes in Enum.GetValues<ZebesArea>())
         {
             AreaId area = AreaIds.Area(zebes);
@@ -225,48 +225,48 @@ public sealed partial class EngineAssetWriter
             JsonObject lit = Sprite(MapSpriteDefinitions.WorldLabels[zebes], MapSpriteColouring.Labels, labelAt.X, labelAt.Y);
             JsonObject dim = Sprite(MapSpriteDefinitions.WorldLabels[zebes], MapSpriteColouring.DimLabels, labelAt.X, labelAt.Y);
             FileSelectMapWindowMotion reveal = FileSelectMapWindowMotions.Get(zebes);
-            areas[name] = new JsonObject
+            areas[name] = new()
             {
-                ["backdrop"] = Colour(screens.Backdrops.World(area)),
+                Backdrop = Colour(screens.Backdrops.World(area)),
                 // The planet and the area's glow over it, each a whole picture in the colours this area gives the planet.
-                ["foreground"] = _sheets.WriteSprite(
+                Foreground = _sheets.WriteSprite(
                     _tree, ScreenPictureSheetDefinitions.AreaMapForegrounds[area], AreaMapPictures.WorldForegroundFrame, $"{folder}/world_{name}_foreground.png"),
-                ["glow"] = _sheets.WriteSprite(
+                Glow = _sheets.WriteSprite(
                     _tree, ScreenPictureSheetDefinitions.AreaMapBackgrounds[area], AreaMapPictures.WorldBackgroundFrame, $"{folder}/world_{name}_glow.png"),
-                ["label"] = new JsonObject
+                Label = new()
                 {
-                    ["x"] = lit["x"]!.GetValue<int>(), ["y"] = lit["y"]!.GetValue<int>(),
-                    ["lit"] = lit["picture"]!.GetValue<string>(), ["dim"] = dim["picture"]!.GetValue<string>(),
+                    X = lit.X, Y = lit.Y,
+                    Lit = lit.Picture, Dim = dim.Picture,
                 },
                 // The window onto the area's map opens from its name: how long its edges move, and how far each
                 // moves an update, in 65536ths of a pixel.
-                ["label_at"] = At(labelAt.X, labelAt.Y),
-                ["reveal"] = new JsonObject
+                LabelAt = At(labelAt.X, labelAt.Y),
+                Reveal = new()
                 {
-                    ["updates"] = reveal.MovingUpdates, ["left"] = reveal.Left.RawValue, ["right"] = reveal.Right.RawValue,
-                    ["top"] = reveal.Top.RawValue, ["bottom"] = reveal.Bottom.RawValue,
+                    Updates = reveal.MovingUpdates, Left = reveal.Left.RawValue, Right = reveal.Right.RawValue,
+                    Top = reveal.Top.RawValue, Bottom = reveal.Bottom.RawValue,
                 },
             };
 
             // The frame of the area's map lies as far up the screen as the old game scrolls it; one the assets
             // lists as showing nothing has no picture.
             string roomFrame = AreaMapPictures.RoomFrameName(area);
-            frames[name] = new JsonObject
+            frames[name] = new()
             {
-                ["picture"] = _sheets.SpriteIsBlank(SpriteSheetId.RoomMapPictures, roomFrame)
+                Picture = _sheets.SpriteIsBlank(SpriteSheetId.RoomMapPictures, roomFrame)
                     ? "" : _sheets.WriteSprite(_tree, SpriteSheetId.RoomMapPictures, roomFrame, $"{folder}/frame_{name}.png"),
-                ["x"] = 0, ["y"] = -FileSelectMapDefinitions.RoomFrameVerticalScroll,
+                X = 0, Y = -FileSelectMapDefinitions.RoomFrameVerticalScroll,
             };
         }
 
         // The places a game can be saved at that this map marks, by the entry point a game saved there resumes at.
-        var stations = new JsonObject();
+        var stations = new();
         foreach (LoadStation station in LoadStationDefinitions.Usable.Where(MapSaveMarkers.IsMarked))
         {
             Position16<MapPixels> marker = screens.Maps.SaveMarkers.Get(station), anchor = FileSelectMapLoadAnchors.Get(station);
-            stations[SavedEntryPoint(station)] = new JsonObject
+            stations[SavedEntryPoint(station)] = new()
             {
-                ["area"] = Named(station.Area), ["x"] = marker.X, ["y"] = marker.Y, ["anchor"] = At(anchor.X, anchor.Y),
+                Area = Named(station.Area), X = marker.X, Y = marker.Y, Anchor = At(anchor.X, anchor.Y),
             };
         }
 
@@ -276,56 +276,56 @@ public sealed partial class EngineAssetWriter
         // The load's fade takes a level an update from full, so its length is the number of levels.
         if (FileSelectMapDefinitions.LoadFadeFrames != DisplayBrightness.StepsFromBlackToFull)
             throw new InvalidDataException("The old load from the map fades for other than one update a level of brightness, which the Godot screen fades by.");
-        _tree.WriteData("menus/save_map.json", new JsonObject
+        _tree.WriteData("menus/save_map.json", new()
         {
-            ["fade_levels"] = DisplayBrightness.StepsFromBlackToFull,
-            ["entry"] = new JsonObject
+            FadeLevels = DisplayBrightness.StepsFromBlackToFull,
+            Entry = new()
             {
-                ["black_updates"] = FileSelectMapDefinitions.EntryBlackHoldUpdates,
-                ["left"] = FileSelectMapDefinitions.EntryWindowLeft, ["right"] = FileSelectMapDefinitions.EntryWindowRight,
-                ["top"] = FileSelectMapDefinitions.EntryWindowTop, ["speed"] = FileSelectMapDefinitions.EntryWindowSpeed,
+                BlackUpdates = FileSelectMapDefinitions.EntryBlackHoldUpdates,
+                Left = FileSelectMapDefinitions.EntryWindowLeft, Right = FileSelectMapDefinitions.EntryWindowRight,
+                Top = FileSelectMapDefinitions.EntryWindowTop, Speed = FileSelectMapDefinitions.EntryWindowSpeed,
             },
-            ["world"] = new JsonObject
+            World = new()
             {
-                ["title"] = Sprite(
+                Title = Sprite(
                     MapSpriteId.WorldTitle, MapSpriteColouring.Labels, FileSelectMapDefinitions.WorldTitlePosition.X, FileSelectMapDefinitions.WorldTitlePosition.Y),
-                ["order"] = new JsonArray([.. FileSelectMapAreaOrder.Labels.Select(zebes => (JsonNode)Named(AreaIds.Area(zebes)))]),
-                ["areas"] = areas,
+                Order = [.. FileSelectMapAreaOrder.Labels.Select(zebes => Named(AreaIds.Area(zebes)))],
+                Areas = areas,
             },
-            ["room"] = new JsonObject
+            Room = new()
             {
-                ["backdrop"] = Colour(screens.Backdrops.Menus),
-                ["frames"] = frames,
-                ["map"] = map,
-                ["area_folder"] = areaFolder,
-                ["highlight"] = MapHighlightData(screens),
-                ["arrows"] = MapArrowData(screens, framing, folder),
-                ["marker"] = new JsonObject
+                Backdrop = Colour(screens.Backdrops.Menus),
+                Frames = frames,
+                Map = map,
+                AreaFolder = areaFolder,
+                Highlight = MapHighlightData(screens),
+                Arrows = MapArrowData(screens, framing, folder),
+                Marker = new()
                 {
-                    ["backing"] = backing,
+                    Backing = backing,
                     // Each time the pulse comes round, the backing shows or hides.
-                    ["pulse"] = MapIndicatorPulse(MapSpriteScreen.FileSelect, folder, "completed"),
+                    Pulse = MapIndicatorPulse(MapSpriteScreen.FileSelect, folder, "completed"),
                 },
             },
-            ["return"] = new JsonObject
+            Return = new()
             {
-                ["setup_updates"] = FileSelectMapDefinitions.ReturnSetupFrames,
-                ["inset"] = FileSelectMapDefinitions.ReturnWindowInset,
-                ["fewer_updates"] = FileSelectMapDefinitions.ReturnWindowTimerReduction,
+                SetupUpdates = FileSelectMapDefinitions.ReturnSetupFrames,
+                Inset = FileSelectMapDefinitions.ReturnWindowInset,
+                FewerUpdates = FileSelectMapDefinitions.ReturnWindowTimerReduction,
             },
-            ["load"] = new JsonObject
+            Load = new()
             {
-                ["prelude_updates"] = FileSelectMapDefinitions.LoadPreludeFrames,
-                ["black_updates"] = FileSelectMapDefinitions.LoadBlackFrames,
+                PreludeUpdates = FileSelectMapDefinitions.LoadPreludeFrames,
+                BlackUpdates = FileSelectMapDefinitions.LoadBlackFrames,
             },
-            ["stations"] = stations,
-            ["sounds"] = new JsonObject
+            Stations = stations,
+            Sounds = new()
             {
-                ["confirm"] = EngineNames.Sound(SamusSound.MenuConfirm),
-                ["expand"] = EngineNames.Sound(SamusSound.MapExpand),
-                ["return"] = EngineNames.Sound(SamusSound.MapReturn),
-                ["scroll"] = EngineNames.Sound(SamusSound.MapScroll),
-                ["highlight"] = EngineNames.Sound(RoomSound.PauseBeep),
+                Confirm = EngineNames.Sound(SamusSound.MenuConfirm),
+                Expand = EngineNames.Sound(SamusSound.MapExpand),
+                Return = EngineNames.Sound(SamusSound.MapReturn),
+                Scroll = EngineNames.Sound(SamusSound.MapScroll),
+                Highlight = EngineNames.Sound(RoomSound.PauseBeep),
             },
         });
     }

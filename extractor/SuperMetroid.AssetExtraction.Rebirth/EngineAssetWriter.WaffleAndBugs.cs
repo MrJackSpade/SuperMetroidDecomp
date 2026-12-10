@@ -38,27 +38,27 @@ public sealed partial class EngineAssetWriter
         if (NuclearWaffleDefinitions.ProjectileLinks != 4 || NuclearWaffleDefinitions.SpriteLinks != 3)
             throw new InvalidDataException("The Nuclear Waffle has other than four links that burn and three between them, which its Godot scene has.");
 
-        EngineEnemy waffle = Enemy("enemies/nuclear_waffle.json", "NuclearWaffle", EnemyDefinitionId.NuclearWaffle).BodyColliders("Head");
+        var waffle = Enemy<NuclearWaffleValues>("enemies/nuclear_waffle.json", EnemyDefinitionId.NuclearWaffle).BodyColliders("Head");
 
         // A burning link is one of its shots, as the old one was, of the old one's size and damage. It shows nothing
         // itself, the waffle drawing its chain, and moves nothing itself, the waffle placing it. A shot that meets it is
         // stopped, and it stays: the old one is an indestructible dud.
         waffle.Shot("link", RoomEnemyProjectileKind.NuclearWaffleBody, static (_, shot, projectile) =>
         {
-            shot["scene"] = "res://game/enemies/nuclear_waffle/nuclear_waffle_link.tscn";
-            projectile["meeting_terrain"] = "passes_through";
-            projectile["met_by_shot"] = "stops";
+            shot.Scene = "res://game/enemies/nuclear_waffle/nuclear_waffle_link.tscn";
+            projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
+            projectile.MetByShot = ProjectileMetBy.Stops;
         });
         waffle.ProjectileData("enemies/nuclear_waffle_link.json", "NuclearWaffleLink", ("dud_sound", EngineNames.Sound(SamusSound.DudShot)));
         waffle
-            .Value("sweep_middle", (start + end) / 2)
-            .Value("sweep_reach", (end - start) / 2)
-            .Value("surface_reach", (falls - rises) / 2)
-            .Value("link_spacing", forward.SegmentSpacing)
-            .Value("splash_effect", waffle.SpawnedEffect("splash", RoomEffectActorKind.NuclearWaffleSplash))
-            .Value("left_burst_effect", waffle.SpawnedEffect("left_burst", RoomEffectActorKind.NuclearWaffleLeftExplosion))
-            .Value("right_burst_effect", waffle.SpawnedEffect("right_burst", RoomEffectActorKind.NuclearWaffleRightExplosion))
-            .Value("surface_sound", EngineNames.Sound(NuclearWaffleDefinitions.TurnSoundEffect))
+            .With(v => v.SweepMiddle = (start + end) / 2)
+            .With(v => v.SweepReach = (end - start) / 2)
+            .With(v => v.SurfaceReach = (falls - rises) / 2)
+            .With(v => v.LinkSpacing = forward.SegmentSpacing)
+            .With(v => v.SplashEffect = waffle.SpawnedEffect("splash", RoomEffectActorKind.NuclearWaffleSplash))
+            .With(v => v.LeftBurstEffect = waffle.SpawnedEffect("left_burst", RoomEffectActorKind.NuclearWaffleLeftExplosion))
+            .With(v => v.RightBurstEffect = waffle.SpawnedEffect("right_burst", RoomEffectActorKind.NuclearWaffleRightExplosion))
+            .With(v => v.SurfaceSound = EngineNames.Sound(NuclearWaffleDefinitions.TurnSoundEffect))
             .Looks(NuclearWaffleAnimations.Segments, NuclearWaffleAnimations.StartingWith, ("head", NuclearWaffleSegment.BodyLoop))
             .SpawnedLook("link", NuclearWaffleProjectileAnimations.Segments, NuclearWaffleProjectileAnimations.StartingAt[NuclearWaffleProjectileSegment.Churning],
                 EngineEnemy.EndsOnly)
@@ -74,7 +74,7 @@ public sealed partial class EngineAssetWriter
     /// projectile does, any shot of Samus's that meets it shoots it down into a burst where it is, which still hurts
     /// to the touch, and as the burst ends it leaves what a Kago leaves. Writes the bug's own data file too.
     /// </summary>
-    private EngineEnemy WithKagoBug(EngineEnemy kago) => kago.Shot("bug", RoomEnemyProjectileKind.KagoBug, (_, shot, projectile) =>
+    private EngineEnemy<KagoValues> WithKagoBug(EngineEnemy<KagoValues> kago) => kago.Shot("bug", RoomEnemyProjectileKind.KagoBug, (_, shot, projectile) =>
     {
         EnemyProjectileDefinition old = EnemyProjectileDefinitionCatalog.Definitions[RoomEnemyProjectileKind.KagoBug];
         if (old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact))
@@ -109,18 +109,18 @@ public sealed partial class EngineAssetWriter
             || burst[^1] is not AnimationBeat<EnemyProjectileFrameId, KagoBugProjectileCue>.Event { Raised.Kind: KagoBugProjectileCueKind.Delete })
             throw new InvalidDataException("The burst of a Kago's bug does not end by leaving its drop and then taking itself away.");
 
-        shot["scene"] = "res://game/enemies/kago/kago_bug.tscn";
-        projectile["timeline"] = Look("waiting", KagoBugProjectileSegment.Waiting);
+        shot.Scene = "res://game/enemies/kago/kago_bug.tscn";
+        projectile.Timeline = Look("waiting", KagoBugProjectileSegment.Waiting);
         // Her shots meet it only once it is clear of its hive, which its own class says; met, it is shot down.
-        projectile["met_by_shot"] = "destroyed";
-        projectile["shot_timeline"] = kago.SpawnedTimeline("bug_shot", burst, null, cue);
-        projectile["picture_offset"] = EngineEnemy.NoOffset();
+        projectile.MetByShot = ProjectileMetBy.Destroyed;
+        projectile.ShotTimeline = kago.SpawnedTimeline("bug_shot", burst, null, cue);
+        projectile.PictureOffset = EngineEnemy.NoOffset();
         // Its own class moves it against the blocks.
-        projectile["meeting_terrain"] = "passes_through";
+        projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
         if (Drops(kago.Definition.Drops) is { } drops)
-            projectile["drops"] = drops;
+            projectile.Drops = drops;
 
-        var data = new JsonObject();
+        var data = new();
         EngineDefaults.Fill(data, "KagoBug");
         void Set(string name, JsonNode? value)
         {

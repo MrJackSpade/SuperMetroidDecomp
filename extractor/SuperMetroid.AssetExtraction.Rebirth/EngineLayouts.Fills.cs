@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Rooms;
 using SuperMetroid.Core.Rooms.LevelData;
 using SuperMetroid.Core.Spatial;
@@ -43,11 +42,11 @@ internal sealed partial class EngineLayouts
         {
             if (cell.X < 0 || cell.Y < 0 || cell.X >= width || cell.Y >= layout.Rows.Count)
                 throw new InvalidDataException($"The layout {path} is given a block to fill at {cell}, outside its level.");
-            foreach ((string name, JsonNode? patch) in layout.Patches)
+            foreach ((string name, TerrainPatchData patch) in layout.Patches)
             {
-                int left = patch!["column"]!.GetValue<int>(), top = patch["row"]!.GetValue<int>();
-                var rows = patch["rows"]!.AsArray();
-                if (cell.X >= left && cell.X < left + rows[0]!.GetValue<string>().Length && cell.Y >= top && cell.Y < top + rows.Count)
+                int left = patch.Column, top = patch.Row;
+                List<string> rows = patch.Rows;
+                if (cell.X >= left && cell.X < left + rows[0].Length && cell.Y >= top && cell.Y < top + rows.Count)
                     throw new InvalidDataException($"The layout {path} is given a block to fill at {cell}, which its patch {name}, given before, covers.");
             }
 
@@ -57,8 +56,7 @@ internal sealed partial class EngineLayouts
             layout.Rows[cell.Y] = string.Concat(row.AsSpan(0, cell.X), letter.ToString(), row.AsSpan(cell.X + 1));
 
             // A door's cap the fill covers is gone with its blocks: no cap is placed there (#4507).
-            foreach (JsonNode? capped in layout.BlueCaps.Where(capped => capped!["x"]!.GetValue<int>() == cell.X && capped["y"]!.GetValue<int>() == cell.Y).ToList())
-                layout.BlueCaps.Remove(capped);
+            layout.BlueCaps.RemoveAll(capped => capped.X == cell.X && capped.Y == cell.Y);
         }
     }
 

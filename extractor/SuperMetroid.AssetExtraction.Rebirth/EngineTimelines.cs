@@ -1,4 +1,4 @@
-using System.Text.Json.Nodes;
+using Rebirth.Values;
 using SuperMetroid.Core.Animation;
 
 namespace SuperMetroid.AssetExtraction.Engine;
@@ -26,7 +26,7 @@ internal static partial class EngineTimelines
     /// The cue an event becomes, or null for an event the Godot game does not hear. An event that is two things to the
     /// Godot game gives both, with <see cref="And"/> between them.
     /// </param>
-    internal static JsonObject Of<TSegment, TFrame, TEvent, TBeat, TShown>(
+    internal static TimelineData Of<TSegment, TFrame, TEvent, TBeat, TShown>(
         AnimationSegmentPlay<TSegment, TFrame, TEvent, TBeat, TShown> segments, Animation<TSegment> animation, Func<TFrame, string> picture,
         Func<TEvent, string?> cue)
         where TSegment : struct
@@ -66,7 +66,7 @@ internal static partial class EngineTimelines
     }
 
     /// <summary>The timeline of one whole segment, played once or over and over.</summary>
-    internal static JsonObject Of<TSegment, TFrame, TEvent, TBeat, TShown>(
+    internal static TimelineData Of<TSegment, TFrame, TEvent, TBeat, TShown>(
         AnimationSegmentPlay<TSegment, TFrame, TEvent, TBeat, TShown> segments, TSegment segment, bool loops, Func<TFrame, string> picture,
         Func<TEvent, string?> cue)
         where TSegment : struct
@@ -79,13 +79,13 @@ internal static partial class EngineTimelines
     /// <summary>
     /// The timeline of beats played once and then, where there is a cycle, of the cycle's beats played over and over.
     /// </summary>
-    internal static JsonObject Of<TFrame, TEvent>(
+    internal static TimelineData Of<TFrame, TEvent>(
         IEnumerable<IAnimationBeat<TFrame, TEvent>> lead, IEnumerable<IAnimationBeat<TFrame, TEvent>>? cycle, Func<TFrame, string> picture,
         Func<TEvent, string?> cue)
         where TFrame : struct
         where TEvent : notnull
     {
-        var steps = new JsonArray();
+        var steps = new List<TimelineStepData>();
         var pending = new List<string>();
         string shown = "";
         int? restsOn = null;
@@ -94,13 +94,10 @@ internal static partial class EngineTimelines
         {
             if (updates <= 0)
                 throw new InvalidDataException("An animation shows a frame for no updates, which a timeline cannot.");
-            var step = new JsonObject { ["picture"] = path, ["updates"] = updates };
+            var step = new TimelineStepData { Picture = path, Updates = updates };
             if (pending.Count > 0)
             {
-                var cues = new JsonArray();
-                foreach (string raised in pending)
-                    cues.Add(raised);
-                step["cues"] = cues;
+                step.Cues = [.. pending];
                 pending.Clear();
             }
 
@@ -149,7 +146,6 @@ internal static partial class EngineTimelines
             return true;
         }
 
-        var timeline = new JsonObject();
         if (Play(lead) && cycle is not null)
         {
             // Cues left over from the lead are reached once, as the cycle first begins; cues left over at the cycle's
@@ -181,9 +177,6 @@ internal static partial class EngineTimelines
 
         if (steps.Count == 0)
             throw new InvalidDataException("An animation shows no frame.");
-        timeline["steps"] = steps;
-        if (restsOn is { } loopsTo)
-            timeline["loops_to"] = loopsTo;
-        return timeline;
+        return new TimelineData { Steps = steps, LoopsTo = restsOn };
     }
 }

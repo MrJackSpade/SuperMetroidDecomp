@@ -100,11 +100,11 @@ public sealed partial class EngineAssetWriter
             string file = $"enemies/chozo_statue_{EngineSheets.FileName(site.ToString())}.json";
             // Its hurtbox is there for Samus's shots to be spent on, as the cartridge's are on its size: its reactions
             // harm it by none. Each statue is drawn from the sheet its own rooms draw it from, which is not the other's.
-            EngineEnemy statue = EnemyPlacedIn(file, "ChozoStatue", EnemyDefinitionId.Chozo, stands.Select(stood => stood.Population))
+            var statue = EnemyPlacedIn<ChozoStatueValues>(file, EnemyDefinitionId.Chozo, stands.Select(stood => stood.Population))
                 .BodyColliders("Body", "Solid", "Hurtbox")
                 .Collider("Hand", hand.X - at.X, hand.Y - at.Y, EngineRoomObjects.Block, EngineRoomObjects.Block)
-                .Value("footstep_depth", ChozoStatueRoomDefinitions.FootstepDepth)
-                .Value("lowering_delay", ChozoStatueFxData.LoweringDelay)
+                .With(v => v.FootstepDepth = ChozoStatueRoomDefinitions.FootstepDepth)
+                .With(v => v.LoweringDelay = ChozoStatueFxData.LoweringDelay)
                 // It shows its own colours, which no other enemy does.
                 .PictureSets("_own")
                 .ShadedSet("_own", definition.Shade.Key)
@@ -118,21 +118,21 @@ public sealed partial class EngineAssetWriter
             TerrainChange crumble = ChozoStatueObjectDefinitions.CrumblePlug;
             if (crumble.FirstFrameDelay != 1)
                 throw new InvalidDataException($"A Chozo statue's plug first breaks up {crumble.FirstFrameDelay} updates after it is made, where its effect shows from the update it is left.");
-            var crumbling = new JsonArray();
+            var crumbling = [];
             for (int index = 0; index < crumble.Frames.Count; index++)
             {
                 TerrainChangeFrame frame = crumble.Frames[index];
                 if (frame.SoundBefore is not null)
                     throw new InvalidDataException("A Chozo statue's plug breaks up with a sound, which its effect does not ask for.");
                 if (Layouts.BreakupPicture(frame.Draw) is { } picture)
-                    crumbling.Add(new JsonObject { ["picture"] = picture, ["updates"] = frame.Updates });
+                    crumbling.Add(new() { Picture = picture, Updates = frame.Updates });
                 else if (index != crumble.Frames.Count - 1)
                     throw new InvalidDataException("A Chozo statue's plug is gone before its last frame of breaking up.");
             }
 
             string crumbleFile = $"{statue.Folder}/plug_crumble.json";
-            _tree.WriteData(crumbleFile, new JsonObject { ["steps"] = crumbling });
-            statue.Value("plug_crumble", crumbleFile);
+            _tree.WriteData(crumbleFile, new() { Steps = crumbling });
+            statue.With(v => v.PlugCrumble = crumbleFile);
 
             IEnumerable<(RoomDefinition Room, RoomStateSettings State)> everyState = EngineLayouts.States().Where(placed => rooms.Contains(placed.Room));
             switch (site)
@@ -143,8 +143,8 @@ public sealed partial class EngineAssetWriter
                         Layouts.Patch(room, state, ChozoPlugGonePatch, definition.HandBlock, Layouts.PatchCells(directory, Drawn(ChozoStatueDraw.LowerNorfairClearedHand)));
                     // The plug its hand pulls, which breaks up where it was.
                     Position16<RoomPixels> plug = definition.HandBlock.ToRoomPixels();
-                    statue.Value("hand_patch", ChozoPlugGonePatch)
-                        .Group("hand_plug", new JsonObject { ["x"] = plug.X, ["y"] = plug.Y });
+                    statue.With(v => v.HandPatch = ChozoPlugGonePatch)
+                        .With(v => v.HandPlug = new() { X = plug.X, Y = plug.Y });
                     break;
                 }
 
@@ -200,17 +200,17 @@ public sealed partial class EngineAssetWriter
                     _tree.WriteData(dustFile, SharedTimeline(dustFile, dust, dustCycle, EnemySheetDefinitions.ProjectileFrameName,
                         static (EnemyProjectileCommonCue cue) => cue is EnemyProjectileCommonCue.Scatter or EnemyProjectileCommonCue.Signal { Kind: EnemyProjectileCommonCueKind.Delete }
                             ? null
-                            : throw new InvalidDataException($"The dust of a Chozo statue's footstep raises {cue}, which this does not know.")));
-                    statue.Value("way_patch", ChozoWayOpenPatch)
-                        .Value("shut_patch", ChozoWayShutPatch)
-                        .Value("plug_patches", ChozoPlugPatches)
-                        .Value("footstep_effect", dustFile)
-                        .Group("footstep_scatter", new JsonObject
+                            : throw new InvalidDataException($"The dust of a Chozo statue's footstep raises {cue}, which this does not know.")).Serialize());
+                    statue.With(v => v.WayPatch = ChozoWayOpenPatch)
+                        .With(v => v.ShutPatch = ChozoWayShutPatch)
+                        .With(v => v.PlugPatches = ChozoPlugPatches)
+                        .With(v => v.FootstepEffect = dustFile)
+                        .With(v => v.FootstepScatter = new()
                         {
-                            ["width"] = thrown.Span.X,
-                            ["height"] = thrown.Span.Y,
-                            ["middle_x"] = thrown.Center.X,
-                            ["middle_y"] = thrown.Center.Y,
+                            Width = thrown.Span.X,
+                            Height = thrown.Span.Y,
+                            MiddleX = thrown.Center.X,
+                            MiddleY = thrown.Center.Y,
                         });
                     break;
                 }

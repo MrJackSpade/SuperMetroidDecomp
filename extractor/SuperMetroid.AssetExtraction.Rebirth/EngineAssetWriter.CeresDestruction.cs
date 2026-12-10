@@ -16,8 +16,8 @@ public sealed partial class EngineAssetWriter
     {
         const string folder = "cinematics/ceres_destruction";
         IntroCinematicArtwork artwork = IntroCinematic();
-        var timelines = new JsonObject();
-        var places = new JsonObject();
+        var timelines = new();
+        var places = new();
 
         // What drifts by the station.
         foreach (CeresDestructionActorRole role in CeresDestructionActorDefinitions.DestructionSpawnOrder)
@@ -66,8 +66,8 @@ public sealed partial class EngineAssetWriter
         // update it goes off it shows nothing.
         var blast = new SuperMetroid.Core.Samus.Projectiles.PowerBombBlastTimeline();
         var glowColours = _cartridge.Maps.Game.PowerBombGlowColors;
-        var blastOvals = new JsonArray();
-        var blastGlows = new JsonArray();
+        var blastOvals = [];
+        var blastGlows = [];
         blast.Start();
         blast.StepFrame(glowColours);
         while (blast.IsRunning)
@@ -89,37 +89,37 @@ public sealed partial class EngineAssetWriter
         CeresFlightActorDefinition starsBeyond = CeresFlightActors.RearViewActor(CeresRearViewActorRole.RearStars);
         string spaceBeyond = OnlyPicture(CeresTimeline(starsBeyond.Animation, starsBeyond.Colouring, SpriteSheetId.CeresFlightSprites, $"{folder}/space_beyond"));
         string zebes = Whole(SpriteSheetId.CeresCinematicPictures, CeresCinematicPictures.ZebesPlanet, "zebes");
-        _tree.WriteData("cinematics/ceres_destruction.json", new JsonObject
+        _tree.WriteData("cinematics/ceres_destruction.json", new()
         {
-            ["backdrop"] = Colour(artwork.CeresFlight.Backdrop),
-            ["space_beyond"] = spaceBeyond,
-            ["station_floor"] = Floor(CeresFloorShot.Station, "station_floor"),
-            ["explosion_floor"] = Floor(CeresFloorShot.Explosion, "explosion_floor"),
-            ["approach_floor"] = Floor(CeresFloorShot.ZebesApproach, "approach_floor"),
+            Backdrop = Colour(artwork.CeresFlight.Backdrop),
+            SpaceBeyond = spaceBeyond,
+            StationFloor = Floor(CeresFloorShot.Station, "station_floor"),
+            ExplosionFloor = Floor(CeresFloorShot.Explosion, "explosion_floor"),
+            ApproachFloor = Floor(CeresFloorShot.ZebesApproach, "approach_floor"),
             // The station's lights blink on the turning floor until the planet is set up, and the gunship's engine
             // flickers on the approach's floor from then: the old game's two changes of colours, step for step.
-            ["navigation_lights"] = ColourSteps(CeresDestructionSceneDefinitions.NavigationLights, shade => ShadeChange(
+            NavigationLights = ColourSteps(CeresDestructionSceneDefinitions.NavigationLights, shade => ShadeChange(
                 shade, SpriteFamily, new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
                 {
                     [$"{folder}/station_floor.png"] = [EngineSheets.SheetOf(SpriteSheetId.CeresFloor)],
                     [$"{folder}/explosion_floor.png"] = [EngineSheets.SheetOf(SpriteSheetId.CeresFloor)],
                 })),
-            ["engine_flicker"] = ColourSteps(CeresDestructionSceneDefinitions.GunshipEngineFlicker, shade => ShadeChange(
+            EngineFlicker = ColourSteps(CeresDestructionSceneDefinitions.GunshipEngineFlicker, shade => ShadeChange(
                 shade, SpriteFamily, new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
                 {
                     [$"{folder}/approach_floor.png"] = [EngineSheets.SheetOf(SpriteSheetId.CeresFloor)],
                 })),
-            ["zebes"] = zebes,
+            Zebes = zebes,
             // The stars beside the planet, which alone are shown again beyond the standard screen's sides (#4551).
-            ["zebes_stars_width"] = StarsBesidePlanet(zebes),
-            ["blast_sound"] = EngineNames.Sound(SamusSound.PowerBombExplosion),
-            ["blast_ovals"] = blastOvals,
-            ["blast_glows"] = blastGlows,
-            ["blast_height_parts"] = SuperMetroid.Core.Samus.Abilities.PowerBombExplosionDefinitions.OvalHeightParts,
-            ["blast_width_parts"] = SuperMetroid.Core.Samus.Abilities.PowerBombExplosionDefinitions.OvalWidthParts,
-            ["second_title_languages"] = new JsonArray(Languages[1]),
-            ["places"] = places,
-            ["timelines"] = timelines,
+            ZebesStarsWidth = StarsBesidePlanet(zebes),
+            BlastSound = EngineNames.Sound(SamusSound.PowerBombExplosion),
+            BlastOvals = blastOvals,
+            BlastGlows = blastGlows,
+            BlastHeightParts = SuperMetroid.Core.Samus.Abilities.PowerBombExplosionDefinitions.OvalHeightParts,
+            BlastWidthParts = SuperMetroid.Core.Samus.Abilities.PowerBombExplosionDefinitions.OvalWidthParts,
+            SecondTitleLanguages = [Languages[1]],
+            Places = places,
+            Timelines = timelines,
         });
     }
 }

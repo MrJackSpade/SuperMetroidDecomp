@@ -15,10 +15,10 @@ public sealed partial class EngineAssetWriter
     private void WriteScrollLayouts()
     {
         ScrollCellsPastRoomScreens<RoomScrollState> past = RoomScrollOverreadDecoding.Decode(_cartridge.Cartridge);
-        var layouts = new JsonObject();
+        var layouts = new();
         foreach (RoomScrollDefinition.ExplicitLayout layout in RoomScrollDefinitions.Explicit)
         {
-            var cells = new JsonArray();
+            var cells = [];
             foreach (RoomScrollState state in past.After(layout.Name))
                 cells.Add(ScrollStateName(state));
             layouts[layout.Name] = cells;

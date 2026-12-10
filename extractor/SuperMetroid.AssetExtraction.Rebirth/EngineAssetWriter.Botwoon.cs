@@ -23,7 +23,7 @@ public sealed partial class EngineAssetWriter
     /// <summary>Writes Botwoon and the patches of its wall.</summary>
     private void WriteBotwoon()
     {
-        EngineEnemy botwoon = Enemy("bosses/botwoon.json", "Botwoon", EnemyDefinitionId.Botwoon);
+        var botwoon = Enemy<BotwoonValues>("bosses/botwoon.json", EnemyDefinitionId.Botwoon);
         // The eight ways it points, clockwise from up, as the Godot Botwoon names them.
         CompassDirection[] ways =
         [
@@ -97,9 +97,9 @@ public sealed partial class EngineAssetWriter
         // Its spit flies through everything until it is out of view.
         botwoon.Shot("spit", RoomEnemyProjectileKind.BotwoonSpit, static (boss, _, projectile) =>
         {
-            projectile["timeline"] = boss.SpawnedTimeline("spit", BotwoonAnimations.SpitSegments, BotwoonAnimations.SpitFlight, NoCue);
-            projectile["picture_offset"] = EngineEnemy.NoOffset();
-            projectile["meeting_terrain"] = "passes_through";
+            projectile.Timeline = boss.SpawnedTimeline("spit", BotwoonAnimations.SpitSegments, BotwoonAnimations.SpitFlight, NoCue);
+            projectile.PictureOffset = EngineEnemy.NoOffset();
+            projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
             EngineEnemy.GoneOutOfView(projectile);
         });
 
@@ -109,41 +109,41 @@ public sealed partial class EngineAssetWriter
         // it is stopped, and it stays: Botwoon makes the old one an indestructible dud as it comes out of the wall.
         botwoon.Shot("segment", RoomEnemyProjectileKind.BotwoonBody, static (_, shot, projectile) =>
         {
-            shot["scene"] = "res://game/bosses/botwoon/botwoon_segment.tscn";
-            projectile["meeting_terrain"] = "passes_through";
-            projectile["met_by_shot"] = "stops";
-            projectile.Remove("delivers_hit");
+            shot.Scene = "res://game/bosses/botwoon/botwoon_segment.tscn";
+            projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
+            projectile.MetByShot = ProjectileMetBy.Stops;
+            projectile.DeliversHit = null;
         });
         botwoon.ProjectileData("bosses/botwoon_segment.json", "BotwoonSegment", ("dud_sound", EngineNames.Sound(SamusSound.DudShot)));
 
         IReadOnlyList<BotwoonHoleDefinition> holes = BotwoonNavigationDefinitions.Holes;
         int HoleNumber(BotwoonHole hole) => holes.Select((definition, index) => (definition, index)).Single(listed => listed.definition.Hole == hole).index;
         botwoon.BodyColliders("Hurtbox")
-            .Value("opening_delay", BotwoonFightDefinitions.OpeningDelay)
-            .Value("floor_y", BotwoonFightDefinitions.FloorY)
-            .Value("pre_fall_wait", BotwoonDeathDefinitions.PreFallWaitUpdates)
-            .Value("wall_updates", BotwoonDeathDefinitions.WallExplosionDuration)
-            .Value("wall_drops", BotwoonDeathDefinitions.WallDropCount)
-            .Value("wall_x", BotwoonDeathDefinitions.LargeExplosionLeft)
-            .Value("explosion_effect", DustFile(DustExplosionAnimation.BigExplosion))
-            .Value("wall_explosion_effect", botwoon.SpawnedEffect("wall_explosion", RoomEffectActorKind.BigExplosion))
-            .Value("smoke_effect", EffectFile(RoomEffectActorKind.SmokePuff))
-            .Value("explosion_sound", EngineNames.Sound(BotwoonSoundDefinitions.Explosion))
-            .Group("holes", EngineNames.List(holes.Select(hole => (JsonNode)new JsonObject { ["x"] = hole.Target.X, ["y"] = hole.Target.Y })))
-            .Group("paths", EngineNames.List(BotwoonPathDefinitions.Paths.Select(path => (JsonNode)new JsonObject
+            .With(v => v.OpeningDelay = BotwoonFightDefinitions.OpeningDelay)
+            .With(v => v.FloorY = BotwoonFightDefinitions.FloorY)
+            .With(v => v.PreFallWait = BotwoonDeathDefinitions.PreFallWaitUpdates)
+            .With(v => v.WallUpdates = BotwoonDeathDefinitions.WallExplosionDuration)
+            .With(v => v.WallDrops = BotwoonDeathDefinitions.WallDropCount)
+            .With(v => v.WallX = BotwoonDeathDefinitions.LargeExplosionLeft)
+            .With(v => v.ExplosionEffect = DustFile(DustExplosionAnimation.BigExplosion))
+            .With(v => v.WallExplosionEffect = botwoon.SpawnedEffect("wall_explosion", RoomEffectActorKind.BigExplosion))
+            .With(v => v.SmokeEffect = EffectFile(RoomEffectActorKind.SmokePuff))
+            .With(v => v.ExplosionSound = EngineNames.Sound(BotwoonSoundDefinitions.Explosion))
+            .With(v => v.Holes = EngineNames.List(holes.Select(hole => new() { X = hole.Target.X, Y = hole.Target.Y })))
+            .With(v => v.Paths = EngineNames.List(BotwoonPathDefinitions.Paths.Select(path => new()
             {
-                ["from"] = HoleNumber(path.From),
-                ["to"] = HoleNumber(path.To),
-                ["inside_wall"] = path.Route == BotwoonPathRoute.InsideWall,
+                From = HoleNumber(path.From),
+                To = HoleNumber(path.To),
+                InsideWall = path.Route == BotwoonPathRoute.InsideWall,
                 // A step is the number of the way it goes, of the eight, clockwise from up.
-                ["steps"] = string.Concat(path.Steps.Select(step => Array.IndexOf(ways, StepWay(step)))),
+                Steps = string.Concat(path.Steps.Select(step => Array.IndexOf(ways, StepWay(step)))),
             })))
-            .Group("health_shades", EngineNames.List(BotwoonHealthBandDefinitions.InOrderShown.Select(band => (JsonNode)new JsonObject
+            .With(v => v.HealthShades = EngineNames.List(BotwoonHealthBandDefinitions.InOrderShown.Select(band => new()
             {
-                ["below"] = band.HealthBelow,
-                ["shade"] = BotwoonHealthSet(band),
+                Below = band.HealthBelow,
+                Shade = BotwoonHealthSet(band),
             })))
-            .Group("wall_crumble", wallCrumble)
+            .With(v => v.WallCrumble = wallCrumble)
             .PictureSets("{shade}")
             .Write();
     }

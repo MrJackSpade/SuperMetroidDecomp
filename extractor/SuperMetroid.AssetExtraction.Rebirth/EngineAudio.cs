@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.Audio;
 using SuperMetroid.AssetExtraction.Audio.Synthesis;
 using SuperMetroid.AssetExtraction.Cartridge;
@@ -217,7 +216,7 @@ internal sealed partial class EngineAudio
         // for a sound some set plays differently because it redefines an instrument the sound plays, one more for
         // each such set, in a folder named for the set. The game is told which sounds have a file for which sets.
         var written = new HashSet<string>(StringComparer.Ordinal);
-        var versions = new JsonObject();
+        var versions = new SoundVersionsData();
         foreach (SoundEffectClip entry in manifest.SoundEffects)
         {
             // A request that only stops sounds has its own file of nothing, below.
@@ -229,7 +228,7 @@ internal sealed partial class EngineAudio
             var placed = new Dictionary<SoundLayer, string>();
             SoundLayer[] own = LayersOf(entry.Sound, entry.Shape);
             WriteLayers($"{SoundFolder}/{name}.ogg", own, placed);
-            var sets = new JsonArray();
+            var sets = new List<string>();
             foreach (SoundEffectSetShape set in entry.ByDataSet)
             {
                 SoundLayer[] layers = LayersOf(entry.Sound, set.Shape);
@@ -244,7 +243,7 @@ internal sealed partial class EngineAudio
                 {
                     // Some layer another version already plays: the set's version is the list of its layers' files,
                     // each layer no version has yet written in the set's folder, numbered as it lies in the sound.
-                    var files = new JsonArray();
+                    var files = new List<string>();
                     for (int layer = 0; layer < layers.Length; layer++)
                     {
                         if (!placed.TryGetValue(layers[layer], out string? file))
@@ -257,17 +256,17 @@ internal sealed partial class EngineAudio
                         files.Add(file);
                     }
 
-                    _tree.WriteData($"{folder}/{name}.layers.json", new JsonObject { ["layers"] = files });
+                    _tree.WriteData($"{folder}/{name}.layers.json", new SoundLayersData { Layers = files }.Serialize());
                 }
 
                 sets.Add(EngineAssetWriter.MusicSetName(set.DataSet));
             }
 
             if (sets.Count > 0)
-                versions[name] = sets;
+                versions.Sounds[name] = sets;
         }
 
-        _tree.WriteData(SoundVersionsFile, versions);
+        _tree.WriteData(SoundVersionsFile, versions.Serialize());
         WriteSoundHearing(manifest);
 
         // Every sound the old game can ask for has its file.
@@ -284,9 +283,9 @@ internal sealed partial class EngineAudio
         // track differently, one more for that set, in a folder named for the set. The game is told which tracks have
         // a file for which sets.
         // A song the cartridge plays sound effects in is written as its music and, apart, a sound of its sound effects.
-        var musicVersions = new JsonObject();
-        var withSoundEffects = new JsonArray();
-        var loops = new JsonObject();
+        var musicVersions = new MusicVersionsData();
+        var withSoundEffects = new MusicSoundEffectsData();
+        var loops = new MusicLoopsData();
         foreach (MusicTrack track in Enum.GetValues<MusicTrack>())
         {
             MusicClipEntry[] kept = [.. manifest.Music.Where(listed => listed.Track == track)];
@@ -296,7 +295,7 @@ internal sealed partial class EngineAudio
             // A piece loops or not alike in every set that keeps it, or the game could not go by its name alone.
             if (kept.Any(other => (other.LoopStart is null) != (entry.LoopStart is null)))
                 throw new InvalidDataException($"The music {track} loops in some sets of music and is played once in others.");
-            loops[EngineAssetWriter.MusicName(track)] = entry.LoopStart is not null;
+            loops.Pieces[EngineAssetWriter.MusicName(track)] = entry.LoopStart is not null;
             if (parts.FirstOrDefault(part => part.Track == track) is { } split)
             {
                 string name = EngineAssetWriter.MusicName(track);
@@ -304,12 +303,12 @@ internal sealed partial class EngineAudio
                     throw new InvalidDataException($"The music of {name} loops otherwise than its clip.");
                 _tree.WriteSound($"{MusicFolder}/{name}.ogg", EngineAssetTree.EncodeSound($"the music of {name}", Rate.SampleRate, split.Music, split.LoopStart));
                 _tree.WriteSound($"{SoundFolder}/{name}.ogg", EngineAssetTree.EncodeSound($"the sound effects of {name}", Rate.SampleRate, split.SoundEffects, split.LoopStart));
-                withSoundEffects.Add(name);
+                withSoundEffects.Songs.Add(name);
                 continue;
             }
 
             WriteSound($"{MusicFolder}/{EngineAssetWriter.MusicName(track)}.ogg", entry.Clip, entry.LoopStart);
-            var sets = new JsonArray();
+            var sets = new List<string>();
             foreach (MusicClipEntry other in kept.Skip(1))
             {
                 if (other.Clip.Path == entry.Clip.Path && other.LoopStart == entry.LoopStart)
@@ -319,12 +318,12 @@ internal sealed partial class EngineAudio
             }
 
             if (sets.Count > 0)
-                musicVersions[EngineAssetWriter.MusicName(track)] = sets;
+                musicVersions.Tracks[EngineAssetWriter.MusicName(track)] = sets;
         }
 
-        _tree.WriteData(MusicVersionsFile, musicVersions);
-        _tree.WriteData(MusicSoundEffectsFile, new JsonObject { ["songs"] = withSoundEffects });
-        _tree.WriteData(MusicLoopsFile, new JsonObject { ["pieces"] = loops });
+        _tree.WriteData(MusicVersionsFile, musicVersions.Serialize());
+        _tree.WriteData(MusicSoundEffectsFile, withSoundEffects.Serialize());
+        _tree.WriteData(MusicLoopsFile, loops.Serialize());
     }
 
     /// <summary>One layer of a sound: its clip, or none for a moment of nothing, and the frame it loops from, or none for a layer played once.</summary>
@@ -343,8 +342,7 @@ internal sealed partial class EngineAudio
         if (manifest.SampleRate % 60 != 0)
             throw new InvalidDataException($"The clips are at {manifest.SampleRate} frames a second, which is no whole number of frames an update.");
         long perUpdate = manifest.SampleRate / 60;
-        var holding = new JsonObject();
-        JsonArray whileSounding = [], heardOverHolds = [], enters = [], clears = [], heardThrough = [];
+        var hearing = new SoundHearingData();
         foreach (SoundEffectClip entry in manifest.SoundEffects)
         {
             string name = EngineNames.SoundOrStop(entry.Sound);
@@ -354,10 +352,10 @@ internal sealed partial class EngineAudio
                 switch (entry.Shape)
                 {
                     case OneShotSoundEffect one:
-                        holding[name] = one.ActiveFrames / perUpdate;
+                        hearing.Holding[name] = checked((int)(one.ActiveFrames / perUpdate));
                         break;
                     case LoopingSoundEffect:
-                        whileSounding.Add(name);
+                        hearing.HoldingWhileSounding.Add(name);
                         break;
                     default:
                         throw new InvalidDataException($"The sound {entry.Sound} is of a shape this does not know.");
@@ -365,24 +363,16 @@ internal sealed partial class EngineAudio
             }
 
             if (policy.IgnoresPriority)
-                heardOverHolds.Add(name);
+                hearing.HeardOverHolds.Add(name);
             if (policy.LowHealthMode == LowHealthModeEffect.Enter)
-                enters.Add(name);
+                hearing.EnteringLowHealth.Add(name);
             else if (policy.LowHealthMode == LowHealthModeEffect.Clear)
-                clears.Add(name);
+                hearing.ClearingLowHealth.Add(name);
             if (policy.IgnoresLowHealthMode)
-                heardThrough.Add(name);
+                hearing.HeardThroughLowHealth.Add(name);
         }
 
-        _tree.WriteData(SoundHearingFile, new JsonObject
-        {
-            ["holding"] = holding,
-            ["holding_while_sounding"] = whileSounding,
-            ["heard_over_holds"] = heardOverHolds,
-            ["entering_low_health"] = enters,
-            ["clearing_low_health"] = clears,
-            ["heard_through_low_health"] = heardThrough,
-        });
+        _tree.WriteData(SoundHearingFile, hearing.Serialize());
     }
 
     private static IEnumerable<SoundEffectId> EverySound()

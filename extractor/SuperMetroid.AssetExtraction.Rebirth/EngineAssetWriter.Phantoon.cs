@@ -23,7 +23,7 @@ public sealed partial class EngineAssetWriter
     {
         const string file = "bosses/phantoon.json";
         BossBody body = CutBossBody("Phantoon", file[..file.LastIndexOf('.')]);
-        EngineEnemy phantoon = BossWithBody(file, "Phantoon", EnemyDefinitionId.PhantoonBody, body, EnemyFrameId.PhantoonBody);
+        var phantoon = BossWithBody<PhantoonValues>(file, EnemyDefinitionId.PhantoonBody, body, EnemyFrameId.PhantoonBody);
         (int X, int Y) origin = body.Anchor(EnemyFrameId.PhantoonBody);
 
         static string? Cue(PhantoonPartCue cue) => cue switch
@@ -52,7 +52,7 @@ public sealed partial class EngineAssetWriter
         // Where it can be touched and shot: its body, its eye and its three tentacles, each from its place. The old
         // probe meets a shot and Samus's touch on different edges of a box, a pixel apart, so each is written twice.
         void Sized(string name, JsonObject rect) => phantoon.Collider(
-            name, rect["left"]!.GetValue<int>(), rect["top"]!.GetValue<int>(), rect["width"]!.GetValue<int>(), rect["height"]!.GetValue<int>());
+            name, rect.Left, rect.Top, rect.Width, rect.Height);
         void Area(string name, EnemyCollisionHitbox box)
         {
             Sized(name, EngineEnemy.ShotRect(box));
@@ -91,62 +91,62 @@ public sealed partial class EngineAssetWriter
                 PhantoonShades.Body(PhantoonBodyLook.Health(bands[band])).Key);
         }
 
-        static JsonObject Field(RandomSampleField field) => new() { ["from"] = field.Shift, ["digits"] = field.Width };
+        static JsonObject Field(RandomSampleField field) => new() { From = field.Shift, Digits = field.Width };
 
         if (PhantoonSoundDefinitions.StartingFlame != PhantoonSoundDefinitions.CasualFlame)
             throw new InvalidDataException("Phantoon's opening flames and the flames of its mouth sound different, where the Godot Phantoon has one sound for both.");
         phantoon
-            .Value("fade_steps", PhantoonColorDefinitions.BodyFadeSteps)
-            .Value("round_damage", PhantoonPatternDefinitions.RoundDamageThreshold)
-            .Value("death_drops", PhantoonArenaDefinitions.DeathDropCount)
+            .With(v => v.FadeSteps = PhantoonColorDefinitions.BodyFadeSteps)
+            .With(v => v.RoundDamage = PhantoonPatternDefinitions.RoundDamageThreshold)
+            .With(v => v.DeathDrops = PhantoonArenaDefinitions.DeathDropCount)
             // Where the cartridge puts his body as what is left of him is cleared away, by its whole pixels: read off
             // the 13% movie's trace, as the old code does not keep it.
-            .Group("cleared_place", new JsonObject { ["x"] = 384, ["y"] = 128 })
-            .Value("big_explosion_effect", DustFile(DustExplosionAnimation.BigExplosion))
-            .Value("small_explosion_effect", DustFile(DustExplosionAnimation.SmallExplosion))
-            .Value("flame_sound", EngineNames.Sound(PhantoonSoundDefinitions.CasualFlame))
-            .Value("spiral_sound", EngineNames.Sound(PhantoonSoundDefinitions.FlameSpiral))
-            .Value("shot_cry", EngineNames.Sound(PhantoonSoundDefinitions.ShotCry))
-            .Value("dying_cry", EngineNames.Sound(PhantoonSoundDefinitions.DyingCry))
-            .Value("rage_sound", EngineNames.Sound(PhantoonRageDefinitions.WaveSound))
-            .Value("big_explosion_sound", EngineNames.Sound(PhantoonSoundDefinitions.DeathExplosionSounds[DustExplosionAnimation.BigExplosion]))
-            .Value("small_explosion_sound", EngineNames.Sound(PhantoonSoundDefinitions.DeathExplosionSound))
+            .With(v => v.ClearedPlace = new() { X = 384, Y = 128 })
+            .With(v => v.BigExplosionEffect = DustFile(DustExplosionAnimation.BigExplosion))
+            .With(v => v.SmallExplosionEffect = DustFile(DustExplosionAnimation.SmallExplosion))
+            .With(v => v.FlameSound = EngineNames.Sound(PhantoonSoundDefinitions.CasualFlame))
+            .With(v => v.SpiralSound = EngineNames.Sound(PhantoonSoundDefinitions.FlameSpiral))
+            .With(v => v.ShotCry = EngineNames.Sound(PhantoonSoundDefinitions.ShotCry))
+            .With(v => v.DyingCry = EngineNames.Sound(PhantoonSoundDefinitions.DyingCry))
+            .With(v => v.RageSound = EngineNames.Sound(PhantoonRageDefinitions.WaveSound))
+            .With(v => v.BigExplosionSound = EngineNames.Sound(PhantoonSoundDefinitions.DeathExplosionSounds[DustExplosionAnimation.BigExplosion]))
+            .With(v => v.SmallExplosionSound = EngineNames.Sound(PhantoonSoundDefinitions.DeathExplosionSound))
             // His door's changes: the top block of its column is held solid from his turn (PhantoonDoorObjects), and
             // the door is drawn, for the fight or as it was, on the change's first update, as the room's objects take theirs.
-            .Group("fight_door", new JsonObject
+            .With(v => v.FightDoor = new()
             {
-                ["held"] = FightDoorHeldPatch,
-                ["closes"] = new JsonObject { ["steps"] = new JsonArray(new JsonObject { ["reverts"] = FightDoorHeldPatch, ["patch"] = FightDoorPatch }) },
-                ["opens"] = new JsonObject { ["steps"] = new JsonArray(new JsonObject { ["reverts"] = FightDoorPatch }) },
+                Held = FightDoorHeldPatch,
+                Closes = new() { Steps = [new() { Reverts = FightDoorHeldPatch, Patch = FightDoorPatch }] },
+                Opens = new() { Steps = [new() { Reverts = FightDoorPatch }] },
             })
-            .Group("path", PhantoonPathDefinitions.Directions)
-            .Group("rain_patterns", EngineNames.List(rains.Select(rain => (JsonNode)new JsonObject
+            .With(v => v.Path = PhantoonPathDefinitions.Directions)
+            .With(v => v.RainPatterns = EngineNames.List(rains.Select(rain => new()
             {
-                ["path_place"] = rain.PathPlace,
-                ["x"] = (int)rain.BodyPosition.X,
-                ["y"] = (int)rain.BodyPosition.Y,
+                PathPlace = rain.PathPlace,
+                X = (int)rain.BodyPosition.X,
+                Y = (int)rain.BodyPosition.Y,
             })))
-            .Group("appear_sounds", new JsonArray([.. PhantoonSoundDefinitions.MaterializationSounds.Select(sound => (JsonNode)EngineNames.SoundOrStop(sound))]))
+            .With(v => v.AppearSounds = [.. PhantoonSoundDefinitions.MaterializationSounds.Select(sound => EngineNames.SoundOrStop(sound))])
             // Its colours change as it is worn down: its pictures are kept once for each band of its health.
-            .Group("health_bands", EngineNames.List(bands.Select(band => band.MinimumHealth)))
+            .With(v => v.HealthBands = EngineNames.List(bands.Select(band => band.MinimumHealth)))
             .PictureSets("{health}")
-            .Group("scattered_drops", Drops(phantoon.Definition.Drops) ?? throw new InvalidDataException("Phantoon scatters nothing when it is gone."))
+            .With(v => v.ScatteredDrops = Drops(phantoon.Definition.Drops) ?? throw new InvalidDataException("Phantoon scatters nothing when it is gone."))
 
             // The ship's power coming back over its room once it is gone: the room's own pictures at each step of
             // the way to their powered colours, the last of which stays.
-            .Group("power_on", EngineNames.List(Enumerable.Range(1, PhantoonColorDefinitions.PowerOnSteps).Select(step => (JsonNode)ChangePartWay(
+            .With(v => v.PowerOn = EngineNames.List(Enumerable.Range(1, PhantoonColorDefinitions.PowerOnSteps).Select(step => ChangePartWay(
                 ShadeChange(PhantoonShades.Powered.Key, RoomPlacesOf(EnemyDefinitionId.PhantoonBody)),
                 new SuperMetroid.Core.Assets.FadeLevel(step, PhantoonColorDefinitions.PowerOnSteps)))))
-            .Group("drop_scatter", new JsonObject
+            .With(v => v.DropScatter = new()
             {
-                ["x"] = (int)PhantoonArenaDefinitions.DeathDropOrigin.X,
-                ["y"] = (int)PhantoonArenaDefinitions.DeathDropOrigin.Y,
-                ["across"] = Field(EnemyDropScatterDefinitions.NarrowArenaHorizontalScatter),
-                ["down"] = Field(EnemyDropScatterDefinitions.ArenaBandVerticalScatter),
+                X = (int)PhantoonArenaDefinitions.DeathDropOrigin.X,
+                Y = (int)PhantoonArenaDefinitions.DeathDropOrigin.Y,
+                Across = Field(EnemyDropScatterDefinitions.NarrowArenaHorizontalScatter),
+                Down = Field(EnemyDropScatterDefinitions.ArenaBandVerticalScatter),
             });
         // It leaves nothing of its own as it goes: what it scatters is all.
-        phantoon.Data.Remove("drops");
-        phantoon.Data.Remove("death");
+        phantoon.Data.Drops = null;
+        phantoon.Data.Death = null;
 
         // Its flames. Each is a projectile of a class of its own, which Phantoon tells what to do.
         static string? FlameCue(PhantoonFlameCue cue) => cue switch
@@ -201,21 +201,21 @@ public sealed partial class EngineAssetWriter
             static (PhantoonFlameCue _) => null);
         phantoon.Shot("flame", RoomEnemyProjectileKind.PhantoonDestroyableFlame, (_, shot, projectile) =>
             {
-                shot["scene"] = PhantoonFlameScene;
-                projectile["timeline"] = burning;
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
-                projectile["meeting_terrain"] = "passes_through";
-                projectile["shot_timeline"] = putOut;
+                shot.Scene = PhantoonFlameScene;
+                projectile.Timeline = burning;
+                projectile.PictureOffset = EngineEnemy.NoOffset();
+                projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
+                projectile.ShotTimeline = putOut;
                 if (Drops(EnemyDrops.Rolling(PhantoonFlameSpawnDefinitions.ShotFlameDropChances)) is { } drops)
-                    projectile["drops"] = drops;
+                    projectile.Drops = drops;
             })
             .Shot("starting_flame", RoomEnemyProjectileKind.PhantoonStartingFlame, (flames, shot, projectile) =>
             {
-                shot["scene"] = PhantoonFlameScene;
-                projectile["timeline"] = flames.SpawnedTimeline("flame_starting", PhantoonFlameAnimations.Segments,
+                shot.Scene = PhantoonFlameScene;
+                projectile.Timeline = flames.SpawnedTimeline("flame_starting", PhantoonFlameAnimations.Segments,
                     PhantoonFlameAnimations.StartingWith(PhantoonFlameSegment.StartingFlame), FlameCue);
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
-                projectile["meeting_terrain"] = "passes_through";
+                projectile.PictureOffset = EngineEnemy.NoOffset();
+                projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
             })
             .Write();
     }

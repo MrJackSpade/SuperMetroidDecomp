@@ -156,7 +156,7 @@ public sealed partial class EngineAssetWriter
         JsonObject Moving(IReadOnlyList<DownwardGateImage> images, DownwardGateMovement movement)
         {
             bool rising = movement == DownwardGateMovement.Rising;
-            var steps = new JsonArray();
+            var steps = [];
             int? moved = null;
             foreach (DownwardGateImage image in images)
             {
@@ -168,37 +168,37 @@ public sealed partial class EngineAssetWriter
                         moved = so + 1;
                     int lowered = moved is { } far ? rising ? way - far : far : rising ? way : 0;
                     string picture = Lowered(image, lowered, rising);
-                    if (update > 0 && steps[^1]!["picture"]!.GetValue<string>() == picture)
-                        steps[^1]!["updates"] = steps[^1]!["updates"]!.GetValue<int>() + 1;
+                    if (update > 0 && steps[^1]!.Picture == picture)
+                        steps[^1]!.Updates = steps[^1]!.Updates + 1;
                     else
-                        steps.Add(new JsonObject { ["picture"] = picture, ["updates"] = 1 });
+                        steps.Add(new() { Picture = picture, Updates = 1 });
                     if (update == 0)
-                        steps[^1]!["cues"] = Standing(image);
+                        steps[^1]!.Cues = Standing(image);
                 }
             }
 
             if (moved != way)
                 throw new InvalidDataException($"A gate's {movement} moves its column {moved} pixels of the {way} of its way.");
-            return new JsonObject { ["steps"] = steps };
+            return new() { Steps = steps };
         }
 
         JsonObject Resting(DownwardGateImage image, int lowered) => new()
         {
-            ["steps"] = new JsonArray(new JsonObject { ["picture"] = Lowered(image, lowered, rising: false), ["updates"] = 1, ["cues"] = Standing(image) }),
-            ["loops_to"] = 0,
+            Steps = [new() { Picture = Lowered(image, lowered, rising: false), Updates = 1, Cues = Standing(image) }],
+            LoopsTo = 0,
         };
 
         // Nothing wears a gate down: only its switch moves it, and, shut, Samus inside its column, for whom the old
         // gate rises as for its switch. It starts shut. With no hit taking anything off it, it never shows itself
         // hurt, so it has no look for that.
-        new EngineObjectFile(_tree, "objects/gate.json", "Barrier")
-            .Value("health", 1)
-            .Value("any_hit", 0)
-            .Value("opens_around_player", true)
+        new EngineObjectFile<BarrierValues>(_tree, "objects/gate.json")
+            .With(v => v.MaxHealth = 1)
+            .With(v => v.AnyHit = 0)
+            .With(v => v.OpensAroundPlayer = true)
             // It draws its column on its own first update, and stands aside unseen until then (#4193).
-            .Value("shown_on_first_turn", true)
-            .Value("open_sound", EngineNames.Sound(DownwardGateDefinitions.MovementSound))
-            .Value("close_sound", EngineNames.Sound(DownwardGateDefinitions.MovementSound))
+            .With(v => v.ShownOnFirstTurn = true)
+            .With(v => v.OpenSound = EngineNames.Sound(DownwardGateDefinitions.MovementSound))
+            .With(v => v.CloseSound = EngineNames.Sound(DownwardGateDefinitions.MovementSound))
             .Collider("Solid", 0, 0, block, DownwardGateDefinitions.GateHeightInBlocks * block)
             .Timeline("closed", Resting(DownwardGateMovementDefinitions.Closed, way))
             .Timeline("opening", Moving(DownwardGateMovementDefinitions.Reopening, DownwardGateMovement.Rising))
@@ -220,13 +220,13 @@ public sealed partial class EngineAssetWriter
             // as the switch in another colour on the same side, the green one for the blue and the blue one for the rest.
             string other = trigger.Color.ToString().Equals("Blue", StringComparison.Ordinal) ? "green" : "blue";
             RoomObjects.WriteEmission(directory, frame, directory, $"{other}-{side}-trigger", folder, BesideTheHousing);
-            var look = new JsonObject
+            var look = new()
             {
-                ["steps"] = new JsonArray(new JsonObject { ["picture"] = picture, ["updates"] = 1 }),
-                ["loops_to"] = 0,
-                ["offset"] = new JsonObject { ["x"] = left * block, ["y"] = top * block },
+                Steps = [new() { Picture = picture, Updates = 1 }],
+                LoopsTo = 0,
+                Offset = new() { X = left * block, Y = top * block },
             };
-            var setOffBy = new JsonObject();
+            var setOffBy = new();
             foreach ((SamusProjectileFamily family, string kind) in new[]
                      {
                          (SamusProjectileFamily.Beam, "beam"), (SamusProjectileFamily.Bomb, "bomb"), (SamusProjectileFamily.Missile, "missile"),
@@ -239,17 +239,17 @@ public sealed partial class EngineAssetWriter
 
             // The grapple's touch lands on the switch's block as the cartridge's shots do, as a beam.
             if (rules.SetOffBy.Accepts(BlockStrike.GrappleTouch.Instance.Family))
-                setOffBy["grapple"] = 1;
+                setOffBy.Grapple = 1;
 
-            EngineObjectFile file = new EngineObjectFile(_tree, $"objects/gate_switch_{colour}_{side}.json", "Barrier")
-                .Value("health", 1)
-                .Value("any_hit", 0)
-                .Group("damaged_by", setOffBy)
+            var file = new EngineObjectFile<BarrierValues>(_tree, $"objects/gate_switch_{colour}_{side}.json")
+                .With(v => v.MaxHealth = 1)
+                .With(v => v.AnyHit = 0)
+                .With(v => v.DamagedBy = setOffBy)
                 .Collider("Solid", left * block, top * block, columns * block, rows * block)
                 .Collider("Hurtbox", left * block, top * block, columns * block, rows * block)
                 .Timeline("closed", look);
             if (rules.RejectionSound is { } rejected)
-                file.Value("refused_sound", EngineNames.Sound(rejected));
+                file.With(v => v.RefusedSound = EngineNames.Sound(rejected));
             file.Write();
         }
     }

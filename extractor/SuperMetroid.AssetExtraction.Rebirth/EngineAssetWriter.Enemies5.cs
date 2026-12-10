@@ -19,14 +19,14 @@ public sealed partial class EngineAssetWriter
     private void WritePartedEnemies()
     {
         // The Geruta: its animations say where its flames lie and which way they blow.
-        Enemy("enemies/geruta.json", "Swooper", EnemyDefinitionId.Geruta).BodyColliders(Ordinary)
-            .Value("reach", RioLaunchDefinitions.NorfairTriggerDistance)
-            .Value("across_speed", EngineNames.Number(RioLaunchDefinitions.NorfairXVelocity))
-            .Value("dive_speed", EngineNames.Number(RioLaunchDefinitions.NorfairFastYVelocity))
-            .Value("slow_dive_speed", EngineNames.Number(RioLaunchDefinitions.NorfairSlowYVelocity))
-            .Value("lift", EngineNames.Number(RioLaunchDefinitions.NorfairGravity))
-            .Value("return_speed", EngineNames.Number(-RioLaunchDefinitions.ReturnYVelocity))
-            .Value("dive_sound", EngineNames.Sound(EnemySoundEffectDefinitions.GerutaDiveSound))
+        Enemy<SwooperValues>("enemies/geruta.json", EnemyDefinitionId.Geruta).BodyColliders(Ordinary)
+            .With(v => v.Reach = RioLaunchDefinitions.NorfairTriggerDistance)
+            .With(v => v.AcrossSpeed = EngineNames.Number(RioLaunchDefinitions.NorfairXVelocity))
+            .With(v => v.DiveSpeed = EngineNames.Number(RioLaunchDefinitions.NorfairFastYVelocity))
+            .With(v => v.SlowDiveSpeed = EngineNames.Number(RioLaunchDefinitions.NorfairSlowYVelocity))
+            .With(v => v.Lift = EngineNames.Number(RioLaunchDefinitions.NorfairGravity))
+            .With(v => v.ReturnSpeed = EngineNames.Number(-RioLaunchDefinitions.ReturnYVelocity))
+            .With(v => v.DiveSound = EngineNames.Sound(EnemySoundEffectDefinitions.GerutaDiveSound))
             .Looks(GerutaAnimations.Segments, GerutaAnimations.StartingWith,
                 static (GerutaCue cue) => cue switch
                 {
@@ -42,15 +42,15 @@ public sealed partial class EngineAssetWriter
 
         // The Holtz: it has one swoop, takes a moment to land, and its flames only show or hide, always as far below it.
         // Unlike the Geruta, it shows its idle on every update it stays perched.
-        Enemy("enemies/holtz.json", "Swooper", EnemyDefinitionId.Holtz).BodyColliders(Ordinary)
-            .Value("idles_whenever_perched", true)
-            .Value("reach", RioLaunchDefinitions.LowerNorfairTriggerDistance)
-            .Value("across_speed", EngineNames.Number(RioLaunchDefinitions.LowerNorfairXVelocity))
-            .Value("dive_speed", EngineNames.Number(RioLaunchDefinitions.LowerNorfairYVelocity))
-            .Value("slow_dive_speed", EngineNames.Number(RioLaunchDefinitions.LowerNorfairYVelocity))
-            .Value("lift", EngineNames.Number(RioLaunchDefinitions.LowerNorfairGravity))
-            .Value("return_speed", EngineNames.Number(-RioLaunchDefinitions.ReturnYVelocity))
-            .Value("return_sound", EngineNames.Sound(EnemySoundEffectDefinitions.HoltzReturnSound))
+        Enemy<SwooperValues>("enemies/holtz.json", EnemyDefinitionId.Holtz).BodyColliders(Ordinary)
+            .With(v => v.IdlesWheneverPerched = true)
+            .With(v => v.Reach = RioLaunchDefinitions.LowerNorfairTriggerDistance)
+            .With(v => v.AcrossSpeed = EngineNames.Number(RioLaunchDefinitions.LowerNorfairXVelocity))
+            .With(v => v.DiveSpeed = EngineNames.Number(RioLaunchDefinitions.LowerNorfairYVelocity))
+            .With(v => v.SlowDiveSpeed = EngineNames.Number(RioLaunchDefinitions.LowerNorfairYVelocity))
+            .With(v => v.Lift = EngineNames.Number(RioLaunchDefinitions.LowerNorfairGravity))
+            .With(v => v.ReturnSpeed = EngineNames.Number(-RioLaunchDefinitions.ReturnYVelocity))
+            .With(v => v.ReturnSound = EngineNames.Sound(EnemySoundEffectDefinitions.HoltzReturnSound))
             .Looks(HoltzAnimations.Segments, HoltzAnimations.StartingWith,
                 static (HoltzCue cue) => cue.Kind switch
                 {
@@ -65,23 +65,23 @@ public sealed partial class EngineAssetWriter
             .Write();
 
         // The Metroid: the lightning inside it and its shell are drawn over its body, from the sheets of what it spawns.
-        Enemy("enemies/metroid.json", "Metroid", EnemyDefinitionId.Metroid).BodyColliders(Ordinary)
-            .Value("aim_above", MetroidBehaviorDefinitions.AimAboveSamus)
-            .Value("latch_distance", MetroidBehaviorDefinitions.LatchDistance)
-            .Value("fastest_chase", MetroidBehaviorDefinitions.FastestChase)
-            .Value("frozen_updates", MetroidBehaviorDefinitions.FrozenDuration)
-            .Value("feeding_sound_least_energy", MetroidBehaviorDefinitions.DrainSoundLeastHealth)
+        Enemy<MetroidValues>("enemies/metroid.json", EnemyDefinitionId.Metroid).BodyColliders(Ordinary)
+            .With(v => v.AimAbove = MetroidBehaviorDefinitions.AimAboveSamus)
+            .With(v => v.LatchDistance = MetroidBehaviorDefinitions.LatchDistance)
+            .With(v => v.FastestChase = MetroidBehaviorDefinitions.FastestChase)
+            .With(v => v.FrozenUpdates = MetroidBehaviorDefinitions.FrozenDuration)
+            .With(v => v.FeedingSoundLeastEnergy = MetroidBehaviorDefinitions.DrainSoundLeastHealth)
             // What it drains from Samus in her first suit; her other suits lessen it.
-            .Value("drain_hundredths", Hundredths(MetroidBehaviorDefinitions.PowerSuitDrainFraction))
-            .Value("feeding_sound_every", MetroidCadenceDefinitions.DrainSound.Period)
-            .Value("drop_count", MetroidBehaviorDefinitions.FrozenDeathDropCount)
-            .Value("ice_flash_updates", MetroidBehaviorDefinitions.IceFlashDuration)
-            .Value("escape_flash_updates", MetroidBehaviorDefinitions.EscapeFlashDuration)
-            .Value("feeding_sound", EngineNames.Sound(RoomSound.IncrementalEnergy))
-            .Value("recoil_sound", EngineNames.Sound(EnemySoundEffectDefinitions.MetroidRecoilSoundEffect))
+            .With(v => v.DrainHundredths = Hundredths(MetroidBehaviorDefinitions.PowerSuitDrainFraction))
+            .With(v => v.FeedingSoundEvery = MetroidCadenceDefinitions.DrainSound.Period)
+            .With(v => v.DropCount = MetroidBehaviorDefinitions.FrozenDeathDropCount)
+            .With(v => v.IceFlashUpdates = MetroidBehaviorDefinitions.IceFlashDuration)
+            .With(v => v.EscapeFlashUpdates = MetroidBehaviorDefinitions.EscapeFlashDuration)
+            .With(v => v.FeedingSound = EngineNames.Sound(RoomSound.IncrementalEnergy))
+            .With(v => v.RecoilSound = EngineNames.Sound(EnemySoundEffectDefinitions.MetroidRecoilSoundEffect))
             // The eight cries its cry is picked from by a number drawn.
-            .Group("cries", EngineNames.List(EngineNames.Each(MetroidBehaviorDefinitions.Cry).Select(cry => (JsonNode)JsonValue.Create(
-                EngineNames.Sound(cry) ?? throw new InvalidDataException("One of a Metroid's cries only stops a sound.")))))
+            .With(v => v.Cries = EngineNames.List(EngineNames.Each(MetroidBehaviorDefinitions.Cry).Select(cry => 
+                EngineNames.Sound(cry) ?? throw new InvalidDataException("One of a Metroid's cries only stops a sound."))))
             .Looks(MetroidAnimations.Segments, MetroidAnimations.StartingWith,
                 static (MetroidCue cue) => cue.Kind switch
                 {
@@ -103,19 +103,19 @@ public sealed partial class EngineAssetWriter
             YappingMawCue.Signal { Kind: YappingMawCueKind.PlayBiteSound } => "bite",
             _ => throw new InvalidDataException($"A Yapping Maw's animation raises {cue}, which this does not know."),
         };
-        var heldOffsets = new JsonObject();
-        EngineEnemy maw = Enemy("enemies/yapping_maw.json", "YappingMaw", EnemyDefinitionId.YappingMaw).BodyColliders("Hurtbox")
-            .Value("safety_distance", YappingMawAttackDefinitions.GrabSafetyDistance)
-            .Value("grab_cooldown", YappingMawAttackDefinitions.GrabCooldown)
-            .Value("retracted_hold", YappingMawAttackDefinitions.RetractedHold)
-            .Value("root_distance", YappingMawAttackDefinitions.RootDistance)
-            .Value("longest_reach", YappingMawAttackGeometry.MaximumTargetDistance)
-            .Value("bite_sound", EngineNames.Sound(EnemySoundEffectDefinitions.YappingMawAttackSound))
-            .Group("held_offsets", heldOffsets);
+        var heldOffsets = new();
+        var maw = Enemy<YappingMawValues>("enemies/yapping_maw.json", EnemyDefinitionId.YappingMaw).BodyColliders("Hurtbox")
+            .With(v => v.SafetyDistance = YappingMawAttackDefinitions.GrabSafetyDistance)
+            .With(v => v.GrabCooldown = YappingMawAttackDefinitions.GrabCooldown)
+            .With(v => v.RetractedHold = YappingMawAttackDefinitions.RetractedHold)
+            .With(v => v.RootDistance = YappingMawAttackDefinitions.RootDistance)
+            .With(v => v.LongestReach = YappingMawAttackGeometry.MaximumTargetDistance)
+            .With(v => v.BiteSound = EngineNames.Sound(EnemySoundEffectDefinitions.YappingMawAttackSound))
+            .With(v => v.HeldOffsets = heldOffsets);
         foreach (YappingMawAim aim in Enum.GetValues<YappingMawAim>())
         {
             Offset16<RoomPixels> held = YappingMawHoldDefinitions.HeldSamusOffsets[aim];
-            heldOffsets[Way(aim)] = new JsonObject { ["x"] = held.X, ["y"] = held.Y };
+            heldOffsets[Way(aim)] = new() { X = held.X, Y = held.Y };
             maw.Timeline("attack_" + Way(aim), YappingMawAnimations.Segments, YappingMawAnimations.StartingWith(YappingMawAnimationDefinitions.Attacks[aim]), MawCue);
         }
 
@@ -133,37 +133,37 @@ public sealed partial class EngineAssetWriter
         // The Powamp: a body and the balloon over it. The balloon's timelines say how full it is at each step, which is
         // how high it sits.
         static string Pose(PowampBalloonPose pose) => EngineSheets.FileName(pose.ToString());
-        var balloonHeights = new JsonObject();
+        var balloonHeights = new();
         foreach (PowampBalloonPose pose in Enum.GetValues<PowampBalloonPose>())
             balloonHeights[Pose(pose)] = PowampMotionDefinitions.BalloonHeights[pose];
-        EngineEnemy powamp = Enemy("enemies/powamp.json", "Powamp", EnemyDefinitionId.Powamp).BodyColliders("Body", "Hurtbox", "BalloonHurtbox")
-            .Value("rise_distance", PowampMotionDefinitions.UngrappledRise)
-            .Value("rest_updates", PowampMotionDefinitions.RestDuration)
-            .Value("inflation_updates", PowampMotionDefinitions.InflationDuration)
-            .Value("death_delay", PowampMotionDefinitions.DeathDelay)
+        var powamp = Enemy<PowampValues>("enemies/powamp.json", EnemyDefinitionId.Powamp).BodyColliders("Body", "Hurtbox", "BalloonHurtbox")
+            .With(v => v.RiseDistance = PowampMotionDefinitions.UngrappledRise)
+            .With(v => v.RestUpdates = PowampMotionDefinitions.RestDuration)
+            .With(v => v.InflationUpdates = PowampMotionDefinitions.InflationDuration)
+            .With(v => v.DeathDelay = PowampMotionDefinitions.DeathDelay)
             // Its delayed death, by a shot, a bomb or a power bomb, takes its explosion from the place its burst's last
             // spike took among the enemies' shots (LeftoverNumberDeathExplosion, which reads twice the place): the first
             // place names the small explosion, the second the normal one, the third the big one, and any later place,
             // or a last spike the places ran out for, the small one again.
-            .Group("death", Death(EnemyDeathExplosion.Small, raisedBySuperMissile: false))
-            .Value("burst_death", DeathFile(EnemyDeathExplosion.Small))
-            .Value("burst_death_second_place", DeathFile(EnemyDeathExplosion.Normal))
-            .Value("burst_death_third_place", DeathFile(EnemyDeathExplosion.Big))
-            .Value("wiggle_step_updates", PowampMotionDefinitions.WiggleStepDuration)
-            .Value("rise_speed", EngineNames.Number(-PowampMotionDefinitions.RiseVelocity))
-            .Value("sink_speed", EngineNames.Number(PowampMotionDefinitions.SinkVelocity))
-            .Value("spike_quickening", EngineNames.Number(PowampMotionDefinitions.SpikeAccelerations[CompassDirection.Right].X))
-            .Group("balloon_heights", balloonHeights)
-            .Group("wiggle", EngineNames.List(PowampMotionDefinitions.WiggleOffsets))
+            .With(v => v.Death = Death(EnemyDeathExplosion.Small, raisedBySuperMissile: false))
+            .With(v => v.BurstDeath = DeathFile(EnemyDeathExplosion.Small))
+            .With(v => v.BurstDeathSecondPlace = DeathFile(EnemyDeathExplosion.Normal))
+            .With(v => v.BurstDeathThirdPlace = DeathFile(EnemyDeathExplosion.Big))
+            .With(v => v.WiggleStepUpdates = PowampMotionDefinitions.WiggleStepDuration)
+            .With(v => v.RiseSpeed = EngineNames.Number(-PowampMotionDefinitions.RiseVelocity))
+            .With(v => v.SinkSpeed = EngineNames.Number(PowampMotionDefinitions.SinkVelocity))
+            .With(v => v.SpikeQuickening = EngineNames.Number(PowampMotionDefinitions.SpikeAccelerations[CompassDirection.Right].X))
+            .With(v => v.BalloonHeights = balloonHeights)
+            .With(v => v.Wiggle = EngineNames.List(PowampMotionDefinitions.WiggleOffsets))
             .Timeline("body_slow", PowampAnimations.BodySegments, PowampAnimations.BodyStartingAt[PowampBodySegment.BodySlow])
             .Timeline("body_fast", PowampAnimations.BodySegments, PowampAnimations.BodyStartingAt[PowampBodySegment.BodyFast])
             // Its eight spikes gather speed the way each is thrown, and end on what they meet.
             .Shot("spike", RoomEnemyProjectileKind.PowampSpike, static (thrower, _, projectile) =>
             {
-                projectile["timeline"] = thrower.SpawnedTimeline("spike", PowampSpikeAnimations.Segments, PowampSpikeAnimations.StartingAt[PowampSpikeSegment.Flying], EngineEnemy.EndsOnly);
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
-                projectile["motion"] = "accelerating";
-                projectile["acceleration"] = EngineNames.Number(PowampMotionDefinitions.SpikeAccelerations[CompassDirection.Right].X);
+                projectile.Timeline = thrower.SpawnedTimeline("spike", PowampSpikeAnimations.Segments, PowampSpikeAnimations.StartingAt[PowampSpikeSegment.Flying], EngineEnemy.EndsOnly);
+                projectile.PictureOffset = EngineEnemy.NoOffset();
+                projectile.Motion = ProjectileMoves.Accelerating;
+                projectile.Acceleration = EngineNames.Distance(PowampMotionDefinitions.SpikeAccelerations[CompassDirection.Right].X);
             });
         foreach ((string name, PowampBalloonSegment segment) in new[]
                  {
@@ -174,14 +174,14 @@ public sealed partial class EngineAssetWriter
             (List<SuperMetroid.Core.Animation.IAnimationBeat<PowampBalloonPose, SuperMetroid.Core.Animation.NoAnimationCue>> lead,
                 List<SuperMetroid.Core.Animation.IAnimationBeat<PowampBalloonPose, SuperMetroid.Core.Animation.NoAnimationCue>>? cycle) =
                 EngineTimelines.Played(PowampAnimations.BalloonSegments, PowampAnimations.BalloonStartingAt[segment]);
-            JsonObject timeline = EngineTimelines.Of(lead, cycle, pose => powamp.Picture(PowampAnimations.BalloonFrames[pose]),
+            TimelineData timeline = EngineTimelines.Of(lead, cycle, pose => powamp.Picture(PowampAnimations.BalloonFrames[pose]),
                 static (SuperMetroid.Core.Animation.NoAnimationCue _) => null);
             // Each step says which pose its picture is, for the balloon's height.
-            foreach (JsonNode? step in timeline["steps"]!.AsArray())
+            foreach (var step in timeline.Steps)
             {
-                string shown = step!["picture"]!.GetValue<string>();
+                string shown = step!.Picture;
                 PowampBalloonPose pose = Enum.GetValues<PowampBalloonPose>().Single(posed => powamp.Picture(PowampAnimations.BalloonFrames[posed]) == shown);
-                step["cues"] = new JsonArray("pose:" + Pose(pose));
+                step.Cues = ["pose:" + Pose(pose)];
             }
 
             powamp.Timeline(name, timeline);
@@ -220,26 +220,26 @@ public sealed partial class EngineAssetWriter
         };
         // Its level laser and its slanted one play the one timeline, cut once.
         string? laser = null;
-        void RobotLaser(EngineEnemy robot, JsonObject shot, JsonObject projectile)
+        void RobotLaser(EngineEnemy<WorkRobotValues> robot, ShotData shot, ProjectileData projectile)
         {
-            shot["speed"] = EngineNames.Number(WorkRobotLaserDefinitions.Speed);
-            projectile["timeline"] = laser ??= robot.SpawnedTimeline("laser", WorkRobotLaserAnimations.Segments,
+            shot.Speed = EngineNames.Distance(WorkRobotLaserDefinitions.Speed);
+            projectile.Timeline = laser ??= robot.SpawnedTimeline("laser", WorkRobotLaserAnimations.Segments,
                 WorkRobotLaserAnimations.StartingAt[WorkRobotLaserSegment.Flare], EngineEnemy.EndsOnly);
-            projectile["picture_offset"] = EngineEnemy.NoOffset();
+            projectile.PictureOffset = EngineEnemy.NoOffset();
         }
 
-        EngineEnemy robot = Enemy("enemies/work_robot.json", "WorkRobot", EnemyDefinitionId.WorkRobot)
+        var robot = Enemy<WorkRobotValues>("enemies/work_robot.json", EnemyDefinitionId.WorkRobot)
             .BodyColliders("Body", "Solid", "Hurtbox")
-            .Value("gravity", EngineNames.Number(WorkRobotMotionDefinitions.Gravity))
-            .Value("touch_push", WorkRobotMotionDefinitions.TouchPush)
-            .Value("laser_cooldown", WorkRobotLaserDefinitions.CooldownBase)
-            .Value("turn_delay", WorkRobotLaserDefinitions.TurnDelay)
-            .Value("recoil_delay", WorkRobotLaserDefinitions.RecoilDelay)
-            .Value("muzzle_ahead", WorkRobotLaserDefinitions.MuzzleAhead)
-            .Value("muzzle_above", WorkRobotLaserDefinitions.MuzzleAbove)
-            .Value("laser_slant_speed", EngineNames.Number(WorkRobotLaserDefinitions.DiagonalVerticalSpeed))
-            .Value("footstep_sound", EngineNames.Sound(EnemySoundEffectDefinitions.WorkRobotFootstepSound))
-            .Value("laser_sound", EngineNames.Sound(EnemySoundEffectDefinitions.WorkRobotLaserSound))
+            .With(v => v.Gravity = EngineNames.Number(WorkRobotMotionDefinitions.Gravity))
+            .With(v => v.TouchPush = WorkRobotMotionDefinitions.TouchPush)
+            .With(v => v.LaserCooldown = WorkRobotLaserDefinitions.CooldownBase)
+            .With(v => v.TurnDelay = WorkRobotLaserDefinitions.TurnDelay)
+            .With(v => v.RecoilDelay = WorkRobotLaserDefinitions.RecoilDelay)
+            .With(v => v.MuzzleAhead = WorkRobotLaserDefinitions.MuzzleAhead)
+            .With(v => v.MuzzleAbove = WorkRobotLaserDefinitions.MuzzleAbove)
+            .With(v => v.LaserSlantSpeed = EngineNames.Number(WorkRobotLaserDefinitions.DiagonalVerticalSpeed))
+            .With(v => v.FootstepSound = EngineNames.Sound(EnemySoundEffectDefinitions.WorkRobotFootstepSound))
+            .With(v => v.LaserSound = EngineNames.Sound(EnemySoundEffectDefinitions.WorkRobotLaserSound))
             .Shot("laser_level", RoomEnemyProjectileKind.WorkRobotLaserHorizontal, RobotLaser)
             .Shot("laser_diagonal", RoomEnemyProjectileKind.WorkRobotLaserDiagonal, RobotLaser);
         foreach ((WorkRobotSegment segment, SuperMetroid.Core.Animation.Animation<WorkRobotSegment> animation) in WorkRobotAnimations.StartingAt)
@@ -265,7 +265,7 @@ public sealed partial class EngineAssetWriter
         {
             [robot.Folder] = [_sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.WorkRobot))],
         };
-        var glowSteps = new JsonArray();
+        var glowSteps = [];
         foreach (WorkRobotGlowSegment segment in new[] { WorkRobotGlowSegment.Restarting, WorkRobotGlowSegment.Glowing })
         {
             foreach (SuperMetroid.Core.Animation.AnimationBeat<WorkRobotGlowPlace, SuperMetroid.Core.Animation.NoAnimationCue> beat in
@@ -273,23 +273,23 @@ public sealed partial class EngineAssetWriter
             {
                 if (beat is not SuperMetroid.Core.Animation.AnimationBeat<WorkRobotGlowPlace, SuperMetroid.Core.Animation.NoAnimationCue>.Frame shown)
                     throw new InvalidDataException($"The Work Robots' glow has a beat this does not know: {beat}.");
-                glowSteps.Add(new JsonObject
+                glowSteps.Add(new()
                 {
-                    ["updates"] = shown.Duration,
-                    ["colours"] = ShadeChange(SuperMetroid.Core.Enemies.WorkRobots.Artwork.WorkRobotShades.Glow(shown.Shown).Key, robotFamily, robotPlaces),
+                    Updates = shown.Duration,
+                    Colours = ShadeChange(SuperMetroid.Core.Enemies.WorkRobots.Artwork.WorkRobotShades.Glow(shown.Shown).Key, robotFamily, robotPlaces),
                 });
             }
         }
 
-        robot.Group("glow", new JsonObject
+        robot.With(v => v.Glow = new()
         {
-            ["steps"] = glowSteps,
-            ["loops_to"] = WorkRobotGlowAnimations.Segments.Beats(WorkRobotGlowSegment.Restarting).Count,
+            Steps = glowSteps,
+            LoopsTo = WorkRobotGlowAnimations.Segments.Beats(WorkRobotGlowSegment.Restarting).Count,
         });
         robot.Write();
 
         // The robot without power stands in its pose where it is placed and does nothing else: it never falls.
-        EngineEnemy unpowered = Enemy("enemies/work_robot_unpowered.json", "WorkRobot", EnemyDefinitionId.UnpoweredWorkRobot)
+        var unpowered = Enemy<WorkRobotValues>("enemies/work_robot_unpowered.json", EnemyDefinitionId.UnpoweredWorkRobot)
             .BodyColliders("Body", "Solid", "Hurtbox");
         foreach (WorkRobotSegment pose in unpoweredPoses)
             unpowered.Timeline(RobotLook(pose), WorkRobotAnimations.Segments, WorkRobotAnimations.StartingWith(pose), RobotCue);

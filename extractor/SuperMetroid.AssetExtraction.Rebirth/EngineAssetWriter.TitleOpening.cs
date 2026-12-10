@@ -25,11 +25,11 @@ public sealed partial class EngineAssetWriter
             return (origin.X - originX, origin.Y - originY);
         }
 
-        var steps = new JsonArray();
+        var steps = [];
         foreach (TitleTextSequenceDefinition sequence in TitleSequenceDefinitions.TextSequences.All)
         {
             (_, TitleCardDefinition card, Offset16<ScreenPixels> origin, TitleSpriteColouring colouring) = sequence;
-            var letters = new JsonArray();
+            var letters = [];
             foreach (TitleCardTyping typing in TitleCards.Typings(card))
             {
                 string frame = TitleSpriteDefinitions.LetterFrameName(typing);
@@ -37,36 +37,36 @@ public sealed partial class EngineAssetWriter
                 // A space is a letter that shows nothing: it still takes its turn to be typed.
                 if (_sheets.SpriteIsBlank(SpriteSheetId.Title, frame))
                 {
-                    letters.Add(new JsonObject { ["picture"] = "", ["x"] = 0, ["y"] = 0 });
+                    letters.Add(new() { Picture = "", X = 0, Y = 0 });
                     continue;
                 }
 
                 (int x, int y) = Corner(frame, origin);
-                letters.Add(new JsonObject
+                letters.Add(new()
                 {
-                    ["picture"] = _sheets.WriteSprite(
+                    Picture = _sheets.WriteSprite(
                         _tree, SpriteSheetId.Title, frame, $"{folder}/{Named(card.Card)}_{typing.Letters}.png", TitleShades.Drawn(colouring).Key),
-                    ["x"] = x,
-                    ["y"] = y,
+                    X = x,
+                    Y = y,
                 });
             }
 
-            steps.Add(new JsonObject
+            steps.Add(new()
             {
-                ["card"] = new JsonObject { ["opening_updates"] = card.OpeningFrames, ["hold_updates"] = card.HoldFrames, ["letters"] = letters },
+                Card = new() { OpeningUpdates = card.OpeningFrames, HoldUpdates = card.HoldFrames, Letters = letters },
             });
             steps.Add(card.Ending switch
             {
                 TitleCardCue.StartLowerPan => Pan(TitleSequenceDefinitions.Scenes.LowerPan, -1, 0, "x_below", TitleSequenceDefinitions.Scenes.LowerPanEndX),
                 TitleCardCue.StartUpperPan => Pan(TitleSequenceDefinitions.Scenes.UpperPan, -1, 0, "x_below", TitleSequenceDefinitions.Scenes.UpperPanEndX),
                 TitleCardCue.StartDownwardPan => Pan(TitleSequenceDefinitions.Scenes.DownwardPan, 0, 1, "y_at_least", TitleSequenceDefinitions.Scenes.DownwardPanEndY),
-                TitleCardCue.StartFinalZoom => new JsonObject
+                TitleCardCue.StartFinalZoom => new()
                 {
-                    ["zoom"] = Scene(TitleSequenceDefinitions.Scenes.FinalZoom, new JsonObject
+                    Zoom = Scene(TitleSequenceDefinitions.Scenes.FinalZoom, new()
                     {
                         // The backdrop draws back by the finest step there is, on every so many updates.
-                        ["grows_by"] = FloorZoom.OwnSize.FloorPixelsPerScreenPixel - FloorZoom.OwnSize.Narrowed(FloorZoomStep.Finest).FloorPixelsPerScreenPixel,
-                        ["every"] = TitleSequenceDefinitions.Scenes.FinalZoomCadence.Period,
+                        GrowsBy = FloorZoom.OwnSize.FloorPixelsPerScreenPixel - FloorZoom.OwnSize.Narrowed(FloorZoomStep.Finest).FloorPixelsPerScreenPixel,
+                        Every = TitleSequenceDefinitions.Scenes.FinalZoomCadence.Period,
                     }),
                 },
                 _ => throw new InvalidDataException($"A card of the title ends by {card.Ending}, which this does not know."),
@@ -81,54 +81,54 @@ public sealed partial class EngineAssetWriter
             string picture = _sheets.WriteSpriteWithRegions(_tree, SpriteSheetId.Title, frame, $"{folder}/{name}.png");
             var places = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [picture] = [EngineSheets.SheetOf(SpriteSheetId.Title)] };
             (int x, int y) = Corner(frame, origin);
-            return new JsonObject
+            return new()
             {
-                ["x"] = x,
-                ["y"] = y,
-                ["picture"] = picture,
-                ["fade"] = ColourSteps(effect, shade => ShadeChange($"{TitleShades.Drawn(colouring).Key}+{shade}", EngineSheets.SpriteFamily, places)),
+                X = x,
+                Y = y,
+                Picture = picture,
+                Fade = ColourSteps(effect, shade => ShadeChange($"{TitleShades.Drawn(colouring).Key}+{shade}", EngineSheets.SpriteFamily, places)),
             };
         }
 
-        return new JsonObject
+        return new()
         {
-            ["music"] = MusicName(TitleSequenceDefinitions.Music.OpeningTrack),
-            ["letter_updates"] = TitleCardDefinitions.LetterFrames,
+            Music = MusicName(TitleSequenceDefinitions.Music.OpeningTrack),
+            LetterUpdates = TitleCardDefinitions.LetterFrames,
             // How far the letters already typed move as each further one is.
-            ["letter_scroll"] = At(TitleCardDefinitions.TypedScroll.X, TitleCardDefinitions.TypedScroll.Y),
-            ["steps"] = steps,
-            ["logo"] = Fading(
+            LetterScroll = At(TitleCardDefinitions.TypedScroll.X, TitleCardDefinitions.TypedScroll.Y),
+            Steps = steps,
+            Logo = Fading(
                 "Title.SuperMetroidLogo", TitleSequenceDefinitions.Sprites.LogoOrigin, TitleSequenceDefinitions.Sprites.LogoColouring,
                 TitleSequenceDefinitions.Fades.Logo, "logo"),
-            ["logo_hold"] = TitleSequenceDefinitions.Timing.LogoHoldFrames,
-            ["copyright"] = Fading(
+            LogoHold = TitleSequenceDefinitions.Timing.LogoHoldFrames,
+            Copyright = Fading(
                 "Title.NintendoCopyright", TitleSequenceDefinitions.Sprites.CopyrightOrigin, TitleSequenceDefinitions.Sprites.CopyrightColouring,
                 TitleSequenceDefinitions.Fades.Copyright, "copyright"),
-            ["copyright_hold"] = TitleSequenceDefinitions.Timing.CopyrightHoldFrames,
+            CopyrightHold = TitleSequenceDefinitions.Timing.CopyrightHoldFrames,
             // The screen's brightness goes from full to black in fifteen steps: skipping the opening takes them some at
             // a time, an update each, the last step short; leaving the title takes them one every so many updates.
-            ["skip_fade_updates"] = (SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull + TitleSequenceDefinitions.Timing.SkipFadeBrightnessStep - 1)
+            SkipFadeUpdates = (SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull + TitleSequenceDefinitions.Timing.SkipFadeBrightnessStep - 1)
                 / TitleSequenceDefinitions.Timing.SkipFadeBrightnessStep,
-            ["leave_fade_levels"] = SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull,
-            ["leave_fade_updates"] = SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull * TitleSequenceDefinitions.Timing.TitleFadeUpdatesPerStep,
+            LeaveFadeLevels = SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull,
+            LeaveFadeUpdates = SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull * TitleSequenceDefinitions.Timing.TitleFadeUpdatesPerStep,
         };
 
         static JsonObject Scene(TitleFloorSceneDefinition scene, JsonObject more)
         {
-            more["floor_per_pixel"] = scene.Zoom.FloorZoom.FloorPixelsPerScreenPixel;
-            more["x"] = scene.Position.X;
-            more["y"] = scene.Position.Y;
+            more.FloorPerPixel = scene.Zoom.FloorZoom.FloorPixelsPerScreenPixel;
+            more.X = scene.Position.X;
+            more.Y = scene.Position.Y;
             return more;
         }
 
         static JsonObject Pan(TitleFloorSceneDefinition scene, int across, int down, string ends, int at) => new()
         {
-            ["pan"] = Scene(scene, new JsonObject
+            Pan = Scene(scene, new()
             {
-                ["move_x"] = (double)(across * TitleSequenceDefinitions.Scenes.PanVelocity.Pixels),
-                ["move_y"] = (double)(down * TitleSequenceDefinitions.Scenes.PanVelocity.Pixels),
-                ["ends"] = ends,
-                ["at"] = at,
+                MoveX = (double)(across * TitleSequenceDefinitions.Scenes.PanVelocity.Pixels),
+                MoveY = (double)(down * TitleSequenceDefinitions.Scenes.PanVelocity.Pixels),
+                Ends = ends,
+                At = at,
             }),
         };
     }
@@ -136,20 +136,20 @@ public sealed partial class EngineAssetWriter
     /// <summary>The larva in its tube on the title's backdrop: where it lies on the backdrop, and its pulsing.</summary>
     private JsonObject TitleBaby(string folder)
     {
-        var looks = new JsonArray();
+        var looks = [];
         (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.TitleFloor, TitleFloors.BabyFrameName(TitleBabyPose.Closed));
         foreach (TitleBabyPose pose in TitleSequenceDefinitions.Graphics.BabyAnimation)
         {
             string frame = TitleFloors.BabyFrameName(pose);
             if (_sheets.SpriteSize(SpriteSheetId.TitleFloor, frame) is var (_, _, x, y) && (x != originX || y != originY))
                 throw new InvalidDataException("The larva's pictures on the title's backdrop do not all lie alike.");
-            looks.Add(new JsonObject
+            looks.Add(new()
             {
-                ["picture"] = _sheets.WriteSprite(_tree, SpriteSheetId.TitleFloor, frame, $"{folder}/baby_{Named(pose)}.png"),
-                ["updates"] = TitleSequenceDefinitions.Timing.BabyFrameDuration,
+                Picture = _sheets.WriteSprite(_tree, SpriteSheetId.TitleFloor, frame, $"{folder}/baby_{Named(pose)}.png"),
+                Updates = TitleSequenceDefinitions.Timing.BabyFrameDuration,
             });
         }
 
-        return new JsonObject { ["x"] = -originX, ["y"] = -originY, ["timeline"] = new JsonObject { ["steps"] = looks, ["loops_to"] = 0 } };
+        return new() { X = -originX, Y = -originY, Timeline = new() { Steps = looks, LoopsTo = 0 } };
     }
 }

@@ -32,25 +32,25 @@ public sealed partial class EngineAssetWriter
             ? angle.RawValue / RotationAngle.FractionsPerStep
             : throw new InvalidDataException($"Shaktool's {what} is not a whole number of angle steps.");
 
-        EngineEnemy shaktool = Enemy("enemies/shaktool.json", "Shaktool", EnemyDefinitionId.Shaktool);
+        var shaktool = Enemy<ShaktoolValues>("enemies/shaktool.json", EnemyDefinitionId.Shaktool);
         if (shaktool.Definition.Radius.X != shaktool.Definition.Radius.Y)
             throw new InvalidDataException("A part of Shaktool is not as wide as it is tall, which the Godot Shaktool's one size cannot say.");
         shaktool
-            .Value("part_half_size", shaktool.Definition.Radius.X)
-            .Value("straighten_at", WholeSteps(ShaktoolOrbitDefinitions.StraighteningThreshold, "straightening threshold"))
-            .Value("straighten_restart", WholeSteps(ShaktoolOrbitDefinitions.StraighteningStart, "straightening start"))
-            .Value("straightening_turn", (int)ShaktoolOrbitDefinitions.StraighteningTurn.RawValue)
-            .Value("convergence_shares", ShaktoolOrbitDefinitions.ConvergenceShares)
+            .With(v => v.PartHalfSize = shaktool.Definition.Radius.X)
+            .With(v => v.StraightenAt = WholeSteps(ShaktoolOrbitDefinitions.StraighteningThreshold, "straightening threshold"))
+            .With(v => v.StraightenRestart = WholeSteps(ShaktoolOrbitDefinitions.StraighteningStart, "straightening start"))
+            .With(v => v.StraighteningTurn = (int)ShaktoolOrbitDefinitions.StraighteningTurn.RawValue)
+            .With(v => v.ConvergenceShares = ShaktoolOrbitDefinitions.ConvergenceShares)
             // Each part: its angle and its turn in 256ths of an angle step, what it shows and how it nods.
-            .Group("parts", EngineNames.List(ShaktoolSegmentDefinitions.Segments.Select(part => (JsonNode)new JsonObject
+            .With(v => v.Parts = EngineNames.List(ShaktoolSegmentDefinitions.Segments.Select(part => new()
             {
-                ["angle"] = (int)part.InitialOrbitAngle.RawValue,
-                ["turn"] = (int)part.AngularVelocity.RawValue,
-                ["look"] = Named(part.InitialAnimation),
-                ["bob"] = Named(part.CollisionAnimation),
+                Angle = (int)part.InitialOrbitAngle.RawValue,
+                Turn = (int)part.AngularVelocity.RawValue,
+                Look = Named(part.InitialAnimation),
+                Bob = Named(part.CollisionAnimation),
             })))
             // How far across a part sits from the one before it, at each angle step.
-            .Group("orbit", EngineNames.List(Enumerable.Range(0, RotationAngle.StepsPerTurn)
+            .With(v => v.Orbit = EngineNames.List(Enumerable.Range(0, RotationAngle.StepsPerTurn)
                 .Select(step => EngineNames.Number(ShaktoolOrbitDefinitions.OrbitSine.At(TrigonometryAngle.Wrapped(step))))));
 
         foreach (ShaktoolSegment segment in ShaktoolSegmentDefinitions.Segments.SelectMany(part => new[] { part.InitialAnimation, part.CollisionAnimation }).Distinct())
@@ -59,10 +59,10 @@ public sealed partial class EngineAssetWriter
         // The head as it points each way: one picture that stays.
         foreach (KeyValuePair<CompassDirection, EnemyFrameId> aimed in ShaktoolHeadPictureDefinitions.AimedPictures)
         {
-            shaktool.Timeline($"head_{EngineSheets.FileName(aimed.Key.ToString())}", new JsonObject
+            shaktool.Timeline($"head_{EngineSheets.FileName(aimed.Key.ToString())}", new()
             {
-                ["steps"] = new JsonArray(new JsonObject { ["picture"] = shaktool.Picture(aimed.Value), ["updates"] = 1 }),
-                ["loops_to"] = 0,
+                Steps = [new() { Picture = shaktool.Picture(aimed.Value), Updates = 1 }],
+                LoopsTo = 0,
             });
         }
 

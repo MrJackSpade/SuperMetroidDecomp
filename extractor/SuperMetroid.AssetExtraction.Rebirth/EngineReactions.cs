@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Samus.Grapple;
 using SuperMetroid.Core.Samus.Projectiles;
@@ -63,7 +62,7 @@ internal static partial class EngineReactions
     /// The reactions of the enemy the old game defines as <paramref name="definition"/>; a shot that does it no harm
     /// only strikes it where <paramref name="shotsOnlyStrike"/> says its own reaction marks such a shot without an impact.
     /// </summary>
-    internal static JsonArray Of(RoomEnemyDefinition definition, bool shotsOnlyStrike = false)
+    internal static List<ReactionData> Of(RoomEnemyDefinition definition, bool shotsOnlyStrike = false)
     {
         EnemyVulnerabilities table = definition.Vulnerability;
         // An enemy whose shots are duds, are ignored or pass it by is harmed by none of them whatever its table says.
@@ -148,29 +147,26 @@ internal static partial class EngineReactions
         string answering = string.Join(';', hits.Select(hit => $"{string.Join(',', hit.Kinds)}={hit.Outcome}"));
         (string[] Kinds, Outcome Outcome)[] reactions = FewestByHits.GetOrAdd(answering, _ => Fewest(hits));
 
-        var written = new JsonArray();
+        var written = new List<ReactionData>();
         foreach ((string[] kinds, Outcome outcome) in reactions)
         {
-            var kindsWritten = new JsonArray();
-            foreach (string kind in kinds.Order(StringComparer.Ordinal))
-                kindsWritten.Add(kind);
-            var reaction = new JsonObject { ["kinds"] = kindsWritten, ["damage"] = Damage(outcome, definition) };
+            var reaction = new ReactionData { Kinds = [.. kinds.Order(StringComparer.Ordinal)], Damage = Damage(outcome, definition) };
             if (outcome.Freezes || outcome.FreezesInsteadOfKilling)
             {
-                reaction["status"] = "frozen";
-                reaction["status_when"] = outcome.Freezes ? "always" : "instead_of_dying";
-                reaction["status_updates"] = EnemyCollisionDefinitions.FreezeUpdates;
-                reaction["status_unhittable_updates"] = EnemyCollisionDefinitions.FreezeInvincibilityUpdates;
+                reaction.Status = "frozen";
+                reaction.StatusWhen = outcome.Freezes ? StatusWhen.Always : StatusWhen.InsteadOfDying;
+                reaction.StatusUpdates = EnemyCollisionDefinitions.FreezeUpdates;
+                reaction.StatusUnhittableUpdates = EnemyCollisionDefinitions.FreezeInvincibilityUpdates;
             }
 
             if (outcome.Unhittable > 0)
-                reaction["unhittable_updates"] = outcome.Unhittable;
+                reaction.UnhittableUpdates = outcome.Unhittable;
             if (outcome.Passes)
-                reaction["passes"] = true;
+                reaction.Passes = true;
             if (outcome.Swallows)
-                reaction["swallows"] = true;
+                reaction.Swallows = true;
             if (outcome.Touches)
-                reaction["touches"] = true;
+                reaction.Touches = true;
             written.Add(reaction);
         }
 
@@ -288,18 +284,18 @@ internal static partial class EngineReactions
     }
 
     /// <summary>The damage of an outcome, as a reaction writes it.</summary>
-    private static JsonNode Damage(Outcome outcome, RoomEnemyDefinition definition)
+    private static ReactionDamage Damage(Outcome outcome, RoomEnemyDefinition definition)
     {
         // A killing hit, taken as many times over as it takes to reach the enemy's health, destroys it.
         if (outcome.KillingHit > 0)
-            return JsonValue.Create(Math.Max(1, (definition.Health + outcome.KillingHit - 1) / outcome.KillingHit));
+            return new(Math.Max(1, (definition.Health + outcome.KillingHit - 1) / outcome.KillingHit), 1);
         return outcome.Halves switch
         {
-            0 => "none",
-            1 => "half",
-            2 => "full",
-            4 => "double",
-            int halves when halves % 2 == 0 => JsonValue.Create(halves / 2),
+            0 => new(0, 1),
+            1 => new(1, 2),
+            2 => ReactionDamage.Full,
+            4 => new(2, 1),
+            int halves when halves % 2 == 0 => new(halves / 2, 1),
             int halves => throw new InvalidDataException($"The old table takes {halves} halves of a hit's damage, which a reaction cannot say."),
         };
     }

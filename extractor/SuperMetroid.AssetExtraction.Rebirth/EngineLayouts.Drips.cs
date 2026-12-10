@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.Artwork;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Rooms.LevelData;
@@ -30,10 +29,10 @@ internal sealed partial class EngineLayouts
     private sealed partial class Layout
     {
         /// <summary>The tip of each drip its drip blocks drew, in the room's pixels (<see cref="DripTips"/>).</summary>
-        internal JsonArray Drips { get; } = [];
+        internal List<List<int>> Drips { get; } = [];
 
         /// <summary>Each drip block it draws with nothing: where it lies, in the room's pixels, and its picture.</summary>
-        internal JsonArray DripBlocks { get; } = [];
+        internal List<DripBlockData> DripBlocks { get; } = [];
     }
 
     /// <summary>
@@ -75,7 +74,7 @@ internal sealed partial class EngineLayouts
                     (tipColumn, tipRow) = (column, lowest(column));
             }
 
-            layout.Drips.Add(new JsonArray(x * Block + tipColumn, y * Block));
+            layout.Drips.Add([x * Block + tipColumn, y * Block]);
             drew = true;
         }
 
@@ -83,7 +82,7 @@ internal sealed partial class EngineLayouts
             throw new InvalidDataException($"The drip block {appearance.Block} at {x}, {y} of the layout {path} draws nothing.");
         string picture = Picture(tileset, appearance.Block, appearance.Mirroring)
             ?? throw new InvalidDataException($"The drip block {appearance.Block} at {x}, {y} of the layout {path} has no picture.");
-        layout.DripBlocks.Add(new JsonArray(x * Block, y * Block, picture));
+        layout.DripBlocks.Add(new DripBlockData { X = x * Block, Y = y * Block, Picture = picture });
     }
 
     /// <summary>The path the drips of the layout at <paramref name="path"/> are written at, beside it.</summary>

@@ -70,25 +70,25 @@ public sealed partial class EngineAssetWriter
         var knob = new CutPicture(open.Width + close.Width, Cell);
         knob.Paste(open, 0, 0);
         knob.Paste(close, open.Width, 0);
-        return new JsonObject
+        return new()
         {
-            ["frame"] = WriteCut(frameParts, $"{folder}/options_frame.png"),
-            ["title"] = WriteCut(title, $"{folder}/options_title.png"),
-            ["letters"] = Hex(letters),
-            ["box"] = WriteCut(boxParts, $"{folder}/options_box.png"),
-            ["heading"] = WriteCut(heading.Widened(Cell), $"{folder}/options_heading.png"),
-            ["label"] = new JsonObject
+            Frame = WriteCut(frameParts, $"{folder}/options_frame.png"),
+            Title = WriteCut(title, $"{folder}/options_title.png"),
+            Letters = Hex(letters),
+            Box = WriteCut(boxParts, $"{folder}/options_box.png"),
+            Heading = WriteCut(heading.Widened(Cell), $"{folder}/options_heading.png"),
+            Label = new()
             {
-                ["lit"] = new JsonObject { ["bullet"] = litBullet, ["letters"] = Hex(litLetters), ["field"] = Hex(litField) },
-                ["dim"] = new JsonObject { ["bullet"] = dimBullet, ["letters"] = Hex(dimLetters), ["field"] = Hex(dimField) },
+                Lit = new() { Bullet = litBullet, Letters = Hex(litLetters), Field = Hex(litField) },
+                Dim = new() { Bullet = dimBullet, Letters = Hex(dimLetters), Field = Hex(dimField) },
             },
-            ["brackets"] = new JsonObject
+            Brackets = new()
             {
-                ["open"] = WriteCut(open, $"{folder}/options_bracket_open.png"),
-                ["close"] = WriteCut(close, $"{folder}/options_bracket_close.png"),
+                Open = WriteCut(open, $"{folder}/options_bracket_open.png"),
+                Close = WriteCut(close, $"{folder}/options_bracket_close.png"),
             },
-            ["knob"] = WriteCut(knob, $"{folder}/options_knob.png"),
-            ["selector"] = WriteCut(Outline(CutPicture.Read(_tree, selector), selector), $"{folder}/options_selector.png"),
+            Knob = WriteCut(knob, $"{folder}/options_knob.png"),
+            Selector = WriteCut(Outline(CutPicture.Read(_tree, selector), selector), $"{folder}/options_selector.png"),
         };
     }
 

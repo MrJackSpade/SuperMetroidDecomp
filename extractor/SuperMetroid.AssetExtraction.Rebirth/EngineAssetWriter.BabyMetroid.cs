@@ -14,7 +14,7 @@ public sealed partial class EngineAssetWriter
     /// <summary>Writes the giant Metroid of Tourian and the patches that wall its arena in and open it again.</summary>
     private void WriteBabyMetroid()
     {
-        EngineEnemy baby = Enemy("enemies/baby_metroid.json", "BabyMetroid", EnemyDefinitionId.BabyMetroid);
+        var baby = Enemy<BabyMetroidValues>("enemies/baby_metroid.json", EnemyDefinitionId.BabyMetroid);
 
         // Its walls: two columns of blocks that become solid, and air again, and look as they did throughout.
         const string wallsUp = "walls_up", wallsDown = "walls_down";
@@ -52,17 +52,17 @@ public sealed partial class EngineAssetWriter
             baby.ShadedSet(MembraneSet(pulse), $"{TourianCorpseShades.BabyMetroidTargets.Key}+{BabyMetroidShades.Membrane(pulse).Key}");
 
         baby.BodyColliders("Body", "Hurtbox")
-            .Value("walls_up_patch", wallsUp)
-            .Value("walls_down_patch", wallsDown)
-            .Value("cry_sound", EngineNames.Sound(BabyMetroidSoundDefinitions.DrainCry))
-            .Value("feeding_cry_sound", EngineNames.Sound(BabyMetroidSoundDefinitions.QuickDrainCry))
-            .Value("fly_away_cry_sound", EngineNames.Sound(BabyMetroidSoundDefinitions.FlyAwayCry))
-            .Value("remorse_cry_sound", EngineNames.Sound(BabyMetroidSoundDefinitions.RemorseCry))
-            .Value("calm_pulse_updates", BabyMetroidFightDefinitions.CalmPulsePhaseUpdates)
-            .Value("feeding_pulse_updates", BabyMetroidFightDefinitions.FeedingPulsePhaseUpdates)
-            .Value("pulse_beats", BabyMetroidMembranePulse.All.Count)
-            .Value("cry_beat", BabyMetroidMembranePulse.CryPhase.Step)
-            .Value("beats_a_cry", BabyMetroidFightDefinitions.PulsesPerCry)
+            .With(v => v.WallsUpPatch = wallsUp)
+            .With(v => v.WallsDownPatch = wallsDown)
+            .With(v => v.CrySound = EngineNames.Sound(BabyMetroidSoundDefinitions.DrainCry))
+            .With(v => v.FeedingCrySound = EngineNames.Sound(BabyMetroidSoundDefinitions.QuickDrainCry))
+            .With(v => v.FlyAwayCrySound = EngineNames.Sound(BabyMetroidSoundDefinitions.FlyAwayCry))
+            .With(v => v.RemorseCrySound = EngineNames.Sound(BabyMetroidSoundDefinitions.RemorseCry))
+            .With(v => v.CalmPulseUpdates = BabyMetroidFightDefinitions.CalmPulsePhaseUpdates)
+            .With(v => v.FeedingPulseUpdates = BabyMetroidFightDefinitions.FeedingPulsePhaseUpdates)
+            .With(v => v.PulseBeats = BabyMetroidMembranePulse.All.Count)
+            .With(v => v.CryBeat = BabyMetroidMembranePulse.CryPhase.Step)
+            .With(v => v.BeatsACry = BabyMetroidFightDefinitions.PulsesPerCry)
             .PictureSets("{shade}")
             .Write();
     }

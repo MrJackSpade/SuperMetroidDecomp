@@ -24,8 +24,9 @@ public sealed partial class EngineAssetWriter
     /// keeps as an enemy of its own. It has no pictures of its own: what it shows is cut from the sheets of what the
     /// old enemy spawns.
     /// </summary>
-    private EngineEnemy PartOf(string file, string type, EnemyDefinitionId owner) =>
-        new(_tree, _sheets, file, type, owner, new EngineSheetPictures(0, 0, 1, 1, new Dictionary<string, string>(StringComparer.Ordinal)), EngineEnemy.NoPlaces);
+    private EngineEnemy<TValues> PartOf<TValues>(string file, EnemyDefinitionId owner)
+        where TValues : EnemyValues, new() =>
+        new(_tree, _sheets, file, owner, new EngineSheetPictures(0, 0, 1, 1, new Dictionary<string, string>(StringComparer.Ordinal)), EngineEnemy.NoPlaces);
 
     /// <summary>The name of the patch that is one of the pictures her tank's glass draws into the room.</summary>
     private static string GlassPatch(MotherBrainGlassDraw draw) => "glass_" + EngineSheets.FileName(draw.ToString());
@@ -33,7 +34,7 @@ public sealed partial class EngineAssetWriter
     /// <summary>Writes the turrets of Mother Brain's room.</summary>
     private void WriteMotherBrainTurret()
     {
-        EngineEnemy turret = PartOf("bosses/mother_brain_turret.json", "MotherBrainTurret", EnemyDefinitionId.MotherBrainBody);
+        var turret = PartOf<MotherBrainTurretValues>("bosses/mother_brain_turret.json", EnemyDefinitionId.MotherBrainBody);
         // The ways it points, in the order it turns through them, which is the order the Godot turret numbers them in.
         IReadOnlyList<MotherBrainTurretDirection> ways = MotherBrainTurretDefinitions.Ring.Members;
         static string? Cue(MotherBrainTurretCue cue) => cue switch
@@ -53,14 +54,14 @@ public sealed partial class EngineAssetWriter
         turret.ProjectileData("bosses/mother_brain_turret_bullet.json", "MotherBrainTurretBullet",
             ("smoke_timeline", turret.SpawnedTimeline("bullet_smoke", MotherBrainTurretAnimations.Segments,
                 MotherBrainTurretAnimations.StartingAt[MotherBrainTurretPose.BulletImpact], SmokeCue)));
-        var muzzles = new JsonArray();
+        var muzzles = [];
         for (int way = 0; way < ways.Count; way++)
         {
             MotherBrainTurretDirection direction = ways[way];
             MotherBrainTurretDirectionDefinition launch = MotherBrainTurrets.ForDirection(direction);
             turret.SpawnedLook($"pointing_{way}", MotherBrainTurretAnimations.Segments,
                 MotherBrainTurretAnimations.StartingAt[MotherBrainTurretPose.Turret(direction)], Cue);
-            muzzles.Add(new JsonObject { ["x"] = launch.BulletOffset.X, ["y"] = launch.BulletOffset.Y });
+            muzzles.Add(new() { X = launch.BulletOffset.X, Y = launch.BulletOffset.Y });
             string name = $"bullet_{way}";
             turret.Shot(name, RoomEnemyProjectileKind.MotherBrainRoomTurretBullet, (owner, shot, projectile) =>
             {
@@ -68,26 +69,26 @@ public sealed partial class EngineAssetWriter
                 decimal across = Math.Abs(launch.BulletVelocity.X.Pixels), down = Math.Abs(launch.BulletVelocity.Y.Pixels);
                 if (across != 0 && down != 0 && across != down)
                     throw new InvalidDataException($"A turret's bullet flying {direction} goes at one speed across and another down.");
-                shot["speed"] = JsonValue.Create(Math.Max(across, down));
+                shot.Speed = Math.Max(across, down);
                 // It moves itself and is gone silently where its middle meets a block; it stops shots every other update,
                 // and shot, or touching Samus, it becomes its smoke. It lives on after touching her, as the old one does.
-                shot["scene"] = "res://game/bosses/mother_brain/mother_brain_turret_bullet.tscn";
-                projectile["timeline"] = owner.SpawnedTimeline(name, MotherBrainTurretAnimations.Segments,
+                shot.Scene = "res://game/bosses/mother_brain/mother_brain_turret_bullet.tscn";
+                projectile.Timeline = owner.SpawnedTimeline(name, MotherBrainTurretAnimations.Segments,
                     MotherBrainTurretAnimations.StartingAt[MotherBrainTurretPose.Bullet(direction)], Cue);
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
-                projectile["meeting_terrain"] = "passes_through";
-                projectile["met_by_shot"] = "destroyed";
+                projectile.PictureOffset = EngineEnemy.NoOffset();
+                projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
+                projectile.MetByShot = ProjectileMetBy.Destroyed;
             });
         }
 
-        turret.Value("least_turn_wait", MotherBrainTurretDefinitions.MinimumRotationDelay)
-            .Value("least_fire_wait", MotherBrainTurretDefinitions.MinimumFiringCooldown)
-            .Value("smoke_effect", DustFile(DustExplosionAnimation.Smoke))
-            .Value("view_across", MotherBrainTurretDefinitions.ViewOffset.X)
-            .Value("view_down", MotherBrainTurretDefinitions.ViewOffset.Y)
-            .Value("view_width", MotherBrainTurretDefinitions.ViewWidth)
-            .Value("view_height", EnemyView.Extent)
-            .Group("muzzles", muzzles)
+        turret.With(v => v.LeastTurnWait = MotherBrainTurretDefinitions.MinimumRotationDelay)
+            .With(v => v.LeastFireWait = MotherBrainTurretDefinitions.MinimumFiringCooldown)
+            .With(v => v.SmokeEffect = DustFile(DustExplosionAnimation.Smoke))
+            .With(v => v.ViewAcross = MotherBrainTurretDefinitions.ViewOffset.X)
+            .With(v => v.ViewDown = MotherBrainTurretDefinitions.ViewOffset.Y)
+            .With(v => v.ViewWidth = MotherBrainTurretDefinitions.ViewWidth)
+            .With(v => v.ViewHeight = EnemyView.Extent)
+            .With(v => v.Muzzles = muzzles)
             .Write();
     }
 
@@ -123,7 +124,7 @@ public sealed partial class EngineAssetWriter
             }
         }
 
-        EngineEnemy glass = PartOf("bosses/mother_brain_glass.json", "MotherBrainGlass", EnemyDefinitionId.MotherBrainBody);
+        var glass = PartOf<MotherBrainGlassValues>("bosses/mother_brain_glass.json", EnemyDefinitionId.MotherBrainBody);
 
         // What it draws into the room. The block it stands at and the blocks that carry on from it, beside or below,
         // are the glass itself, which the Godot glass is while it lasts, so the room has nothing there: a shot that
@@ -174,19 +175,19 @@ public sealed partial class EngineAssetWriter
             foreach (RoomBlockShapeCell cell in MotherBrainGlassObjectDrawDefinitions.Shapes[draw].Cells)
                 drawn[cell.Cell] = cell.Collision;
             return [.. drawn.Where(cell => cell.Value is RoomCollisionType.ShootableBlock or RoomCollisionType.VerticalExtension or RoomCollisionType.HorizontalExtension)
-                .Select(cell => (JsonNode)new JsonObject { ["x"] = cell.Key.X, ["y"] = cell.Key.Y })];
+                .Select(cell => new() { X = cell.Key.X, Y = cell.Key.Y })];
         }
 
-        var stages = new JsonArray();
+        var stages = [];
         foreach (MotherBrainGlassStage stage in Stages())
         {
-            var listed = new JsonObject { ["patch"] = GlassPatch(stage.Image), ["hits"] = stage.BreaksAtHits, ["cells"] = GlassCells(stage.Image) };
+            var listed = new() { Patch = GlassPatch(stage.Image), Hits = stage.BreaksAtHits, Cells = GlassCells(stage.Image) };
             if (stage is MotherBrainGlassStage.Bursts bursts)
             {
                 static JsonArray Places(IReadOnlyList<MotherBrainGlassShard> shards) =>
                     EngineNames.List(shards.Select(shard => MotherBrainGlassShardDefinitions.EmitterXs[shard]));
-                listed["first"] = Places(bursts.Burst.First);
-                listed["second"] = Places(bursts.Burst.Second);
+                listed.First = Places(bursts.Burst.First);
+                listed.Second = Places(bursts.Burst.Second);
             }
 
             stages.Add(listed);
@@ -211,11 +212,11 @@ public sealed partial class EngineAssetWriter
             {
                 // It moves and falls itself, is gone once it has fallen out of the room's top screen, wherever the view
                 // is, and sheds sparkles as it goes.
-                shot["scene"] = "res://game/bosses/mother_brain/mother_brain_glass_shard.tscn";
-                projectile["timeline"] = timeline;
-                projectile["picture_offset"] = EngineEnemy.NoOffset();
-                projectile["meeting_terrain"] = "passes_through";
-                projectile["view_margin"] = -1;
+                shot.Scene = "res://game/bosses/mother_brain/mother_brain_glass_shard.tscn";
+                projectile.Timeline = timeline;
+                projectile.PictureOffset = EngineEnemy.NoOffset();
+                projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
+                projectile.ViewMargin = -1;
             });
         }
 
@@ -236,13 +237,13 @@ public sealed partial class EngineAssetWriter
 
         glass.Collider("Hurtbox", 0, 0, RoomGridConversions.BlockPixels, RoomGridConversions.BlockPixels)
             .Collider("Solid", 0, 0, RoomGridConversions.BlockPixels, RoomGridConversions.BlockPixels)
-            .Value("shard_drop", MotherBrainGlassShardDefinitions.EmitterY)
-            .Value("shatter_sound", EngineNames.Sound(RoomSound.MotherBrainGlassShatter, MotherBrainGlassObjects.ShatterSoundPriority))
-            .Value("burst_updates", MotherBrainGlassStageDefinitions.BurstFrameDuration)
-            .Value("shatter_updates", MotherBrainGlassStageDefinitions.FinalShatterDuration)
-            .Value("shattered_patch", GlassPatch(MotherBrainGlassStageDefinitions.ShatteredImage))
-            .Value("shard_arcs", arcs)
-            .Group("stages", stages)
+            .With(v => v.ShardDrop = MotherBrainGlassShardDefinitions.EmitterY)
+            .With(v => v.ShatterSound = EngineNames.Sound(RoomSound.MotherBrainGlassShatter, MotherBrainGlassObjects.ShatterSoundPriority))
+            .With(v => v.BurstUpdates = MotherBrainGlassStageDefinitions.BurstFrameDuration)
+            .With(v => v.ShatterUpdates = MotherBrainGlassStageDefinitions.FinalShatterDuration)
+            .With(v => v.ShatteredPatch = GlassPatch(MotherBrainGlassStageDefinitions.ShatteredImage))
+            .With(v => v.ShardArcs = arcs)
+            .With(v => v.Stages = stages)
             .Write();
     }
 }

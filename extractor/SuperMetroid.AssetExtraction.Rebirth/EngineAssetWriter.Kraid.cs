@@ -1,5 +1,4 @@
 using SuperMetroid.AssetExtraction.Bosses;
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.AssetExtraction.Rooms;
 using SuperMetroid.Core.Animation;
@@ -31,12 +30,12 @@ public sealed partial class EngineAssetWriter
     /// pictures were cut from, as one change.
     /// </summary>
     /// <exception cref="InvalidDataException">The change holds in one region of the pictures only, and the pictures cut from the sheets have no map of regions.</exception>
-    private JsonObject KraidShadeChange(string shade, string family, IReadOnlyDictionary<string, IReadOnlyList<string>> places)
+    private ColourChangeData KraidShadeChange(string shade, string family, IReadOnlyDictionary<string, IReadOnlyList<string>> places)
     {
-        JsonObject change = ShadeChange(shade, family, places);
-        foreach (KeyValuePair<string, JsonNode?> place in change)
+        ColourChangeData change = ShadeChange(shade, family, places);
+        foreach (KeyValuePair<string, Dictionary<string, string>> place in change)
         {
-            foreach (KeyValuePair<string, JsonNode?> colour in place.Value!.AsObject())
+            foreach (KeyValuePair<string, string> colour in place.Value)
             {
                 if (colour.Key.Contains('/', StringComparison.Ordinal))
                     throw new InvalidDataException($"The shade {shade} changes the colour {colour.Key} of Kraid's pictures in {place.Key} in one region of them only, and its pictures have no map of regions.");
@@ -78,7 +77,7 @@ public sealed partial class EngineAssetWriter
     /// and the first nine go with the nine rocks, the rest with the first rocks again. A room where Kraid has been beaten
     /// takes them away with its own ceiling (<see cref="KraidCeilingFillClearPatch"/>).
     /// </summary>
-    private void FillKraidCeiling(List<(RoomDefinition Room, RoomStateSettings State)> states, JsonArray ceilingRocks, string directory)
+    private void FillKraidCeiling(List<(RoomDefinition Room, RoomStateSettings State)> states, List<KraidRockData> ceilingRocks, string directory)
     {
         List<Position16<RoomBlocks>> gap = [.. Enumerable.Range(KraidCeilingGapLeft, KraidCeilingGapRight - KraidCeilingGapLeft + 1)
             .Select(column => new Position16<RoomBlocks>(column, KraidCeilingRow))];
@@ -107,12 +106,10 @@ public sealed partial class EngineAssetWriter
         {
             int column = order[index];
             KraidRoomMutation mutation = column % 2 == 0 ? KraidRoomMutation.CrumbleCeilingInEvenColumn : KraidRoomMutation.CrumbleCeilingInOddColumn;
-            JsonObject crumble = TerrainChangeAt(states, $"ceiling_fill_{index + 1}", new Position16<RoomBlocks>(column, KraidCeilingRow),
+            PatchSequenceData crumble = TerrainChangeAt(states, $"ceiling_fill_{index + 1}", new Position16<RoomBlocks>(column, KraidCeilingRow),
                 KraidRoomMutationDefinitions.Changes[mutation], directory, KraidDrawn);
-            JsonObject rock = ceilingRocks[index % ceilingRocks.Count]!.AsObject();
-            if (rock["also"] is not JsonArray also)
-                rock["also"] = also = [];
-            also.Add(crumble);
+            KraidRockData rock = ceilingRocks[index % ceilingRocks.Count];
+            (rock.Also ??= []).Add(crumble);
         }
 
         foreach ((RoomDefinition room, RoomStateSettings state) in states)
@@ -128,7 +125,7 @@ public sealed partial class EngineAssetWriter
         const string rockScene = "res://game/bosses/kraid/kraid_rock.tscn", ceilingRockScene = "res://game/bosses/kraid/kraid_ceiling_rock.tscn";
         const string directory = AssetFamilyNames.RoomObjectKraidVisualDirectoryName;
         string armKey = EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.KraidArm), footKey = EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.KraidFoot);
-        EngineEnemy kraid = Enemy("bosses/kraid.json", "Kraid", EnemyDefinitionId.Kraid, armKey, footKey);
+        var kraid = Enemy<KraidValues>("bosses/kraid.json", EnemyDefinitionId.Kraid, armKey, footKey);
         // What a shot that does it no harm leaves is its own class's, part by part.
         kraid.Data.Remove("dud");
         // Its body and each of its parts take their own depths in its class as the fight goes; it says nothing of lying
@@ -144,34 +141,34 @@ public sealed partial class EngineAssetWriter
 
         // What it does to its room: the ceiling's blocks it breaks as it grows, each with the rock that falls from
         // it; the platforms that crumble as it sinks; the spikes that crumble as it dies; and the room as it is left.
-        JsonArray ceilingRocks = [];
+        List<KraidRockData> ceilingRocks = [];
         foreach (KraidCeilingRock rock in KraidCeilingRockDefinitions.Rocks)
         {
-            ceilingRocks.Add(new JsonObject
+            ceilingRocks.Add(new KraidRockData
             {
-                ["x"] = rock.X,
-                ["crumble"] = TerrainChangeAt(states, $"ceiling_{ceilingRocks.Count + 1}", rock.Crumble.Block,
+                X = rock.X,
+                Crumble = TerrainChangeAt(states, $"ceiling_{ceilingRocks.Count + 1}", rock.Crumble.Block,
                     KraidRoomMutationDefinitions.Changes[rock.Crumble.RoomObject], directory, KraidDrawn),
             });
         }
 
         FillKraidCeiling(states, ceilingRocks, directory);
 
-        JsonArray sinkCrumbles = [];
+        List<KraidSinkCrumbleData> sinkCrumbles = [];
         foreach ((int height, KraidSinkStep step) in KraidArenaDefinitions.SinkCrumbles.OrderBy(crumble => crumble.Key))
         {
             RoomObjectSpawnRequest<KraidRoomMutation> request = KraidObjects.ForSinkStep(step);
-            sinkCrumbles.Add(new JsonObject
+            sinkCrumbles.Add(new KraidSinkCrumbleData
             {
-                ["y"] = height,
-                ["x"] = request.Block.ToRoomPixels().X,
-                ["crumble"] = TerrainChangeAt(states, $"platform_{sinkCrumbles.Count + 1}", request.Block,
+                Y = height,
+                X = request.Block.ToRoomPixels().X,
+                Crumble = TerrainChangeAt(states, $"platform_{sinkCrumbles.Count + 1}", request.Block,
                     KraidRoomMutationDefinitions.Changes[request.RoomObject], directory, KraidDrawn),
             });
         }
 
         RoomObjectSpawnRequest<KraidRoomMutation> spikes = KraidObjectDefinitions.LiveDeathSpikes;
-        JsonObject deathSpikes = TerrainChangeAt(states, "death_spikes", spikes.Block, KraidRoomMutationDefinitions.Changes[spikes.RoomObject], directory, KraidDrawn);
+        PatchSequenceData deathSpikes = TerrainChangeAt(states, "death_spikes", spikes.Block, KraidRoomMutationDefinitions.Changes[spikes.RoomObject], directory, KraidDrawn);
         foreach (RoomObjectSpawnRequest<KraidRoomMutation> cleared in KraidObjectDefinitions.DefeatedRoom)
         {
             string name = cleared.RoomObject switch
@@ -186,24 +183,24 @@ public sealed partial class EngineAssetWriter
         // The spikes of its belly and its nails. Both nails are drawn from the first one's sheet.
         string lintKey = EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.KraidLintTop);
         string nailKey = EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.KraidFirstNail);
-        EngineEnemy lint = Enemy("bosses/kraid_lint.json", "KraidLint", EnemyDefinitionId.KraidLintTop);
+        var lint = Enemy<KraidLintValues>("bosses/kraid_lint.json", EnemyDefinitionId.KraidLintTop);
         (string File, EnemyDefinitionId Id)[] nailFiles =
         [
             ("bosses/kraid_nail.json", EnemyDefinitionId.KraidFirstNail), ("bosses/kraid_second_nail.json", EnemyDefinitionId.KraidSecondNail),
         ];
-        (EngineEnemy Nail, EnemyDefinitionId Id)[] nails = [.. nailFiles.Select(file => (Enemy(file.File, "KraidNail", file.Id, nailKey), file.Id))];
+        (EngineEnemy<KraidNailValues> Nail, EnemyDefinitionId Id)[] nails = [.. nailFiles.Select(file => (Enemy<KraidNailValues>(file.File, file.Id, nailKey), file.Id))];
 
         // Its body and head, from the sheet of its body.
         const string bodyFolder = "body";
         IReadOnlyDictionary<string, EngineBodyFrame> body = _sheets.CutBossBody(_tree, $"{kraid.Folder}/{bodyFolder}", "Kraid");
-        JsonObject Offset(EngineBodyFrame frame) => new() { ["x"] = frame.OffsetX - kraid.Pictures.OffsetX, ["y"] = frame.OffsetY - kraid.Pictures.OffsetY };
+        Point Offset(EngineBodyFrame frame) => new() { X = frame.OffsetX - kraid.Pictures.OffsetX, Y = frame.OffsetY - kraid.Pictures.OffsetY };
 
         EngineBodyFrame trunk = body[KraidBodyFrameNames.Body];
-        kraid.Timeline("body", new JsonObject
+        kraid.Timeline("body", new TimelineData
         {
-            ["steps"] = new JsonArray(new JsonObject { ["picture"] = trunk.Picture, ["updates"] = 1 }),
-            ["loops_to"] = 0,
-            ["offset"] = Offset(trunk),
+            Steps = [new() { Picture = trunk.Picture, Updates = 1 }],
+            LoopsTo = 0,
+            Offset = Offset(trunk),
         });
 
         // Its head: how far its mouth is open goes with each picture, and with it where it can be hurt.
@@ -216,7 +213,7 @@ public sealed partial class EngineAssetWriter
                      ("head_roar", KraidHeadSegment.Roar), ("head_eye_glow", KraidHeadSegment.EyeGlow), ("head_death", KraidHeadSegment.Death),
                  })
         {
-            JsonObject timeline = EngineTimelines.Of(KraidHeadAnimations.Segments, KraidHeadAnimations.StartingWith(segment),
+            TimelineData timeline = EngineTimelines.Of(KraidHeadAnimations.Segments, KraidHeadAnimations.StartingWith(segment),
                 frame => body[frame.FrameName].Picture,
                 static (KraidHeadCue cue) => cue switch
                 {
@@ -224,17 +221,17 @@ public sealed partial class EngineAssetWriter
                     KraidHeadCue.DyingCry => EngineNames.SoundCue(KraidSoundDefinitions.HeadDyingCry),
                     _ => throw new InvalidDataException($"Kraid's head raises {cue}, which this does not know."),
                 });
-            foreach (JsonNode? step in timeline["steps"]!.AsArray())
+            foreach (TimelineStepData step in timeline.Steps)
             {
-                string picture = step!["picture"]!.GetValue<string>();
+                string? picture = step.Picture;
                 string mouth = mouths.Single(candidate => body[candidate.Frame.FrameName].Picture == picture).Name;
-                step["cues"] = Prepended("mouth:" + mouth, step["cues"]);
+                step.Cues = Prepended("mouth:" + mouth, step.Cues);
             }
 
             EngineBodyFrame[] shown = [.. mouths.Select(mouth => body[mouth.Frame.FrameName])];
             if (shown.Any(frame => frame.OffsetX != shown[0].OffsetX || frame.OffsetY != shown[0].OffsetY))
                 throw new InvalidDataException("The pictures of Kraid's head do not all lie in one place, which a timeline's one offset cannot say.");
-            timeline["offset"] = Offset(shown[0]);
+            timeline.Offset = Offset(shown[0]);
             kraid.Timeline(name, timeline);
         }
 
@@ -274,20 +271,20 @@ public sealed partial class EngineAssetWriter
                      ("foot_walking_backward", KraidPartSegment.FootWalkingBackward),
                  })
         {
-            JsonObject timeline = EngineTimelines.Of(KraidAnimations.Segments, KraidAnimations.StartingWith(segment),
+            TimelineData timeline = EngineTimelines.Of(KraidAnimations.Segments, KraidAnimations.StartingWith(segment),
                 pose => $"{kraid.Picture(pose.Picture)}{placed}{pose.Placement.X}:{pose.Placement.Y}", PartCue);
             var placements = new List<string>();
-            foreach (JsonNode? step in timeline["steps"]!.AsArray())
+            foreach (TimelineStepData step in timeline.Steps)
             {
-                string[] parts = step!["picture"]!.GetValue<string>().Split(placed);
-                step["picture"] = parts[0];
+                string[] parts = (step.Picture ?? "").Split(placed);
+                step.Picture = parts[0];
                 placements.Add(parts[1]);
             }
 
             EngineEnemy.WithPoseCues(timeline);
-            JsonArray steps = timeline["steps"]!.AsArray();
+            List<TimelineStepData> steps = timeline.Steps;
             for (int step = 0; step < steps.Count; step++)
-                steps[step]!["cues"] = Prepended("place:" + placements[step], steps[step]!["cues"]);
+                steps[step].Cues = Prepended("place:" + placements[step], steps[step].Cues);
 
             kraid.Timeline(name, timeline);
         }
@@ -304,20 +301,20 @@ public sealed partial class EngineAssetWriter
         // A shot one stops where it is and breaks up, harming to the touch while it does; on a wall or on Samus it is
         // only taken away.
         string rockBurst = kraid.SpawnedTimeline("rock_burst", KraidRockAnimations.Segments, KraidRockAnimations.StartingWith(KraidRockSegment.SpitRockShot), RockCue);
-        void Rock(JsonObject shot, JsonObject projectile, string scene, string timeline)
+        void Rock(ShotData shot, ProjectileData projectile, string scene, string timeline)
         {
-            shot["scene"] = scene;
-            projectile["timeline"] = timeline;
-            projectile["picture_offset"] = EngineEnemy.NoOffset();
+            shot.Scene = scene;
+            projectile.Timeline = timeline;
+            projectile.PictureOffset = EngineEnemy.NoOffset();
             // It meets terrain its own way, as it moves itself.
-            projectile["meeting_terrain"] = "passes_through";
+            projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
         }
 
         kraid.Shot("spit_rock", RoomEnemyProjectileKind.KraidSpitRock, (_, shot, projectile) =>
             {
                 // Its sound is Kraid's to ask for ("rock_sound"), heard whether or not the rock is made.
                 Rock(shot, projectile, rockScene, largeRock);
-                projectile["shot_timeline"] = rockBurst;
+                projectile.ShotTimeline = rockBurst;
             })
             .Shot("rising_rock", RoomEnemyProjectileKind.KraidRisingRock, (_, shot, projectile) => Rock(shot, projectile, rockScene, largeRock))
             .Shot("rising_rock_small", RoomEnemyProjectileKind.KraidRisingRock, (_, shot, projectile) => Rock(shot, projectile, rockScene, smallRock))
@@ -330,7 +327,7 @@ public sealed partial class EngineAssetWriter
             throw new InvalidDataException("Kraid's rocks do not leave its mouth from the update it opens, as its data's one cadence says.");
 
         // The values a channel of a colour moves through as its eyes glow and dim, a step an update, darkest first.
-        var channelSteps = new JsonArray();
+        var channelSteps = new List<int>();
         for (int step = 0; step <= FadeLevelColour.FullLevel; step++)
             channelSteps.Add(FadeLevelColour.Grey(step).ToColour().Red);
 
@@ -347,151 +344,146 @@ public sealed partial class EngineAssetWriter
             [kraid.Folder] = [_sheets.EnemySheet(armKey), _sheets.EnemySheet(footKey)],
             [lint.Folder] = [_sheets.EnemySheet(lintKey)],
         };
-        foreach ((EngineEnemy nail, EnemyDefinitionId _) in nails)
+        foreach ((EngineEnemy<KraidNailValues> nail, EnemyDefinitionId _) in nails)
             partPlaces[nail.Folder] = [_sheets.EnemySheet(nailKey)];
-        JsonObject BodyColours(string shade) => KraidShadeChange(shade, bodyFamily, bodyPlaces);
-        JsonObject PartColours(string shade) => KraidShadeChange(shade, partFamily, partPlaces);
+        ColourChangeData BodyColours(string shade) => KraidShadeChange(shade, bodyFamily, bodyPlaces);
+        ColourChangeData PartColours(string shade) => KraidShadeChange(shade, partFamily, partPlaces);
 
         // His room's colours at each step of a fade of its backdrop, as the old fades blend them: so far from what the
         // room showed as the fade began toward what it ends on, by the fade's own steps, the first showing it unmoved
         // and the last the whole way, which it keeps once the fade is done.
         SortedDictionary<string, string> room = RoomPlacesOf(EnemyDefinitionId.Kraid);
-        JsonObject roomOwn = [], kraidBackdrop = ShadeChange(KraidShades.Backdrop.Key, room), black = ShadeChange(KraidShades.BackdropBlack.Key, room);
-        JsonArray BackdropFade(JsonObject from, JsonObject to) => EngineNames.List(Enumerable.Range(0, KraidBackgroundDefinitions.BackdropFadeLastStep + 1)
-            .Select(step => (JsonNode)ChangeBetween(from, to, new SuperMetroid.Core.Assets.FadeLevel(step, KraidBackgroundDefinitions.BackdropFadeLastStep))));
+        ColourChangeData roomOwn = [], kraidBackdrop = ShadeChange(KraidShades.Backdrop.Key, room), black = ShadeChange(KraidShades.BackdropBlack.Key, room);
+        List<ColourChangeData> BackdropFade(ColourChangeData from, ColourChangeData to) => EngineNames.List(Enumerable.Range(0, KraidBackgroundDefinitions.BackdropFadeLastStep + 1)
+            .Select(step => ChangeBetween(from, to, new SuperMetroid.Core.Assets.FadeLevel(step, KraidBackgroundDefinitions.BackdropFadeLastStep))));
 
-        kraid.Group("reactions", EngineReactions.Of(hurtInMouth))
-            .Value("rise_wait_updates", KraidArenaDefinitions.RiseWaitUpdates)
-            .Value("lunge_delay_updates", KraidArenaDefinitions.LungeDelayUpdates)
-            .Value("thinking_step_updates", KraidArenaDefinitions.ThinkingDelayStepUpdates)
-            .Value("spit_cadence_updates", KraidCadenceDefinitions.MouthSpitRock.Period)
+        kraid.With(v => v.Reactions = EngineReactions.Of(hurtInMouth))
+            .With(v => v.RiseWaitUpdates = KraidArenaDefinitions.RiseWaitUpdates)
+            .With(v => v.LungeDelayUpdates = KraidArenaDefinitions.LungeDelayUpdates)
+            .With(v => v.ThinkingStepUpdates = KraidArenaDefinitions.ThinkingDelayStepUpdates)
+            .With(v => v.SpitCadenceUpdates = KraidCadenceDefinitions.MouthSpitRock.Period)
             // Its backdrop's fade takes a step an update while its count stands at or below its last step, and is done on the update after.
-            .Value("backdrop_fade_steps", KraidBackgroundDefinitions.BackdropFadeLastStep + 1)
-            .Value("death_drops", KraidArenaDefinitions.DeathDropCount)
-            .Group("scattered_drops", Drops(kraid.Definition.Drops) ?? throw new InvalidDataException("Kraid scatters nothing when he has sunk."))
+            .With(v => v.BackdropFadeSteps = KraidBackgroundDefinitions.BackdropFadeLastStep + 1)
+            .With(v => v.DeathDrops = KraidArenaDefinitions.DeathDropCount)
+            .With(v => v.ScatteredDrops = Drops(kraid.Definition.Drops) ?? throw new InvalidDataException("Kraid scatters nothing when he has sunk."))
             // Where its fight keeps Samus in the view, by the way she faces: the boss's place.
-            .Value("samus_in_view_facing_right", HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Right))
-            .Value("samus_in_view_facing_left", HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Left))
-            .Value("dud_effect", DustFile(DustExplosionAnimation.DudShotTinyExplosion))
-            .Value("big_dud_effect", DustFile(DustExplosionAnimation.BigExplosion))
-            .Value("mouth_dud_effect", EffectFile(RoomEffectActorKind.DudShot))
-            .Value("dud_sound", EngineNames.Sound(SamusSound.DudShot))
-            .Value("rock_sound", EngineNames.Sound(KraidSoundDefinitions.RockSpit))
-            .Group("head_poses", KraidHeadPoses(mouths, kraid.Definition.Radius))
-            .Group("arm_poses", KraidArmPoses())
-            .Group("foot_poses", KraidFootPoses())
-            .Group("body_edge", EngineNames.List(KraidBodyLedges(kraid.Definition.Radius.Y).AsEnumerable().Reverse().Select(ledge => (JsonNode)new JsonObject
+            .With(v => v.SamusInViewFacingRight = HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Right))
+            .With(v => v.SamusInViewFacingLeft = HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Left))
+            .With(v => v.DudEffect = DustFile(DustExplosionAnimation.DudShotTinyExplosion))
+            .With(v => v.BigDudEffect = DustFile(DustExplosionAnimation.BigExplosion))
+            .With(v => v.MouthDudEffect = EffectFile(RoomEffectActorKind.DudShot))
+            .With(v => v.DudSound = EngineNames.Sound(SamusSound.DudShot))
+            .With(v => v.RockSound = EngineNames.Sound(KraidSoundDefinitions.RockSpit))
+            .With(v => v.HeadPoses = KraidHeadPoses(mouths, kraid.Definition.Radius))
+            .With(v => v.ArmPoses = KraidArmPoses())
+            .With(v => v.FootPoses = KraidFootPoses())
+            .With(v => v.BodyEdge = EngineNames.List(KraidBodyLedges(kraid.Definition.Radius.Y).AsEnumerable().Reverse().Select(ledge => new KraidEdgeData
             {
-                ["from"] = ledge.Top,
-                ["left"] = ledge.Left,
+                From = ledge.Top,
+                Left = ledge.Left,
             })))
-            .Group("ceiling_rocks", ceilingRocks)
-            .Group("sink_crumbles", sinkCrumbles)
-            .Group("death_spikes", deathSpikes)
-            .Group("walks", EngineNames.List(KraidMovementDefinitions.Rows.Select(row => (JsonNode)new JsonObject
+            .With(v => v.CeilingRocks = ceilingRocks)
+            .With(v => v.SinkCrumbles = sinkCrumbles)
+            .With(v => v.DeathSpikes = deathSpikes)
+            .With(v => v.Walks = EngineNames.List(KraidMovementDefinitions.Rows.Select(row => new KraidWalksData
             {
-                ["from"] = row.X,
+                From = row.X,
                 // Each of the roll's eight numbers, in turn, is one walk.
-                ["to"] = EngineNames.List(EngineNames.Each(row.Walks).Select(walk => (JsonNode)new JsonObject
+                To = EngineNames.List(EngineNames.Each(row.Walks).Select(walk => new KraidWalkData
                 {
-                    ["weight"] = 1,
-                    ["to"] = walk.TargetX,
-                    ["updates"] = walk.ThinkUpdates,
+                    Weight = 1,
+                    To = walk.TargetX,
+                    Updates = walk.ThinkUpdates,
                 })),
             })))
-            .Group("spit", new JsonObject
+            .With(v => v.Spit = new()
             {
-                ["x"] = KraidArenaDefinitions.SpitRockOffset.X,
-                ["y"] = KraidArenaDefinitions.SpitRockOffset.Y,
-                ["rise"] = EngineNames.Number(KraidArenaDefinitions.SpitRockRise),
-                ["speeds"] = EngineNames.List(EngineNames.Each(KraidRockLaunchDefinitions.SpitLaunch).Select(speed => EngineNames.Number(speed))),
+                X = KraidArenaDefinitions.SpitRockOffset.X,
+                Y = KraidArenaDefinitions.SpitRockOffset.Y,
+                Rise = EngineNames.Distance(KraidArenaDefinitions.SpitRockRise),
+                Speeds = EngineNames.List(EngineNames.Each(KraidRockLaunchDefinitions.SpitLaunch).Select(speed => EngineNames.Distance(speed))),
             })
-            .Group("health_shades", EngineNames.List(KraidHealthBandDefinitions.HighestFirst.Select(band => (JsonNode)new JsonObject
+            .With(v => v.HealthShades = EngineNames.List(KraidHealthBandDefinitions.HighestFirst.Select(band => new KraidShadeData
             {
-                ["health"] = band.MinimumEighths is { } eighths ? KraidHealthThresholds.Eighths(kraid.Definition.Health, eighths) : 0,
-                ["body"] = BodyColours(KraidShades.Health(band).Key),
-                ["parts"] = PartColours(KraidShades.Health(band).Key),
-                ["eyes"] = KraidEyes(eyes.Of(band)),
+                Health = band.MinimumEighths is { } eighths ? KraidHealthThresholds.Eighths(kraid.Definition.Health, eighths) : 0,
+                Body = BodyColours(KraidShades.Health(band).Key),
+                Parts = PartColours(KraidShades.Health(band).Key),
+                Eyes = KraidEyes(eyes.Of(band)),
             })))
             // Not "hurt_colours": every enemy's group of that name is one change of colours, which the engine reads.
-            .Group("mouth_hit_colours", new JsonObject
+            .With(v => v.MouthHitColours = new()
             {
-                ["body"] = BodyColours(KraidShades.HurtFlash.Key),
-                ["parts"] = PartColours(KraidShades.HurtFlash.Key),
+                Body = BodyColours(KraidShades.HurtFlash.Key),
+                Parts = PartColours(KraidShades.HurtFlash.Key),
             })
-            .Group("death_colours", BodyColours(KraidShades.DeathArm.Key))
+            .With(v => v.DeathColours = BodyColours(KraidShades.DeathArm.Key))
             // Its room fades into its colours as it grows, to black as it dies, from its colours or, killed before its
             // room has faded into them, from the room's own, and back into its colours once it has sunk.
-            .Group("backdrop_fades", new JsonObject
+            .With(v => v.BackdropFades = new()
             {
-                ["growing"] = BackdropFade(roomOwn, kraidBackdrop),
-                ["dying"] = BackdropFade(kraidBackdrop, black),
-                ["dying_before_grown"] = BackdropFade(roomOwn, black),
-                ["sunk"] = BackdropFade(black, kraidBackdrop),
+                Growing = BackdropFade(roomOwn, kraidBackdrop),
+                Dying = BackdropFade(kraidBackdrop, black),
+                DyingBeforeGrown = BackdropFade(roomOwn, black),
+                Sunk = BackdropFade(black, kraidBackdrop),
             })
             // Every shade of its body shows its eyes in the colours of its most hurt band; its eyes' colours are shown
             // in their place.
-            .Group("eye_colours", new JsonObject
+            .With(v => v.EyeColours = new()
             {
-                ["pictured"] = KraidEyes(eyes.Shaded),
-                ["hurt"] = KraidEyes(eyes.Hurt),
-                ["steps"] = channelSteps,
+                Pictured = KraidEyes(eyes.Shaded),
+                Hurt = KraidEyes(eyes.Hurt),
+                Steps = channelSteps,
             })
-            .Group("hurt_flash", new JsonObject
+            .With(v => v.HurtFlash = new()
             {
-                ["wait"] = KraidArenaDefinitions.HurtFlashStepUpdates,
-                ["steps"] = EngineNames.List(KraidHurtFlashAnimations.Segments.Beats(KraidHurtFlashSegment.Flashing)
+                Wait = KraidArenaDefinitions.HurtFlashStepUpdates,
+                Steps = EngineNames.List(KraidHurtFlashAnimations.Segments.Beats(KraidHurtFlashSegment.Flashing)
                     .OfType<AnimationBeat<KraidHurtFlashShade, NoAnimationCue>.Frame>()
-                    .Select(shown => (JsonNode)new JsonObject { ["hurt"] = shown.Shown == KraidHurtFlashShade.HurtColours, ["updates"] = shown.Duration })),
+                    .Select(shown => new KraidFlashStepData { Hurt = shown.Shown == KraidHurtFlashShade.HurtColours, Updates = shown.Duration })),
             })
             .Write();
 
         // Its rocks: those from its mouth and the floor drift across as they fall, and those from the ceiling fall straight.
-        JsonObject RockData(string type, SignedEightEight gravity, SignedEightEight drift, SignedEightEight driftLimit)
+        static string RockData(SignedEightEight gravity, SignedEightEight drift, SignedEightEight driftLimit) => new KraidRockValues
         {
-            var data = new JsonObject();
-            EngineDefaults.Fill(data, type);
-            if (!data.ContainsKey("gravity") || !data.ContainsKey("drift") || !data.ContainsKey("drift_limit"))
-                throw new InvalidDataException($"A rock of Kraid's is given values its type {type} does not read by those names.");
-            data["gravity"] = EngineNames.Number(gravity);
-            data["drift"] = EngineNames.Number(drift);
-            data["drift_limit"] = EngineNames.Number(driftLimit);
-            return data;
-        }
+            Gravity = EngineNames.Number(gravity),
+            Drift = EngineNames.Number(drift),
+            DriftLimit = EngineNames.Number(driftLimit),
+        }.Serialize();
 
-        _tree.WriteData("bosses/kraid_rock.json", RockData("KraidRock", KraidRockLaunchDefinitions.RockGravity, KraidRockLaunchDefinitions.RockDrift, KraidRockLaunchDefinitions.RockDriftRestart));
-        _tree.WriteData("bosses/kraid_ceiling_rock.json", RockData("KraidRock", KraidRockLaunchDefinitions.CeilingRockGravity, SignedEightEight.Zero, KraidRockLaunchDefinitions.RockDriftRestart));
+        _tree.WriteData("bosses/kraid_rock.json", RockData(KraidRockLaunchDefinitions.RockGravity, KraidRockLaunchDefinitions.RockDrift, KraidRockLaunchDefinitions.RockDriftRestart));
+        _tree.WriteData("bosses/kraid_ceiling_rock.json", RockData(KraidRockLaunchDefinitions.CeilingRockGravity, SignedEightEight.Zero, KraidRockLaunchDefinitions.RockDriftRestart));
 
         // The spikes of its belly, which show the colours of its parts.
         lint.BodyColliders("Body", "Solid", "Hurtbox")
-            .Value("emerge_pixels", KraidArenaDefinitions.LintEmergePixels)
-            .Value("charge_updates", KraidArenaDefinitions.LintChargeUpdates)
-            .Value("fire_speed", EngineNames.Number(-KraidPlatformMovement.FiringDisplacement))
-            .Value("harmless_x", KraidArenaDefinitions.LintIntangibleX)
-            .Value("return_x", KraidArenaDefinitions.LintReturnX)
-            .Value("reload_updates", KraidArenaDefinitions.LintReloadUpdates)
-            .Value("fire_sound", EngineNames.Sound(KraidSoundDefinitions.LintFire))
-            .Value("point_x", KraidContactDefinitions.LintLeadingEdge);
+            .With(v => v.EmergePixels = KraidArenaDefinitions.LintEmergePixels)
+            .With(v => v.ChargeUpdates = KraidArenaDefinitions.LintChargeUpdates)
+            .With(v => v.FireSpeed = EngineNames.Number(-KraidPlatformMovement.FiringDisplacement))
+            .With(v => v.HarmlessX = KraidArenaDefinitions.LintIntangibleX)
+            .With(v => v.ReturnX = KraidArenaDefinitions.LintReturnX)
+            .With(v => v.ReloadUpdates = KraidArenaDefinitions.LintReloadUpdates)
+            .With(v => v.FireSound = EngineNames.Sound(KraidSoundDefinitions.LintFire))
+            .With(v => v.PointX = KraidContactDefinitions.LintLeadingEdge);
         lint.Timeline("budding", EngineTimelines.Of(KraidAnimations.Segments, KraidAnimations.StartingWith(KraidPartSegment.LintInitial), pose => lint.Picture(pose.Picture), PartCue))
             .Timeline("grown", EngineTimelines.Of(KraidAnimations.Segments, KraidAnimations.StartingWith(KraidPartSegment.LintPostGrowth), pose => lint.Picture(pose.Picture), PartCue));
         lint.Write();
 
         // Its nails, which show the colours of its parts; only the first leaves anything when it is shot.
         int pastLedges = BossAndIntroOverreadDecoding.Decode(_cartridge.Cartridge).KraidNailPastLedges.LeftOffset;
-        foreach ((EngineEnemy nail, EnemyDefinitionId id) in nails)
+        foreach ((EngineEnemy<KraidNailValues> nail, EnemyDefinitionId id) in nails)
         {
             nail.BodyColliders("Body", "Hurtbox")
                 // The second death its touch runs on a place her body's blow already emptied names the small explosion.
-                .Value("second_death_effect", DeathFile(EnemyDeathExplosion.Small))
-                .Value("launch_delay", KraidArenaDefinitions.NailLaunchDelayUpdates)
-                .Value("below_arm", KraidArenaDefinitions.NailLaunchBelowArm)
+                .With(v => v.SecondDeathEffect = DeathFile(EnemyDeathExplosion.Small))
+                .With(v => v.LaunchDelay = KraidArenaDefinitions.NailLaunchDelayUpdates)
+                .With(v => v.BelowArm = KraidArenaDefinitions.NailLaunchBelowArm)
                 // It sets off as far left of Kraid's place as Kraid's half-width and its own.
-                .Value("launch_reach", kraid.Definition.Radius.X + RoomEnemyDefinitionCatalog.ById[id].Radius.X)
-                .Value("past_ledges_left", pastLedges)
-                .Group("ledges", EngineNames.List(KraidNailContourDefinitions.Ledges.Select(ledge => (JsonNode)new JsonObject
+                .With(v => v.LaunchReach = kraid.Definition.Radius.X + RoomEnemyDefinitionCatalog.ById[id].Radius.X)
+                .With(v => v.PastLedgesLeft = pastLedges)
+                .With(v => v.Ledges = EngineNames.List(KraidNailContourDefinitions.Ledges.Select(ledge => new KraidLedgeData
                 {
-                    ["top"] = ledge.Top,
-                    ["left"] = ledge.Left,
+                    Top = ledge.Top,
+                    Left = ledge.Left,
                 })));
             nail.Timeline("spinning", EngineTimelines.Of(KraidAnimations.Segments, KraidAnimations.StartingWith(KraidPartSegment.NailLoop), pose => nail.Picture(pose.Picture), PartCue));
             nail.Write();
@@ -499,20 +491,10 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>A step's cues with one more put ahead of them.</summary>
-    private static JsonArray Prepended(string cue, JsonNode? cues)
-    {
-        var all = new JsonArray { cue };
-        if (cues is JsonArray heard)
-        {
-            foreach (JsonNode? one in heard)
-                all.Add(one!.GetValue<string>());
-        }
-
-        return all;
-    }
+    private static List<string> Prepended(string cue, List<string>? cues) => [cue, .. cues ?? []];
 
     /// <summary>The picture of a pose of Kraid's arm, which no step of its timelines moves about.</summary>
-    private static string ArmPicture(EngineEnemy kraid, KraidPartPose pose) => pose.Placement == Offset16<RoomPixels>.Zero
+    private static string ArmPicture(EngineEnemy<KraidValues> kraid, KraidPartPose pose) => pose.Placement == Offset16<RoomPixels>.Zero
         ? kraid.Picture(pose.Picture)
         : throw new InvalidDataException("A pose of Kraid's arm is drawn away from its place, which its timelines do not say.");
 
@@ -542,13 +524,13 @@ public sealed partial class EngineAssetWriter
     /// its ledges, from the row past that bottom, as the old body test reads the ledges only for a shot whose top lies
     /// below it.
     /// </summary>
-    private static JsonObject KraidHeadPoses((string Name, KraidHeadFrame Frame)[] mouths, Extent16<RoomPixels> radius)
+    private static Dictionary<string, ColliderPoseData> KraidHeadPoses((string Name, KraidHeadFrame Frame)[] mouths, Extent16<RoomPixels> radius)
     {
         List<(int Top, int Bottom, int Left)> ledges = KraidBodyLedges(radius.Y);
-        var poses = new JsonObject();
+        var poses = new Dictionary<string, ColliderPoseData>(StringComparer.Ordinal);
         foreach ((string name, KraidHeadFrame frame) in mouths)
         {
-            var colliders = new JsonObject();
+            var colliders = new Dictionary<string, Box>(StringComparer.Ordinal);
             if (frame.InvulnerableShape is { } innerShape)
             {
                 EnemyHitboxRectangle inner = KraidMouthHitboxes.Resolve(innerShape);
@@ -564,7 +546,7 @@ public sealed partial class EngineAssetWriter
                     colliders[$"Body{ledge + 1}"] = Rect(ledges[ledge].Left, top, radius.X, ledges[ledge].Bottom);
             }
 
-            poses[name] = new JsonObject { ["colliders"] = colliders };
+            poses[name] = new ColliderPoseData { Colliders = colliders };
         }
 
         return poses;
@@ -575,12 +557,12 @@ public sealed partial class EngineAssetWriter
     /// meets them: "Arm" and a number for her touch, and "ArmShield" and the same number for her shots, which every
     /// piece stops with the arm's explosion.
     /// </summary>
-    private static JsonObject KraidArmPoses()
+    private static Dictionary<string, ColliderPoseData> KraidArmPoses()
     {
-        var poses = new JsonObject();
+        var poses = new Dictionary<string, ColliderPoseData>(StringComparer.Ordinal);
         foreach ((EnemyFrameId frame, KraidArmComponentDefinition[] components) in KraidArmCollisionDefinitions.FrameComponents)
         {
-            var colliders = new JsonObject();
+            var colliders = new Dictionary<string, Box>(StringComparer.Ordinal);
             int pieces = 0;
             foreach (KraidArmComponentDefinition component in components)
             {
@@ -597,7 +579,7 @@ public sealed partial class EngineAssetWriter
                 }
             }
 
-            poses[EngineEnemy.PoseName(frame)] = new JsonObject { ["colliders"] = colliders };
+            poses[EngineEnemy.PoseName(frame)] = new ColliderPoseData { Colliders = colliders };
         }
 
         return poses;
@@ -607,12 +589,12 @@ public sealed partial class EngineAssetWriter
     /// Where the pieces of Kraid's foot are for each of its pictures, from Kraid's place where its walk first shows the
     /// picture: "FootShield" and a number, in the order shots meet them. Every piece stops shots and does nothing else.
     /// </summary>
-    private static JsonObject KraidFootPoses()
+    private static Dictionary<string, ColliderPoseData> KraidFootPoses()
     {
-        var poses = new JsonObject();
+        var poses = new Dictionary<string, ColliderPoseData>(StringComparer.Ordinal);
         foreach ((EnemyFrameId frame, Offset16<RoomPixels>[] offsets) in KraidFootCollisionDefinitions.ComponentOffsets)
         {
-            var colliders = new JsonObject();
+            var colliders = new Dictionary<string, Box>(StringComparer.Ordinal);
             int pieces = 0;
             foreach (Offset16<RoomPixels> offset in offsets)
             {
@@ -626,7 +608,7 @@ public sealed partial class EngineAssetWriter
                 }
             }
 
-            poses[EngineEnemy.PoseName(frame)] = new JsonObject { ["colliders"] = colliders };
+            poses[EngineEnemy.PoseName(frame)] = new ColliderPoseData { Colliders = colliders };
         }
 
         return poses;
@@ -636,9 +618,9 @@ public sealed partial class EngineAssetWriter
     /// A collider's rectangle from its edges. One the old game gives no width or no height is a line a shot or Samus
     /// still crosses: it is a pixel across.
     /// </summary>
-    private static JsonObject Rect(int left, int top, int right, int bottom) => new()
+    private static Box Rect(int left, int top, int right, int bottom) => new()
     {
-        ["left"] = left, ["top"] = top, ["width"] = Math.Max(1, right - left), ["height"] = Math.Max(1, bottom - top),
+        Left = left, Top = top, Width = Math.Max(1, right - left), Height = Math.Max(1, bottom - top),
     };
 
     /// <summary>
@@ -648,15 +630,15 @@ public sealed partial class EngineAssetWriter
     /// a pixel more at the left and at the top, and at the bottom too, where the old passes meet a shot on the
     /// shape's own bottom row. Its right side is where it is given.
     /// </summary>
-    private static JsonObject MouthPassRect(int left, int top, int right, int bottom) => new()
+    private static Box MouthPassRect(int left, int top, int right, int bottom) => new()
     {
-        ["left"] = left - 1, ["top"] = top - 1, ["width"] = right - (left - 1), ["height"] = bottom + 1 - (top - 1),
+        Left = left - 1, Top = top - 1, Width = right - (left - 1), Height = bottom + 1 - (top - 1),
     };
 
     /// <summary>The colours of Kraid's eyes, one for each eye, each written as six hexadecimal digits.</summary>
-    private static JsonArray KraidEyes(ReadOnlySpan<SuperMetroid.Core.Assets.RgbColor> colours)
+    private static List<string> KraidEyes(ReadOnlySpan<SuperMetroid.Core.Assets.RgbColor> colours)
     {
-        var written = new JsonArray();
+        var written = new List<string>();
         foreach (SuperMetroid.Core.Assets.RgbColor colour in colours)
             written.Add($"{colour.Red:x2}{colour.Green:x2}{colour.Blue:x2}");
         return written;

@@ -106,10 +106,10 @@ public sealed partial class EngineAssetWriter
     private void WriteCeresGetawayWings()
     {
         ScreenContent screens = _cartridge.Maps.Game;
-        var strideUpdates = new JsonArray();
+        var strideUpdates = [];
         foreach (CeresGetawayWingBeat beat in new[] { CeresGetawayWingBeat.Raised, CeresGetawayWingBeat.Lowered })
-            strideUpdates.Add(new JsonArray([.. screens.CeresRidleyGetawayBoostDelays.LeftBy(beat).Select(updates => (JsonNode)updates)]));
-        _tree.WriteData("objects/ceres_getaway_wings.json", new JsonObject { ["stride_updates"] = strideUpdates });
+            strideUpdates.Add([.. screens.CeresRidleyGetawayBoostDelays.LeftBy(beat).Select(updates => updates)]);
+        _tree.WriteData("objects/ceres_getaway_wings.json", new() { StrideUpdates = strideUpdates });
     }
 
     /// <summary>
@@ -139,7 +139,7 @@ public sealed partial class EngineAssetWriter
 
         if (places.Count == 0)
             throw new InvalidDataException("No room places the elevator door over the elevator's turning floor.");
-        var steps = new JsonArray();
+        var steps = [];
         for (int step = 0; step < CeresDoorShades.ElevatorRoomGlowSteps; step++)
             steps.Add(ShadeChange(CeresDoorShades.ElevatorRoomGlow(step).Key, places));
         return steps;
@@ -163,8 +163,8 @@ public sealed partial class EngineAssetWriter
                 .Select(frame => CeresElevatorArrivalPictures.SheetName(frame!.Value)).Distinct(StringComparer.Ordinal);
             EngineSheetPictures pictures = _sheets.CutSpawnedShades(
                 _tree, file[..file.LastIndexOf('.')], EngineSheets.SharedSpawner, frames, CeresElevatorShades.ConcealerCleared.Key);
-            JsonObject timeline = EngineTimelines.Of(lead, cycle, pose => pictures.Of(CeresElevatorArrivalPictures.SheetName(pose)), static (NoAnimationCue _) => null);
-            timeline["offset"] = new JsonObject { ["x"] = pictures.OffsetX, ["y"] = pictures.OffsetY };
+            TimelineData timeline = EngineTimelines.Of(lead, cycle, pose => pictures.Of(CeresElevatorArrivalPictures.SheetName(pose)), static (NoAnimationCue _) => null);
+            timeline.Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY };
             _tree.WriteData(file, timeline);
         }
     }
@@ -181,34 +181,34 @@ public sealed partial class EngineAssetWriter
             string file = $"effects/ceres_debris_{name}.json";
             string frame = EnemySheetDefinitions.ProjectileFrameName(CeresFallingDebrisVisualDefinitions.ShownProjectileFrames[look]);
             EngineSheetPictures pictures = _sheets.CutSpawnedShades(_tree, file[..file.LastIndexOf('.')], EngineSheets.SharedSpawner, [frame], CeresDoorShades.Escaping.Key);
-            _tree.WriteData(file, new JsonObject
+            _tree.WriteData(file, new()
             {
-                ["damage"] = old.Damage,
+                Damage = old.Damage,
                 // The old piece gains speed before it first moves; the Godot one after. So it is launched with the
                 // first gain already in its speed.
-                ["speed"] = EngineNames.Number(CeresFallingDebrisDefinitions.StartingFallSpeed + CeresFallingDebrisDefinitions.FallAcceleration),
-                ["projectile"] = new JsonObject
+                Speed = EngineNames.Number(CeresFallingDebrisDefinitions.StartingFallSpeed + CeresFallingDebrisDefinitions.FallAcceleration),
+                Projectile = new()
                 {
-                    ["width"] = old.Radius.X * 2,
-                    ["height"] = old.Radius.Y * 2,
-                    ["meeting_target"] = old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? "passes_through_and_rehits" : "ends",
-                    ["met_by_shot"] = "ignored",
-                    ["view_margin"] = -1,
-                    ["standing"] = EngineEnemy.StandingOf(old),
+                    Width = old.Radius.X * 2,
+                    Height = old.Radius.Y * 2,
+                    MeetingTarget = old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? "passes_through_and_rehits" : "ends",
+                    MetByShot = ProjectileMetBy.Ignored,
+                    ViewMargin = -1,
+                    Standing = EngineEnemy.StandingOf(old),
 
                     // A piece starts with its top in the hall's ceiling. It meets the room's blocks as the cartridge's
                     // enemy shots do: by the side it leads with, where each move ends.
-                    ["terrain_by"] = "leading_side",
-                    ["motion"] = "falling",
-                    ["acceleration"] = EngineNames.Number(CeresFallingDebrisDefinitions.FallAcceleration),
-                    ["picture"] = pictures.Of(frame),
-                    ["picture_offset"] = new JsonObject { ["x"] = pictures.OffsetX, ["y"] = pictures.OffsetY },
-                    ["ending_effect"] = DustFile(DustExplosionAnimation.SmallDustCloud),
+                    TerrainBy = ProjectileTerrainBy.LeadingSide,
+                    Motion = ProjectileMoves.Falling,
+                    Acceleration = EngineNames.Number(CeresFallingDebrisDefinitions.FallAcceleration),
+                    Picture = pictures.Of(frame),
+                    PictureOffset = new() { X = pictures.OffsetX, Y = pictures.OffsetY },
+                    EndingEffect = DustFile(DustExplosionAnimation.SmallDustCloud),
                     // The old piece is deleted and its dust is then one more of the things the enemies launch.
-                    ["ending_effect_holds_place"] = true,
+                    EndingEffectHoldsPlace = true,
                     // It is the old dust and explosions' kind, gone on its first update outside the view the enemies count.
-                    ["ending_effect_stays_within"] = EnemyView.Extent,
-                    ["ending_sound"] = EngineNames.Sound(EnemySound.CeresTileFall),
+                    EndingEffectStaysWithin = EnemyView.Extent,
+                    EndingSound = EngineNames.Sound(EnemySound.CeresTileFall),
                 },
             });
         }

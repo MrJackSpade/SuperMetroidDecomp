@@ -1,0 +1,5 @@
+Changes made to this font for Super Metroid Rebirth, as the Creative Commons Attribution license asks to be noted:
+
+- 2026-12-10: super-metroid-snes.ttf has a ">" (U+003E) added, which the cartridge's lettering has none of: a chevron of
+  two-pixel strokes the height of the capitals, in the font's own pixel grid. The game's options menu writes it after
+  the name of a row that opens a page of its own (#4819). The other files of the archive are as published.

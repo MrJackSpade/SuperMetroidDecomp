@@ -6,7 +6,7 @@ using Game.Settings;
 namespace Game.Tests.Glitches;
 
 /// <summary>
-/// Super Metroid Redux's cooldowns (#4819), the REDUX page's COOLDOWN: Redux's waits after her beams' and missiles'
+/// Super Metroid Redux's cooldowns (#4819), the REDUX page's WEAPON COOLDOWN: Redux's waits after her beams' and missiles'
 /// shots, and the weapon's own where Redux writes none.
 /// </summary>
 public sealed class ReduxCooldownChecks
@@ -60,7 +60,7 @@ public sealed class ReduxCooldownChecks
         Expect.Equal(bomb.CooldownFor(samus.Inventory, charged: false), ReduxCooldown.WaitAfter(bomb, samus.Inventory, charged: false));
     }
 
-    /// <summary>Her waits are Redux's only with COOLDOWN on, and the cartridge's otherwise.</summary>
+    /// <summary>Her waits are Redux's only with WEAPON COOLDOWN on, and the cartridge's otherwise.</summary>
     [Check]
     public void HerWaitsAreReduxsWithTheOptionOn()
     {

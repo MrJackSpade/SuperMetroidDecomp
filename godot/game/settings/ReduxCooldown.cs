@@ -5,7 +5,7 @@ using Game.Data;
 namespace Game.Settings;
 
 /// <summary>
-/// Super Metroid Redux's cooldowns (#4819), the REDUX page's COOLDOWN: how long her beams and missiles wait between
+/// Super Metroid Redux's cooldowns (#4819), the REDUX page's WEAPON COOLDOWN: how long her beams and missiles wait between
 /// shots under the Redux patch's default build (ShadowOne333/Super-Metroid-Redux, <c>code/misc.asm</c>), each with the
 /// address the patch writes it at. Off by default, and set aside under TAS SYNC (<see cref="CartridgePlay"/>).
 /// </summary>

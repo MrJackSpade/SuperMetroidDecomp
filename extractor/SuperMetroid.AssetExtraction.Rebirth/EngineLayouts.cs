@@ -135,8 +135,8 @@ internal sealed partial class EngineLayouts
         _xray = xray;
     }
 
-    /// <summary>The name of the game's rule, Super Metroid Redux's physics, under which a heavy spike of an area without power hurts.</summary>
-    private const string ReduxPhysicsRule = "redux_physics";
+    /// <summary>The name of the game's rule under which a heavy spike of an area without power hurts, which a physics profile may switch on (#4859).</summary>
+    private const string HeavySpikesRule = "heavy_spikes_hurt_unpowered";
 
     /// <summary>What a heavy spike does in the layout being written; null where the layout is shown both with its area's power and without.</summary>
     private int? _heavySpikesHurt = SpikeHazardDefinitions.HeavySpikeDamage;
@@ -1218,7 +1218,7 @@ internal sealed partial class EngineLayouts
                     var underRedux = new BlockTypeData
                     {
                         Solid = true, Contact = BlockContact.Hurts, ContactHit = SpikeHazardDefinitions.HeavySpikeDamage,
-                        HurtsOnlyUnder = ReduxPhysicsRule,
+                        HurtsOnlyUnder = HeavySpikesRule,
                     };
                     return new ReactingBlock($"spike_{body}_{EngineSheets.FileName(spike.ToString())}_unpowered", underRedux);
                 }

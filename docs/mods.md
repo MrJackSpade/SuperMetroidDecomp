@@ -159,4 +159,8 @@ my-mod.zip
 - [RetroArch shader filters](retroarch-shaders.md)
 - Samus sprite sets: **IMPORT** a SpriteSomething sheet, or make a mod of the pictures it would give.
 - Languages: a file in `languages/`, named for the language, holding every name of the English file.
-- Physics: values of `samus/samus.json`.
+- Physics profiles: a mod's `samus/samus.json` gives the values of how Samus moves that it changes, and switches on, in
+  its `rules`, any of the rules the game has that the original does not: `landing_holds_still`, `respin`, `quick_morph`,
+  `backflip` and the rest of the game's list. The game's own repository offers two, **Redux Physics** and **Redux Heavy
+  Physics**, Super Metroid Redux's; with both on, put Heavy Physics above. A physics profile changes play, so TAS SYNC
+  sets it aside.

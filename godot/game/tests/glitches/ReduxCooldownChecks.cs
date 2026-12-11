@@ -60,7 +60,7 @@ public sealed class ReduxCooldownChecks
         Expect.Equal(bomb.CooldownFor(samus.Inventory, charged: false), ReduxCooldown.WaitAfter(bomb, samus.Inventory, charged: false));
     }
 
-    /// <summary>Her waits are Redux's only with WEAPON COOLDOWN on, and the cartridge's otherwise.</summary>
+    /// <summary>Her waits are Redux's only with WEAPON COOLDOWN on and TAS SYNC off, and the cartridge's otherwise.</summary>
     [Check]
     public void HerWaitsAreReduxsWithTheOptionOn()
     {
@@ -70,5 +70,7 @@ public sealed class ReduxCooldownChecks
         Expect.Equal("15 25 10", $"{samus.CooldownAfter(beam, charged: false)} {samus.HeldCooldownAfter(beam)} {samus.CooldownAfter(missile, charged: false)}");
         PlayerSettings.ReduxCooldown.Set(play.Session.Options.Settings, true);
         Expect.Equal("10 10 8", $"{samus.CooldownAfter(beam, charged: false)} {samus.HeldCooldownAfter(beam)} {samus.CooldownAfter(missile, charged: false)}");
+        PlayerSettings.TasSync.Set(play.Session.Options.Settings, true);
+        Expect.Equal("15 25 10", $"{samus.CooldownAfter(beam, charged: false)} {samus.HeldCooldownAfter(beam)} {samus.CooldownAfter(missile, charged: false)}");
     }
 }

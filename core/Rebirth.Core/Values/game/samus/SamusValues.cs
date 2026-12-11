@@ -51,6 +51,18 @@ public sealed partial class SamusValues : PlayerValues
     /// </summary>
     public int[] BoostStrideCounts { get; set; } = [];
 
+    /// <summary>How many stages one done stage of the boost climbs, to the last at most.</summary>
+    public int BoostStageStep { get; set; } = 1;
+
+    /// <summary>
+    /// How many updates each picture of her turn standing with her arm level is held, in order; every other turn's are
+    /// the turn's own.
+    /// </summary>
+    public int[] StandingTurnPictures { get; set; } = [];
+
+    /// <summary>The rules of how she moves that the cartridge has not, switched on or off (#4859).</summary>
+    public SamusRulesData Rules { get; set; } = new();
+
     /// <summary>How many updates a stored shine lasts.</summary>
     public int StoredShineUpdates { get; set; } = 180;
 

@@ -45,12 +45,16 @@ public sealed class GlitchPlay : IDisposable
     /// Assets to write the room's layout into and play from, which the check that gives them takes away itself, so
     /// that its many plays share one folder; with none, the play makes its own.
     /// </param>
-    public GlitchPlay(GlitchRoom room, PixelPosition at, Facing facing, (int X, int Y)? viewAt = null, GlitchAssets? assets = null)
-        : this(GlitchRoom.ScenePath, room, at, facing, viewAt, assets)
+    /// <param name="projectMods">The project's own mods it plays with (<see cref="ProjectMods"/>), the first laid over the rest; with none, the game's own assets alone.</param>
+    /// <param name="tasSync">Whether TAS SYNC is on as play begins, as it is for the harnesses that play recordings.</param>
+    public GlitchPlay(GlitchRoom room, PixelPosition at, Facing facing, (int X, int Y)? viewAt = null, GlitchAssets? assets = null,
+        IReadOnlyList<string>? projectMods = null, bool tasSync = true)
+        : this(GlitchRoom.ScenePath, room, at, facing, viewAt, assets, projectMods, tasSync)
     {
     }
 
-    private GlitchPlay(string scene, GlitchRoom? synthetic, PixelPosition at, Facing facing, (int X, int Y)? viewAt, GlitchAssets? shared = null)
+    private GlitchPlay(string scene, GlitchRoom? synthetic, PixelPosition at, Facing facing, (int X, int Y)? viewAt, GlitchAssets? shared = null,
+        IReadOnlyList<string>? projectMods = null, bool tasSync = true)
     {
         _room = scene;
         Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
@@ -67,10 +71,13 @@ public sealed class GlitchPlay : IDisposable
         Directory.CreateDirectory(_saves);
         Options options = Options.Load(Path.Combine(_saves, "options.json"), definition.StandardBindings);
         // Recordings of the cartridge play as the cartridge does (#4375).
-        Game.Settings.PlayerSettings.TasSync.Set(options.Settings, true);
+        Game.Settings.PlayerSettings.TasSync.Set(options.Settings, tasSync);
         options.AddMissingControls(definition.StandardControls);
         _loop = new GameLoop { Name = "GlitchLoop" };
-        _loop.Start(definition, new NoInput(), content, Engine.Content.InstalledMods.None, new SaveFile(_saves, definition.SaveSlots), options);
+        Engine.Content.InstalledMods mods = projectMods is { Count: > 0 } ids
+            ? ProjectMods.InstallInto(Path.Combine(_saves, Engine.Content.InstalledMods.Folder), ids)
+            : Engine.Content.InstalledMods.None;
+        _loop.Start(definition, new NoInput(), content, mods, new SaveFile(_saves, definition.SaveSlots), options);
         TestRunner.Stage.AddChild(_loop);
         _loop.SetPhysicsProcess(false);
     }

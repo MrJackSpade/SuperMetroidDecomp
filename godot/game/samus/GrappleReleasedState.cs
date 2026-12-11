@@ -28,14 +28,15 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
     private bool _overAtOnce;
 
     /// <summary>
-    /// Under Redux, the spin the flight is shown in from its second update and goes on in once it is over ($9B:CB97,
-    /// poses 19 and 1A): she lets go of a swing into a spin jump. Null on the cartridge, which lets her go into a jump.
+    /// With the rule (<see cref="Rebirth.Values.SamusRulesData.GrappleLetsGoSpinning"/>), the spin the flight is shown in
+    /// from its second update and goes on in once it is over ($9B:CB97, poses 19 and 1A): she lets go of a swing into a
+    /// spin jump. Null on the cartridge, which lets her go into a jump.
     /// </summary>
     private string? _spin;
 
     /// <inheritdoc/>
     public override void Enter(Player owner) =>
-        _spin = owner is Samus { IsOnReduxPhysics: true } ? SpinJumpingState.LookFor(owner) : null;
+        _spin = owner is Samus { Rules.GrappleLetsGoSpinning: true } ? SpinJumpingState.LookFor(owner) : null;
 
     /// <summary>The body she flies in from the flight's second update: a spin's under Redux, else a jump's.</summary>
     private string FlightForm(Player owner) => owner.FormOr(_spin is null ? Player.Jumping : Samus.Spinning);

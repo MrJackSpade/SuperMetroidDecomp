@@ -282,7 +282,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
 
         // Wholly under a liquid that hinders her, the spin neither jumps again nor hurts anything; under Redux it does
         // both as out of any liquid, with no sound of its own under water ($90:A445).
-        bool swamped = owner.IsWhollyInLiquid && !samus.IsOnReduxPhysics;
+        bool swamped = owner.IsWhollyInLiquid && !samus.Rules.SpinFreeInLiquid;
         CountPicture(samus, swamped);
         if (!swamped)
         {
@@ -349,7 +349,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         // With the touch controls, toward a wall: launched at once, turned from it, whether or not the spin looks for
         // walls, as one held steadily toward the wall from the ground does not, and on a touch screen the stick is.
         if (owner.JumpPressed && WallJumpsByTouch(samus)
-            && FeelForWall(owner, owner.Facing, out Enemy? ahead) is { } toward && toward < samus.WallJumpReachNow)
+            && FeelForWall(owner, owner.Facing, out Enemy? ahead) is { } toward && toward < samus.Values.WallJumpReach)
         {
             OffWall turned = Launch(owner, ahead);
             if (turned != OffWall.No)
@@ -367,7 +367,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         // Ready, a fresh press of the jump launches her if the wall is nearer than her reach; something solid found
         // at her reach's very end is felt but not jumped from.
         if (ready)
-            return !owner.JumpPressed || gap >= samus.WallJumpReachNow ? OffWall.No : Launch(owner, enemy);
+            return !owner.JumpPressed || gap >= samus.Values.WallJumpReach ? OffWall.No : Launch(owner, enemy);
 
         _ready = PictureCount.Begin(samus, samus.Values.WallJumpReadyPictures, asChangeBegins: false);
         _pictureLeft = 0;
@@ -455,7 +455,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     private static int? FeelForWall(Player owner, Facing side, out Enemy? enemy)
     {
         enemy = null;
-        MoveResult tried = owner.TryBodyAcross(side.Toward(Pixels.FromWhole(((Samus)owner).WallJumpReachNow)), owner.BodyMoves, out PixelPosition rest, clearsWay: true);
+        MoveResult tried = owner.TryBodyAcross(side.Toward(Pixels.FromWhole(((Samus)owner).Values.WallJumpReach)), owner.BodyMoves, out PixelPosition rest, clearsWay: true);
         if (!tried.Blocked)
             return null;
         enemy = tried.BlockedBy?.CollisionOwner as Enemy;

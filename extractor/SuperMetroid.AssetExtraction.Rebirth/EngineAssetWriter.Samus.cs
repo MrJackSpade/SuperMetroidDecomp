@@ -228,6 +228,8 @@ public sealed partial class EngineAssetWriter
             .With(v => v.RoomDamageSoundEvery = SamusCadenceDefinitions.LiquidDamageSound.Period)
             .With(v => v.RoomDamageSoundLeastEnergy = SamusLiquidDamageDefinitions.DamageSoundLeastEnergy)
             .With(v => v.TurnPictures = SamusPictureUpdates(P.TurningRightToLeftPose, Seg.Main))
+            // The cartridge's turn standing with her arm level is its every other turn's; a physics profile may give it its own (#4859).
+            .With(v => v.StandingTurnPictures = SamusPictureUpdates(P.TurningRightToLeftPose, Seg.Main))
             .With(v => v.JumplessTurnAims = JumplessTurnAims())
             .With(v => v.FastFallLookSpeed = SamusMovementDefinitions.FastFallAnimationSpeed)
             .With(v => v.LandEffect = SamusParticleFile(SamusParticleKind.Dust))
@@ -298,6 +300,10 @@ public sealed partial class EngineAssetWriter
             .With(v => v.DashStrideUpdates = [.. SamusRunningCadenceDefinitions.Timings[SamusRunningCadence.Ordinary].Delays])
             .With(v => v.BoostStrideUpdates = [.. boostStrides])
             .With(v => v.BoostStrideCounts = [.. boostCounts])
+            // Each stage of the boost done climbs one; a physics profile may climb more (#4859).
+            .With(v => v.BoostStageStep = 1)
+            // The cartridge has none of the rules a physics profile may switch on (#4859).
+            .With(v => v.Rules = new SamusRulesData())
             .With(v => v.StoredShineUpdates = ShinesparkDefinitions.StoredShineFrames)
             .With(v => v.StoredShineSoundUpdates = ShinesparkDefinitions.StoredShineSoundDelayFrames)
             .With(v => v.WallJumpLaunchUpdates = SamusPoseTraits.Of(P.WallJumpRightPose).Animation.Segment(Seg.Launch).Delays.Sum())

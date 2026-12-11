@@ -66,7 +66,7 @@ All optional, except the map tiles.
 - Speedkeep (VARIA)
 - Infinite Space Jump (VARIA)
 - Map tiles (VARIA)
-- Redux physics (Super Metroid Redux)
+- Redux physics and Heavy Physics (Super Metroid Redux), as physics profiles on the MODS page
 - [Classic, GBA and Modern controls](#control-styles)
 - Auto run
 - Charge saw: the charge at the arm cannon strikes what it touches

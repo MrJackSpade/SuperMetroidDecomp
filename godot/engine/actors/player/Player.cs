@@ -852,12 +852,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
             _valuesLoaded = true;
             _readings = room.Session.Definition.CreateSpeedReadings();
             _bodyReadings = room.Session.Definition.CreateBodyReadings();
-            PlayerValues values = NewValues();
-            room.Content.ReadData(DataFile, values.Deserialize);
-            _values = values;
-            ContentLibrary.Made(DataFile, ReadValues);
-            if (Mediums.All(medium => medium.MediumName != PlayerMedium.Air))
-                throw new InvalidOperationException("The player has no medium named \"air\".");
+            ReadDataFile(room.Content);
             if (Inventory.Capacity(Inventory.Energy) == 0)
             {
                 Inventory.SetCapacity(Inventory.Energy, Values.StartingEnergy);
@@ -883,6 +878,26 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
         Weapons.ResetWithRoom();
         OnEnteredRoom(room);
     }
+
+    /// <summary>
+    /// Reads the player's values from their data file in <paramref name="content"/>, and what they keep of them, noting
+    /// what was laid over the assets as they were read (<see cref="ContentLibrary.Layings"/>).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">They give no medium named "air".</exception>
+    private void ReadDataFile(ContentLibrary content)
+    {
+        PlayerValues values = NewValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
+        _valuesLaying = content.Layings;
+        _medium = null;
+        ContentLibrary.Made(DataFile, ReadValues);
+        if (Mediums.All(medium => medium.MediumName != PlayerMedium.Air))
+            throw new InvalidOperationException("The player has no medium named \"air\".");
+    }
+
+    /// <summary>What was laid over the assets as the player's values were read, counted as <see cref="ContentLibrary.Layings"/> counts it.</summary>
+    private int _valuesLaying;
 
     /// <summary>
     /// Takes from the player's values, once they are read, what they keep of them in forms of their own. A game that
@@ -960,6 +975,11 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
     public void BeginUpdate(GameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
+
+        // What is laid over the assets has changed since the player's values were read, as a mod or TAS SYNC is switched
+        // (#4859): they are read again, as they now are.
+        if (Room.Content.Layings != _valuesLaying)
+            ReadDataFile(Room.Content);
         _input = input;
         AimAsUpdateBegan = Aim;
 

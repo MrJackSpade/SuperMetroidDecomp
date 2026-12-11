@@ -381,8 +381,6 @@ public partial class OptionsMenuMode : GameMode
             ], within: GamepadPage, notice: _setup?.Saying(Session.Text) ?? Words("menu_advanced_notice"), leftBy: Words("menu_exit")),
             Page(ReduxPage,
             [
-                PlayFlag("menu_redux_physics", PlayerSettings.ReduxPhysics),
-                PlayFlag("menu_redux_weight", PlayerSettings.ReduxWeight),
                 PlayFlag("menu_redux_cooldown", PlayerSettings.ReduxCooldown),
             ], within: GameplayPage, values: WideValueX),
             Page(FilterPage,

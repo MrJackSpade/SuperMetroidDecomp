@@ -103,6 +103,9 @@ public sealed class ContentLibrary
 
         /// <summary>The folders laid over the tree, first first, as absolute paths; none while none are (<see cref="LayOver"/>).</summary>
         public IReadOnlyList<string> Layers { get; set; } = [];
+
+        /// <summary>How many times <see cref="Layers"/> has changed, shared by every library drawn from the one it was laid on.</summary>
+        public int Layings { get; set; }
     }
 
     /// <summary>
@@ -209,8 +212,16 @@ public sealed class ContentLibrary
         _textures.RegionMaps.Clear();
         _textures.Maps.Clear();
         _textures.Fronts.Clear();
+        _textures.Layings++;
         return true;
     }
+
+    /// <summary>
+    /// How many times what is laid over the tree has changed (<see cref="LayOver"/>), counted alike by every library drawn
+    /// from it (<see cref="DrawnWith"/>): what keeps values it read from the library reads them again when this has
+    /// changed since.
+    /// </summary>
+    public int Layings => _textures.Layings;
 
     /// <summary>The file the first folder laid over the tree that holds one holds for <paramref name="path"/>, as an absolute path, or null where none does.</summary>
     private string? Replacement(string path)

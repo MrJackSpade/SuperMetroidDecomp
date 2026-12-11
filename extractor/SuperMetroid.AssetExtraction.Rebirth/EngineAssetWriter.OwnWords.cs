@@ -95,8 +95,6 @@ public sealed partial class EngineAssetWriter
         ["menu_speedkeep"] = "SPEEDKEEP",
         ["menu_infinite_space_jump"] = "INFINITE SPACE JUMP",
         ["menu_charge_saw"] = "CHARGE SAW",
-        ["menu_redux_physics"] = "PHYSICS",
-        ["menu_redux_weight"] = "WEIGHT",
         ["menu_redux_cooldown"] = "WEAPON COOLDOWN",
 
         // Audio and text.

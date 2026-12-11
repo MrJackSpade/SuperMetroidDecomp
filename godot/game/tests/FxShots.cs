@@ -282,6 +282,7 @@ public partial class FxShots : Node
         ("titlemods_t4860_mods_then_dcwdc_at370", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 371),
         ("titlemods_t4860_oldexample_then_dcwddccw_at520", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 521),
         ("titlemods_t4860_oldexample_then_ccdddcw_at460", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 461),
+        ("optionsmenu_page9_t4859_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("title_t4860_modwords_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("pit_t4850_fogfar300_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
         ("pit_t4850_fogfar3000_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),

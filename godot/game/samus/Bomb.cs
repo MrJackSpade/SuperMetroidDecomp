@@ -58,9 +58,9 @@ public partial class Bomb : Projectile
     /// </summary>
     internal static void ThrowBall(Projectile bomb, int fuseLeft)
     {
-        // Under Redux down held keeps the bomb from throwing her ($A0:F800).
+        // With the instant bomb, down held keeps the bomb from throwing her ($A0:F800).
         if (bomb.Launcher is Samus samus && fuseLeft == samus.Values.BombJumpFuseLeft && bomb.Area.Overlaps(samus.BodyRect)
-            && !(samus.IsOnReduxPhysics && samus.Input.IsHeld(GameAction.Down)))
+            && !(samus.Rules.InstantBomb && samus.Input.IsHeld(GameAction.Down)))
             samus.BombJump(bomb.Position);
     }
 

@@ -20,7 +20,7 @@ namespace Engine.World;
 ///   "hidden_until": ["bomb"],
 ///   "revealed_by_sight": true,
 ///   "contact": "nothing", "contact_hit": 0, "contact_speed": 0, "carries_only_level": false, "spares_body_powers": false,
-///   "hurts_only_under": "redux_physics",
+///   "hurts_only_under": "heavy_spikes_hurt_unpowered",
 ///   "pictures": { "intact": "tiles/{graphics}/87.png" },
 ///   "hides_again": true,
 ///   "breaking": { "steps": [ { "picture": "tiles/{graphics}/83.png", "updates": 4 } ] },

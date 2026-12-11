@@ -673,10 +673,9 @@ public partial class Samus : Player
     /// </summary>
     public override IReadOnlyList<int> SettlingPicturesAfter(PlayerState from)
     {
-        // Redux's landings are held longer ($91:B22D, $91:B235).
         if (from is SpinJumpingState or WallJumpingState)
-            return IsOnReduxPhysics ? ReduxPhysics.SpinLandingPictures : Values.SpinLandingPictures;
-        IReadOnlyList<int> landing = IsOnReduxPhysics ? ReduxPhysics.LandingPictures : base.SettlingPicturesAfter(from);
+            return Values.SpinLandingPictures;
+        IReadOnlyList<int> landing = base.SettlingPicturesAfter(from);
         Aim held = from switch
         {
             JumpingState jump => jump.Stance.Aim,
@@ -721,32 +720,11 @@ public partial class Samus : Player
     protected internal override void OnFired(WeaponStats weapon, IReadOnlyList<Projectile> shots)
     {
         StartFromShotPlaces(weapon, shots);
-        if (IsOnReduxPhysics)
-            ReduxOnFired(weapon, shots);
-        if (IsOnReduxWeight)
-            FuseHeavily(weapon, shots);
+        FireByRules(weapon, shots);
         if (weapon.Name == Arsenal.Beam)
             _bombsHeldOff = Countdown.Of(BeamHoldsBombsOff);
         else if (weapon.Name is Arsenal.Missile or Arsenal.SuperMissile)
             _bombsHeldOff = Countdown.Of(MissileHoldsBombsOff);
-    }
-
-    /// <summary>
-    /// What firing does under Redux: a bomb laid on the ground with down held goes off on the next update ($90:F750),
-    /// and a Super Missile fired straight down in the air sends her up at three pixels an update, the part of a pixel
-    /// of her speed kept ($90:FAA0).
-    /// </summary>
-    private void ReduxOnFired(WeaponStats weapon, IReadOnlyList<Projectile> shots)
-    {
-        if (weapon.Name == Arsenal.Bomb && IsOnGround && Input.IsHeld(GameAction.Down))
-        {
-            foreach (Projectile bomb in shots)
-                bomb.EndsWithin(ReduxPhysics.InstantBombFuse);
-        }
-        else if (weapon.Name == Arsenal.SuperMissile && !IsOnGround && Aim == Aim.Down)
-        {
-            Rise(Pixels.FromParts(ReduxPhysics.SuperMissileRecoil, Velocity.Y.Abs().Fraction));
-        }
     }
 
     /// <summary>
@@ -1574,7 +1552,7 @@ public partial class Samus : Player
         if (MovedInsteadBy is WindupBeneathAPose && (!State.InControl || State is BombJumpingState))
             MovedInsteadBy = null;
         _ranFromStart = State is RunningState;
-        _rolledFromStart = IsOnReduxPhysics && State is CrawlingState { IsAirborne: false } && Inventory.IsOn(Equipment.SpringBall);
+        _rolledFromStart = Rules.SpringBallRollsAsRun && State is CrawlingState { IsAirborne: false } && Inventory.IsOn(Equipment.SpringBall);
         _lowFromStart = Form is Crouching or Crawling;
         _spunAtStart = State is SpinJumpingState or WallJumpingState;
         _aimAtUpdateStart = Aim;
@@ -1664,7 +1642,7 @@ public partial class Samus : Player
 
                 // Redux's backflip: crouched aiming up, the run and the jump held carry her off backward in a damage
                 // boost, once nothing pressed afresh has turned, raised or curled her (pose 85, #4291).
-                if (IsOnReduxPhysics && current is CrouchingState && Aim == Aim.Up && input.IsHeld(Actions.Run) && input.IsHeld(GameAction.Jump) &&
+                if (Rules.Backflip && current is CrouchingState && Aim == Aim.Up && input.IsHeld(Actions.Run) && input.IsHeld(GameAction.Jump) &&
                     !input.WasPressed(GameAction.Up) && !input.WasPressed(GameAction.Down) && !input.WasPressed(Facing == Facing.Right ? GameAction.Left : GameAction.Right))
                     return new DamageBoostState(Facing.Opposite(), knockbackLeft: 0);
                 if (JumpPressed)
@@ -1760,7 +1738,7 @@ public partial class Samus : Player
                     return new JumpingState(new AirStance(Aim.Forward, AirArm.Out));
                 return input.IsHeld(GameAction.Jump) ? current : new SpinJumpingState(SpinJumpingState.Start.AfterWallJump);
 
-            case JumpingState { GatheringListens: true } when Facing == Facing.Left && input.IsHeld(GameAction.Right) && !IsOnReduxPhysics:
+            case JumpingState { GatheringListens: true } when Facing == Facing.Left && input.IsHeld(GameAction.Right) && !Rules.JumpGathersUnheard:
                 // The cartridge's left-facing list for a jump's first pose alone turns her on Right held without the
                 // jump too; the right-facing one has no such rule for Left.
                 return new AirTurningState(fromJump: true);
@@ -1768,7 +1746,7 @@ public partial class Samus : Player
             case JumpingState or FallingState or SpinJumpingState:
                 // Redux's respin: a fresh press of jump in any fall, or in a jump aiming level, spins her on the path
                 // she was on, before anything else her input asks ($91:FC99, #4291).
-                if (IsOnReduxPhysics && JumpPressed && (current is FallingState || (current is JumpingState && Aim == Aim.Forward)))
+                if (Rules.Respin && JumpPressed && (current is FallingState || (current is JumpingState && Aim == Aim.Forward)))
                     return new SpinJumpingState(SpinJumpingState.Start.Respin);
                 if (QuickMorphAsked(current, input))
                     return TakeLowForm();
@@ -2456,7 +2434,7 @@ public partial class Samus : Player
             bool spiked = hit.Carries(HitKind.Hazard);
             if (spiked)
                 BeInvincibleFor(Values.HazardInvincibleUpdates);
-            RenewsKnockbackCarried(spiked ? Values.HazardKnockbackUpdates : HitKnockbackUpdates);
+            RenewsKnockbackCarried(spiked ? Values.HazardKnockbackUpdates : Values.KnockbackUpdates);
             return;
         }
 
@@ -2469,9 +2447,9 @@ public partial class Samus : Player
             // A hit while a knockback's throw carries her renews that throw, its way and its time, as the cartridge's
             // touch renews the hold of the knockback under way whatever moves her; it starts none afresh.
             if (Thrown is not null)
-                KnockBack(from, HitKnockbackUpdates);
+                KnockBack(from, Values.KnockbackUpdates);
             else if (takesKnockback)
-                KnockBack(from, HitKnockbackUpdates);
+                KnockBack(from, Values.KnockbackUpdates);
             return;
         }
 
@@ -2541,7 +2519,7 @@ public partial class Samus : Player
         Pixels speed = base.LaunchSpeed(offWall, form);
         if (!Inventory.IsOn(Equipment.SpeedBooster))
             return speed;
-        if (IsOnReduxPhysics && !offWall)
+        if (Rules.JumpAddsHalfDash && !offWall)
         {
             long half = ((long)DashSpeed.Whole * Pixels.FractionsPerPixel + DashSpeed.Fraction) / 2;
             return speed + Pixels.FromParts((int)(half / Pixels.FractionsPerPixel), (int)(half % Pixels.FractionsPerPixel));
@@ -2924,21 +2902,20 @@ public partial class Samus : Player
         int pace = _boostStage;
         if (!IsBoosting)
         {
-            bool redux = IsOnReduxPhysics;
-            _boostStage = redux ? Math.Min(_boostStage + ReduxPhysics.BoostStageStep, FullBoostStage) : _boostStage + 1;
+            _boostStage = Math.Min(_boostStage + Values.BoostStageStep, FullBoostStage);
             pace = _boostStage;
             if (IsBoosting)
             {
                 SoundAdmission echo = Room.Session.Sounds.Request(Sounds.SpeedBooster, channel: "samus");
                 _boostSounding = true;
-                if (!redux && echo.Admitted && echo.Waiting == Values.BoostStrideCounts.Length)
+                if (!Rules.BoostPacedByStage && echo.Admitted && echo.Waiting == Values.BoostStrideCounts.Length)
                 {
                     // A stage past the last: no strides to count, and a first picture as long as whatever lies there.
                     _stridesLeft = 0;
                     return Room.Session.Service<Compatibility.LeftoverStridePace>().Updates(0);
                 }
 
-                if (!redux)
+                if (!Rules.BoostPacedByStage)
                     pace = echo.Admitted ? echo.Waiting : PaceAfterEchoTurnedAway;
             }
         }

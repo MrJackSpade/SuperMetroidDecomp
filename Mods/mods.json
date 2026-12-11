@@ -7,6 +7,22 @@
       "versions": {
         "1.0.0": "1.5.0-test"
       }
+    },
+    "redux-physics": {
+      "name": "Redux Physics",
+      "author": "ShadowOne333",
+      "description": "Super Metroid Redux's physics: how Samus runs, jumps, wall jumps, lands, turns and rolls, her respin, quick morph and backflip, and her shinespark, as the Redux patch has them.",
+      "versions": {
+        "1.0.0": "1.5.0-test"
+      }
+    },
+    "redux-heavy-physics": {
+      "name": "Redux Heavy Physics",
+      "author": "ShadowOne333",
+      "description": "Super Metroid Redux's optional Heavy Physics: Samus falls harder and faster, jumps higher, and her bombs go off sooner. With Redux Physics, put it above it.",
+      "versions": {
+        "1.0.0": "1.5.0-test"
+      }
     }
   }
 }

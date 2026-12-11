@@ -15,20 +15,13 @@ namespace Engine.Core;
 /// </remarks>
 public sealed class InstalledAssets
 {
-    /// <summary>
-    /// The assets in <paramref name="folder"/>, made by <paramref name="maker"/>, with the player's own tracks moved out of
-    /// them into <paramref name="playersFolder"/> before they are made again.
-    /// </summary>
-    public InstalledAssets(AssetsMaker maker, string folder, string playersFolder)
+    /// <summary>The assets in <paramref name="folder"/>, made by <paramref name="maker"/>.</summary>
+    public InstalledAssets(AssetsMaker maker, string folder)
     {
         ArgumentNullException.ThrowIfNull(maker);
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
-        ArgumentException.ThrowIfNullOrWhiteSpace(playersFolder);
-        (Maker, Folder, PlayersFolder) = (maker, folder, playersFolder);
+        (Maker, Folder) = (maker, folder);
     }
-
-    /// <summary>The folder of what the player adds (<see cref="PlayerFiles.Added"/>), which their tracks are read from.</summary>
-    public string PlayersFolder { get; }
 
     /// <summary>How the assets are made.</summary>
     public AssetsMaker Maker { get; }
@@ -79,7 +72,6 @@ public sealed class InstalledAssets
         ArgumentNullException.ThrowIfNull(steps);
         if (!HasSource)
             throw new InvalidOperationException($"No file is kept to make the assets from: {SourceFile}");
-        MovePlayersTracksOut();
         File.Delete(MadeFile);
         try
         {
@@ -92,36 +84,5 @@ public sealed class InstalledAssets
         }
 
         File.WriteAllText(MadeFile, Maker.Version);
-    }
-
-    /// <summary>
-    /// Moves the player's own tracks out of the assets, which are about to be made afresh, to the same places within
-    /// <see cref="PlayersFolder"/>, where the game reads them (#4861): players put them beside the music in the assets
-    /// before the game read them from there, and the making would delete them. Only theirs have those endings
-    /// (<see cref="ContentLibrary.PlayersTrackEndings"/>); the maker writes none. One already at its place with the same
-    /// bytes is the same track, and the assets' copy goes; one with other bytes stops the making, as which of the two
-    /// the player means cannot be told.
-    /// </summary>
-    /// <exception cref="IOException">A track's place in the player's folder holds another file.</exception>
-    private void MovePlayersTracksOut()
-    {
-        if (!Directory.Exists(Folder))
-            return;
-        string[] tracks = [.. Directory.EnumerateFiles(Folder, "*", SearchOption.AllDirectories)
-            .Where(file => ContentLibrary.PlayersTrackEndings.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase))];
-        foreach (string track in tracks)
-        {
-            string to = Path.Combine(PlayersFolder, Path.GetRelativePath(Folder, track));
-            if (File.Exists(to))
-            {
-                if (!File.ReadAllBytes(to).AsSpan().SequenceEqual(File.ReadAllBytes(track)))
-                    throw new IOException($"The player's track {track} cannot be moved out of the assets before they are made again: {to} is there already, and is another file.");
-                File.Delete(track);
-                continue;
-            }
-
-            Directory.CreateDirectory(Path.GetDirectoryName(to) ?? throw new InvalidOperationException($"{to} has no folder."));
-            File.Move(track, to);
-        }
     }
 }

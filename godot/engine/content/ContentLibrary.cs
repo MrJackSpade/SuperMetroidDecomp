@@ -671,11 +671,8 @@ public sealed class ContentLibrary
     /// <summary>The ending of a player's own track for a piece of music given as a WAV file.</summary>
     public const string WavEnding = ".wav";
 
-    /// <summary>
-    /// The endings a player's own track for a piece of music is found by (<see cref="LoadMusic"/>), and moved out of the
-    /// assets by (<see cref="Core.InstalledAssets"/>): the assets' own music has neither.
-    /// </summary>
-    public static readonly IReadOnlyList<string> PlayersTrackEndings = [Msu1Track.Ending, WavEnding];
+    /// <summary>The endings a player's own track for a piece of music is found by, beside it (<see cref="LoadMusic"/>).</summary>
+    private static readonly string[] PlayersTrackEndings = [Msu1Track.Ending, WavEnding];
 
     /// <summary>Whether an Ogg Vorbis file is read as looping.</summary>
     private enum OggLoop
@@ -735,22 +732,17 @@ public sealed class ContentLibrary
     /// goes back from its end to the frame its comments give (<see cref="OggVorbisHeaders.LoopStart"/>), or to its
     /// start where they give none; played once, any loop its comments give is not read.
     /// <para>
-    /// A player's own track for the piece, at the piece's path within <paramref name="playersFolder"/> and named as it is
-    /// with another ending, is played in its place: an MSU-1 track (<see cref="Msu1Track.Ending"/>) or a WAV file
-    /// (<see cref="WavEnding"/>), never both. Looping, an MSU-1 track goes back to the frame its header gives, and a WAV
-    /// file to its loop marker, or its start where it has none; played once, neither's loop is read. The player's
-    /// tracks are never read from the assets, which are the game's and are made again with each update (#4861).
+    /// A player's own track for the piece, beside it and named as it is with another ending, is played in its place:
+    /// an MSU-1 track (<see cref="Msu1Track.Ending"/>) or a WAV file (<see cref="WavEnding"/>), never both. Looping, an
+    /// MSU-1 track goes back to the frame its header gives, and a WAV file to its loop marker, or its start where it
+    /// has none; played once, neither's loop is read.
     /// </para>
     /// </summary>
-    /// <param name="path">The piece's path in the assets tree.</param>
-    /// <param name="loops">Whether the game plays it looping.</param>
-    /// <param name="playersFolder">The folder of what the player adds (<see cref="Core.PlayerFiles.Added"/>), an absolute path.</param>
-    public AudioStream LoadMusic(string path, bool loops, string playersFolder)
+    public AudioStream LoadMusic(string path, bool loops)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(playersFolder);
-        string[] tracks = [.. PlayersTrackEndings.Select(ending => Path.Combine(playersFolder, Path.ChangeExtension(path, ending))).Where(File.Exists)];
+        string[] tracks = [.. PlayersTrackEndings.Select(ending => Path.ChangeExtension(path, ending)).Where(Has)];
         if (tracks.Length > 1)
-            throw new ContentException(path, $"has more than one player's track: {string.Join(", ", tracks)}; it is played from one.");
+            throw new ContentException(path, $"has more than one player's track beside it: {string.Join(", ", tracks)}; it is played from one.");
         if (tracks.Length == 1)
             return Path.GetExtension(tracks[0]) == WavEnding ? ReadWav(tracks[0], loops) : ReadMsu1Track(tracks[0], loops);
         return ReadOggVorbis(path, loops ? OggLoop.Always : OggLoop.Never);
@@ -823,12 +815,12 @@ public sealed class ContentLibrary
     }
 
     /// <summary>
-    /// The WAV file at <paramref name="file"/>, an absolute path, where <paramref name="loops"/> going back from its loop
-    /// marker's end to its start, or from its last frame to its first where it has no marker, and otherwise played once.
+    /// The WAV file at <paramref name="file"/>, where <paramref name="loops"/> going back from its loop marker's end to
+    /// its start, or from its last frame to its first where it has no marker, and otherwise played once.
     /// </summary>
-    private static AudioStreamWav ReadWav(string file, bool loops)
+    private AudioStreamWav ReadWav(string file, bool loops)
     {
-        AudioStreamWav sound = AudioStreamWav.LoadFromBuffer(File.ReadAllBytes(file), WavAsItIs)
+        AudioStreamWav sound = AudioStreamWav.LoadFromBuffer(File.ReadAllBytes(RequireFile(file)), WavAsItIs)
             ?? throw new ContentException(file, "is not a WAV file the game can read.");
         if (!loops)
         {
@@ -852,15 +844,15 @@ public sealed class ContentLibrary
     }
 
     /// <summary>
-    /// The MSU-1 track at <paramref name="file"/>, an absolute path, going back from its end to the frame it gives where
+    /// The MSU-1 track at <paramref name="file"/>, going back from its end to the frame it gives where
     /// <paramref name="loops"/>, and otherwise played once.
     /// </summary>
-    private static AudioStreamWav ReadMsu1Track(string file, bool loops)
+    private AudioStreamWav ReadMsu1Track(string file, bool loops)
     {
         Msu1Track track;
         try
         {
-            track = Msu1Track.Read(File.ReadAllBytes(file));
+            track = Msu1Track.Read(File.ReadAllBytes(RequireFile(file)));
         }
         catch (InvalidDataException problem)
         {

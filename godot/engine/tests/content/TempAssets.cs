@@ -35,18 +35,6 @@ public sealed class TempAssets : IDisposable
         With(Actors.StandInEnemy.ValuesFile, new Rebirth.Values.EnemyValues().Serialize());
     }
 
-    /// <summary>A throwaway folder of what the player adds (<see cref="Core.PlayerFiles.Added"/>), beside the assets.</summary>
-    public string PlayersFolder => Folder + ".player";
-
-    /// <summary>Writes a file of bytes at <paramref name="path"/> within the player's folder, as the player puts their own track there.</summary>
-    public TempAssets WithPlayers(string path, byte[] bytes)
-    {
-        string file = Path.Combine(PlayersFolder, path);
-        Directory.CreateDirectory(Path.GetDirectoryName(file) ?? PlayersFolder);
-        File.WriteAllBytes(file, bytes);
-        return this;
-    }
-
     /// <summary>A library reading the folder, made the first time it is asked for.</summary>
     public ContentLibrary Library => _library ??= new ContentLibrary(Folder);
 
@@ -127,10 +115,5 @@ public sealed class TempAssets : IDisposable
     }
 
     /// <summary>Deletes the folder and everything in it.</summary>
-    public void Dispose()
-    {
-        Directory.Delete(Folder, recursive: true);
-        if (Directory.Exists(PlayersFolder))
-            Directory.Delete(PlayersFolder, recursive: true);
-    }
+    public void Dispose() => Directory.Delete(Folder, recursive: true);
 }

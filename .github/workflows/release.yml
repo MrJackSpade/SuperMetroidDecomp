@@ -258,9 +258,10 @@ jobs:
           unzip -q "$templates" -d "$RUNNER_TEMP/templates"
           mkdir -p ~/.local/share/godot/export_templates ~/.config/godot
           mv "$RUNNER_TEMP/templates/templates" ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"
-          # Gradle tries a refused download again six times, waiting from 5 s and twice as long each time, as a rate limit asks.
+          # Gradle tries a refused download again six times, waiting from 5 s and twice as long each time, as a rate limit asks,
+          # and logs at info, which names each download and each refusal it waits out (followed live in the export below).
           mkdir -p ~/.gradle
-          printf 'systemProp.org.gradle.internal.repository.max.retries=6\nsystemProp.org.gradle.internal.repository.initial.backoff=5000\n' >> ~/.gradle/gradle.properties
+          printf 'org.gradle.logging.level=info\nsystemProp.org.gradle.internal.repository.max.retries=6\nsystemProp.org.gradle.internal.repository.initial.backoff=5000\n' >> ~/.gradle/gradle.properties
           # The editor is told where Java and the Android SDK are, as its settings screen would be.
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' \
             "$JAVA_HOME" "$ANDROID_HOME" > ~/.config/godot/editor_settings-4.7.tres
@@ -292,6 +293,21 @@ jobs:
           [ -x "$ndk_bin/clang" ]
           export PATH="$ndk_bin:$PATH"
           mkdir -p out/rebirth-android
+          # Godot holds Gradle's output until the build ends, so a build waiting on a refused download would show nothing.
+          # Gradle's daemon writes its own log as it goes: it is followed into this step while Godot runs the export, all
+          # but the daemon's DEBUG lines, each marked [gradle]. The follower is a process group of its own, ended with the
+          # step however the step ends.
+          started="$(date +%s)"
+          setsid bash -c '
+            while :; do
+              log="$(find ~/.gradle/daemon -name "daemon-*.out.log" -newermt "@$0" 2>/dev/null | head -n 1)"
+              [ -n "$log" ] && break
+              sleep 2
+            done
+            tail -n +1 -F "$log" | grep --line-buffered -v "\[DEBUG\]" | sed -u "s/^/[gradle] /"
+          ' "$started" &
+          follower=$!
+          trap 'kill -- -"$follower" 2>/dev/null || true' EXIT
           # Exported by Godot's gradle build, from the build template installed with it (#4778).
           "$GODOT" --headless --path godot --install-android-build-template --export-release "Android" "$PWD/out/rebirth-android/unsigned.apk"
           [ -s out/rebirth-android/unsigned.apk ]

@@ -22,8 +22,9 @@ namespace Engine.Input;
 /// it let go. A tap shows the player it was taken, where a mouse's click does not.
 /// </param>
 /// <param name="Swiped">
-/// The way a finger was swiped since the update before (#4836, #4837): moved far enough and let go, the way it moved
-/// most. A swipe is no press, and asks what the menus' direction that way asks (<see cref="GameInput.WasAsked"/>).
+/// The way a finger was swiped since the update before (#4836, #4837, #4844): moved a swipe's step the way it moved most,
+/// as it moves, a step an update for as far as it moves. A swipe is no press, and asks what the menus' direction that way
+/// asks (<see cref="GameInput.WasAsked"/>).
 /// </param>
 public sealed record Pointer(Vector2I? At, bool Moved, bool Pressed, bool Back, int Wheel, bool Tapped = false, Swipe Swiped = Swipe.None)
 {
@@ -81,6 +82,12 @@ public sealed record Pointer(Vector2I? At, bool Moved, bool Pressed, bool Back, 
     public (int? Marks, bool Takes) Asks(int? over) =>
         over is { } choice && (Moved || Pressed) ? (choice, Pressed) : (null, false);
 }
+
+/// <summary>
+/// A finger on a touch screen in one update (#4814, #4846): Godot's number for it, the same for as long as it stays down,
+/// and the pixel of the display it stands in.
+/// </summary>
+public readonly record struct Touch(int Finger, Vector2I At);
 
 /// <summary>A way a finger was swiped on a touch screen (#4836, #4837), or none.</summary>
 public enum Swipe

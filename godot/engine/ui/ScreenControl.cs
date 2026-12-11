@@ -15,11 +15,12 @@ public abstract partial class ScreenControl : Control
     protected ScreenControl() => MouseFilter = MouseFilterEnum.Ignore;
 
     /// <summary>
-    /// The actions held by fingers standing at <paramref name="fingers"/>, in this control's own coordinates: any number
-    /// of them, any or none on it. It is asked once an update, with no fingers too. A control the pointer presses holds
-    /// nothing by the fingers.
+    /// The actions held by the fingers on the screen, each by its number and where it stands in this control's own
+    /// coordinates: any number of them, any or none on it. It is asked once an update, with no fingers too, so that a
+    /// control may keep a finger that went down on it for as long as it stays down (#4846). A control the pointer presses
+    /// holds nothing by the fingers.
     /// </summary>
-    public virtual IReadOnlySet<GameAction> HeldBy(IReadOnlyList<Vector2> fingers) => new HashSet<GameAction>();
+    public virtual IReadOnlySet<GameAction> HeldBy(IReadOnlyList<(int Finger, Vector2 At)> fingers) => new HashSet<GameAction>();
 
     /// <summary>
     /// The actions pressed, for the update, by the pointer pressed at <paramref name="at"/>, in this control's own

@@ -337,9 +337,11 @@ it is remembered.
   on it, and for the update the pointer is pressed on it, each newly pressed as a button's are; play is then played
   with them (`GameHud.WithControlsHeld`). An action held only so is given by no button. The HUD's own parts are the
   simplest (`AreaControl`); the controls laid over play on a touch screen are this game's (`TouchOverlay`).
-- A finger let go is the pointer's too (#4836-#4838): soon and hardly moved, a tap, which presses where it let go
-  (`Pointer.Tapped`); moved far, a swipe the way it moved most (`Pointer.Swiped`), which asks for the menus' direction
-  that way (`GameInput.WasAsked`, which the menus read their directions by). Godot's own turning of touches into the
+- A finger is the pointer's too (#4836-#4838, #4844): let go soon and hardly moved, a tap, which presses where it let go
+  (`Pointer.Tapped`); as it moves, a swipe a step the way it has moved most each time it has moved a step's length, an
+  update at a time (`Pointer.Swiped`), which asks for the menus' direction that way (`GameInput.WasAsked`, which the menus
+  read their directions by), so the selection moves with the finger. Each finger keeps its number while it stays down
+  (`Touch`), and a control pushed from its middle keeps the finger that came onto it however far it slides off (#4846). Godot's own turning of touches into the
   mouse's clicks is off, as a click the moment a finger touched would take what a swipe is begun on. A held finger is
   neither, and counts as a button held where a screen asks for one, as the intro's hold to skip does.
 - A choice taken by a tap flashes (`TapFlash`), and the menu takes it once the flash has played (`TapTake`), so the

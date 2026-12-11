@@ -81,7 +81,7 @@ public sealed class MouseInput(DeviceInputSource devices, IReadOnlyList<(int Upd
 
     public Engine.Input.Pointer TakePointer() => devices.TakePointer();
 
-    public IReadOnlyList<Vector2I> TakeTouches() => devices.TakeTouches();
+    public IReadOnlyList<Touch> TakeTouches() => devices.TakeTouches();
 
     /// <summary>
     /// The fingers a row's name gives: each touching on one update and letting go on another, where it touched
@@ -259,6 +259,8 @@ public partial class FxShots : Node
     [
         // The owner's touch report of 2026-12-11 (#4835-#4843), on a 480 by 270 display (1920 by 1080), the standard
         // screen 112 across and 23 down in it.
+        ("optionsmenuhome_t4844_swipe30to60x300y80down60_at36.44.52.60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("difficulty_t4845_touch30to32x172y111_at36.48.80", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 81),
         ("title_t4835_every600_set-touch_controls=true", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 3601),
         ("optionsmenuhome_t4836_swipe30to36x300y100down40_at45", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 46),
         ("optionsmenuhome_t4837_touch30to32x192y131_swipe60to66x300y150left40_at80", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 81),

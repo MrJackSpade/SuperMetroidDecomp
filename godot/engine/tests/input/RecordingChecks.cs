@@ -112,7 +112,7 @@ public sealed class RecordingChecks
         string player = System.IO.Path.Combine(folder.Path, "player");
         Directory.CreateDirectory(player);
         string file = System.IO.Path.Combine(folder.Path, "touches.jsonl");
-        Godot.Vector2I[] two = [new(40, 200), new(440, 210)];
+        Touch[] two = [new(0, new(40, 200)), new(1, new(440, 210))];
 
         using (InputRecording recording = InputRecording.Begin(file, player, "1.4.0"))
         {
@@ -122,7 +122,7 @@ public sealed class RecordingChecks
         }
 
         string[] lines = File.ReadAllLines(file);
-        Expect.Equal("{\"update\":1,\"held\":[],\"buttons\":[],\"touches\":[[40,200],[440,210]]}", lines[1]);
+        Expect.Equal("{\"update\":1,\"held\":[],\"buttons\":[],\"touches\":[[40,200,0],[440,210,1]]}", lines[1]);
         Expect.Equal("{\"update\":2,\"held\":[],\"buttons\":[]}", lines[2]);
         Expect.Equal("{\"update\":3,\"held\":[],\"buttons\":[],\"touches\":[]}", lines[3]);
         InputPlayback playback = InputPlayback.Read(file);

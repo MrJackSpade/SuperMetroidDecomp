@@ -14,9 +14,10 @@ namespace Engine.Input;
 /// pressing, its right asking to go back and its wheel's steps; a tap on a touch screen comes as the mouse's left button,
 /// as Godot gives it. The system's arrow hides as a controller's button is pressed and shows again as the mouse moves.
 /// Each finger on a touch screen is read where it stands (#4814), and one that touched and let go between two updates is
-/// still given once. A finger let go is the pointer's too (#4836, #4837, #4838): soon, and not moved far, a tap, which
-/// presses where it let go; moved far, a swipe the way it moved most. Godot's own turning of touches into the mouse's
-/// clicks is off (the project's settings), as a click the moment a finger touches would take what a swipe is begun on.
+/// still given once. A finger is the pointer's too (#4836, #4837, #4838, #4844): as it moves, a swipe a step the way it has
+/// moved most each time it has moved a step's length; let go soon, having moved hardly at all and swiped nothing, a tap,
+/// which presses where it let go. Godot's own turning of touches into the mouse's clicks is off (the project's
+/// settings), as a click the moment a finger touches would take what a swipe is begun on.
 /// </summary>
 public partial class DeviceInputSource : Node, IInputSource
 {
@@ -50,13 +51,16 @@ public partial class DeviceInputSource : Node, IInputSource
 
     /// <summary>The fingers down, by Godot's number for each, where they stand; and those let go since they were last taken that went down since, where they let go.</summary>
     private readonly Dictionary<int, Vector2I> _fingers = [];
-    private readonly List<Vector2I> _tapsSinceTaken = [];
+    private readonly List<Touch> _tapsSinceTaken = [];
 
     /// <summary>The fingers that went down since they were last taken.</summary>
     private readonly HashSet<int> _downSinceTaken = [];
 
-    /// <summary>For each finger down, where it went down, the update it went down in, by the pointer's takings, and how far from there it has moved.</summary>
-    private readonly Dictionary<int, (Vector2I From, int Taken, float Far)> _strokes = [];
+    /// <summary>
+    /// For each finger down: where it went down, the update it went down in, by the pointer's takings, how far from there
+    /// it has moved, where its next swipe's step is measured from, and whether it has swiped.
+    /// </summary>
+    private readonly Dictionary<int, (Vector2I From, int Taken, float Far, Vector2I Anchor, bool Swiped)> _strokes = [];
 
     /// <summary>How many times the pointer has been taken: once an update.</summary>
     private int _pointerTakings;
@@ -67,9 +71,9 @@ public partial class DeviceInputSource : Node, IInputSource
 
     /// <summary>
     /// The most a finger moves and still taps, in the game's pixels; the most updates a tap lasts, a finger held longer
-    /// being a long press; and the least a finger moves to swipe.
+    /// being a long press; and how far a finger moves the way it moves most for each step of a swipe.
     /// </summary>
-    private const int TapReach = 6, TapUpdates = 20, SwipeReach = 16;
+    private const int TapReach = 6, TapUpdates = 20, SwipeStep = 16;
 
     /// <summary>
     /// Sets the actions to watch, each of which must be an action in Godot's input map, and the options whose bindings
@@ -171,6 +175,7 @@ public partial class DeviceInputSource : Node, IInputSource
     /// <inheritdoc/>
     public Pointer TakePointer()
     {
+        StepSwipes();
         var pointer = new Pointer(_pointerAt, _pointerAt != _pointerTakenAt, _pointerPressed, _pointerBack, _wheel, _tapped, _swiped);
         _pointerTakenAt = _pointerAt;
         (_pointerPressed, _pointerBack, _wheel, _tapped, _swiped) = (false, false, 0, false, Swipe.None);
@@ -178,10 +183,29 @@ public partial class DeviceInputSource : Node, IInputSource
         return pointer;
     }
 
-    /// <inheritdoc/>
-    public IReadOnlyList<Vector2I> TakeTouches()
+    /// <summary>
+    /// A finger down that has moved a swipe's step from where its last step was measured, the way it has moved most, swipes
+    /// that way, once an update; it is measured from a step further on, so that a finger moved far swipes again on the
+    /// updates after.
+    /// </summary>
+    private void StepSwipes()
     {
-        List<Vector2I> touches = [.. _fingers.Values, .. _tapsSinceTaken];
+        foreach ((int finger, (Vector2I from, int taken, float far, Vector2I anchor, bool _)) in _strokes)
+        {
+            Vector2I moved = _fingers[finger] - anchor;
+            if (Math.Max(Math.Abs(moved.X), Math.Abs(moved.Y)) < SwipeStep)
+                continue;
+            Vector2I step = Math.Abs(moved.X) >= Math.Abs(moved.Y) ? new Vector2I(Math.Sign(moved.X), 0) : new Vector2I(0, Math.Sign(moved.Y));
+            _swiped = step == Vector2I.Left ? Swipe.Left : step == Vector2I.Right ? Swipe.Right : step == Vector2I.Up ? Swipe.Up : Swipe.Down;
+            _strokes[finger] = (from, taken, far, anchor + step * SwipeStep, true);
+            return;
+        }
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<Touch> TakeTouches()
+    {
+        List<Touch> touches = [.. _fingers.Select(finger => new Touch(finger.Key, finger.Value)), .. _tapsSinceTaken];
         _tapsSinceTaken.Clear();
         _downSinceTaken.Clear();
         return touches;
@@ -205,38 +229,23 @@ public partial class DeviceInputSource : Node, IInputSource
             if (!_fingers.ContainsKey(index))
             {
                 _downSinceTaken.Add(index);
-                _strokes[index] = (at, _pointerTakings, 0);
+                _strokes[index] = (at, _pointerTakings, 0, at, false);
             }
 
             _fingers[index] = at;
-            (Vector2I from, int taken, float far) = _strokes[index];
-            _strokes[index] = (from, taken, Math.Max(far, ((Vector2)(at - from)).Length()));
+            (Vector2I from, int taken, float far, Vector2I anchor, bool swiped) = _strokes[index];
+            _strokes[index] = (from, taken, Math.Max(far, ((Vector2)(at - from)).Length()), anchor, swiped);
             return;
         }
 
         _fingers.Remove(index);
         if (_downSinceTaken.Remove(index))
-            _tapsSinceTaken.Add(at);
-        if (_strokes.Remove(index, out (Vector2I From, int Taken, float Far) stroke))
-            EndStroke(stroke.From, at, _pointerTakings - stroke.Taken, Math.Max(stroke.Far, ((Vector2)(at - stroke.From)).Length()));
-    }
+            _tapsSinceTaken.Add(new Touch(index, at));
 
-    /// <summary>
-    /// A finger let go at <paramref name="at"/>, having gone down at <paramref name="from"/> <paramref name="updates"/>
-    /// updates before and moved at most <paramref name="far"/> from there: a tap, a swipe, or neither.
-    /// </summary>
-    private void EndStroke(Vector2I from, Vector2I at, int updates, float far)
-    {
-        if (far <= TapReach && updates <= TapUpdates)
-        {
+        // Let go soon, having moved hardly at all and swiped nothing, the finger tapped where it let go.
+        if (_strokes.Remove(index, out (Vector2I From, int Taken, float Far, Vector2I Anchor, bool Swiped) stroke)
+            && !stroke.Swiped && Math.Max(stroke.Far, ((Vector2)(at - stroke.From)).Length()) <= TapReach && _pointerTakings - stroke.Taken <= TapUpdates)
             (_pointerAt, _pointerPressed, _tapped) = (at, true, true);
-            return;
-        }
-
-        if (far < SwipeReach || ((Vector2)(at - from)).Length() < SwipeReach)
-            return;
-        Vector2I moved = at - from;
-        _swiped = Math.Abs(moved.X) >= Math.Abs(moved.Y) ? (moved.X < 0 ? Swipe.Left : Swipe.Right) : (moved.Y < 0 ? Swipe.Up : Swipe.Down);
     }
 
     /// <summary>

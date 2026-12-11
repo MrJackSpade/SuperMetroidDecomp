@@ -19,7 +19,7 @@ namespace Engine.Input;
 /// <code>
 /// { "update": 1, "held": ["right", "jump"], "buttons": ["pad:0"] }   the actions held in an update, and the buttons that went down
 /// { "update": 2, "held": [], "buttons": [], "pointer": [120, 64], "press": true, "back": true, "wheel": -1, "tap": true, "swipe": "Up" }   and what of the pointer changed
-/// { "update": 3, "held": [], "buttons": [], "touches": [[40, 200], [440, 210]] }   and the fingers on a touch screen, as they change
+/// { "update": 3, "held": [], "buttons": [], "touches": [[40, 200, 0], [440, 210, 1]] }   and the fingers on a touch screen, each its place and number, as they change
 /// { "update": 1, "screen": [256, 224] }                               the size of the picture, in the game's pixels, as it changes
 /// { "update": 812, "room": "res://game/rooms/crateria/landing_site.tscn", "entry": "AtGunship" }   a room the player comes into, and by what ("" for a place given)
 /// </code>
@@ -56,7 +56,7 @@ public sealed class InputRecording : IDisposable
     private (int Width, int Height)? _screen;
 
     /// <summary>The fingers on a touch screen last written: none at first.</summary>
-    private IReadOnlyList<Godot.Vector2I> _touches = [];
+    private IReadOnlyList<Touch> _touches = [];
 
     private InputRecording(string file)
     {
@@ -132,12 +132,12 @@ public sealed class InputRecording : IDisposable
             Wheel = input.Pointer.Wheel != 0 ? input.Pointer.Wheel : null,
             Tap = input.Pointer.Tapped ? true : null,
             Swipe = input.Pointer.Swiped != Engine.Input.Swipe.None ? input.Pointer.Swiped : null,
-            Touches = TouchesChanged(input.Touches) ? [.. input.Touches.Select(at => new List<int> { at.X, at.Y })] : null,
+            Touches = TouchesChanged(input.Touches) ? [.. input.Touches.Select(touch => new List<int> { touch.At.X, touch.At.Y, touch.Finger })] : null,
         }.Serialize());
     }
 
     /// <summary>Whether the fingers are not as last written; if not, they are taken as written.</summary>
-    private bool TouchesChanged(IReadOnlyList<Godot.Vector2I> touches)
+    private bool TouchesChanged(IReadOnlyList<Touch> touches)
     {
         if (touches.SequenceEqual(_touches))
             return false;

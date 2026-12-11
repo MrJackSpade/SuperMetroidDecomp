@@ -24,7 +24,7 @@ public sealed class GameInput
     /// <param name="touches">The fingers on a touch screen (<see cref="Touches"/>); none when not given.</param>
     public GameInput(
         IEnumerable<GameAction> held, IEnumerable<GameAction> pressed, IEnumerable<string>? buttonsPressed = null, Pointer? pointer = null,
-        IEnumerable<Godot.Vector2I>? touches = null)
+        IEnumerable<Touch>? touches = null)
     {
         _held = [.. held];
         _pressed = [.. pressed];
@@ -34,11 +34,11 @@ public sealed class GameInput
     }
 
     /// <summary>
-    /// The fingers on a touch screen in this update (#4814): the pixel of the display each stands in, with each that
-    /// touched since the update before and has let go, where it let go. Controls on the screen are held by them
-    /// (<see cref="Ui.ScreenControl"/>).
+    /// The fingers on a touch screen in this update (#4814, #4846): each by its number, which it keeps while it stays down,
+    /// and the pixel of the display it stands in, with each that touched since the update before and has let go, where it
+    /// let go. Controls on the screen are held by them (<see cref="Ui.ScreenControl"/>).
     /// </summary>
-    public IReadOnlyList<Godot.Vector2I> Touches { get; }
+    public IReadOnlyList<Touch> Touches { get; }
 
     /// <summary>The pointer in this update: where it stands and what was asked of it since the update before.</summary>
     public Pointer Pointer { get; }

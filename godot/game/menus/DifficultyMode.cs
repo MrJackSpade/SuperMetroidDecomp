@@ -14,17 +14,20 @@ namespace Game.Menus;
 /// game's own menus (<see cref="OptionsMenuLook"/>). Up and down move between the two; confirm, or Start, chooses one,
 /// and the opening follows, the game it begins kept on that difficulty with its file for the whole of it
 /// (<see cref="HardModeRules"/>). Beneath the choices, a few lines in the small lettering say what the difficulty the cursor
-/// is on is, and change as it moves (#4649). Cancel goes back to the options the game was started from. The pointer
+/// is on is, and change as it moves (#4649). Cancel, or BACK (#4845), goes back to the options the game was started from. The pointer
 /// marks the row it moves onto and chooses the one it presses (#4627). It fades in and out as the
 /// options do. Under TAS SYNC no new game opens on it, as none does on the cartridge
 /// (<see cref="SuperMetroid.CreateModeForNewGame"/>).
 /// </summary>
 public partial class DifficultyMode : GameMode
 {
-    /// <summary>The rows, top to bottom, each by the name of its words; what each difficulty is, a line at a time, is named for it with "_description".</summary>
-    private static readonly string[] Choices = ["difficulty_normal", "difficulty_hard"];
+    /// <summary>
+    /// The rows, top to bottom, each by the name of its words: the difficulties, what each is, a line at a time, named for it
+    /// with "_description"; and BACK, which leaves the page as cancel does, so that it can be left by touch (#4845).
+    /// </summary>
+    private static readonly string[] Choices = ["difficulty_normal", "difficulty_hard", "menu_back"];
 
-    private const int HardRow = 1;
+    private const int HardRow = 1, BackRow = 2;
 
     /// <summary>Where the description's first line stands, and how far apart its lines are.</summary>
     private const int DescriptionY = 104, DescriptionStep = 12;
@@ -73,13 +76,8 @@ public partial class DifficultyMode : GameMode
             return then();
         }
 
-        // Cancel goes back to the choice of saved game, the cartridge's options not stopped at on the way (#4460).
         if (input.AsksBack)
-        {
-            Sound(menu => menu.SelectSound);
-            FadeOutTo(static () => new FileSelectMode());
-            return this;
-        }
+            return GoBack();
 
         // The pointer marks the row it is on as it moves onto it, and a press there chooses it too.
         (int? pointed, bool taken) = input.Pointer.Asks((_rows ?? throw NotShown()).RowAt(input.Pointer));
@@ -103,11 +101,21 @@ public partial class DifficultyMode : GameMode
 
         if (!taken && !input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause))
             return this;
+        if (_row == BackRow)
+            return GoBack();
         Sound(menu => menu.SelectSound);
         // The new game's layer begins as chosen for it on the file select, with the difficulty.
         var layer = new Dictionary<string, string>(Session.GameLayer);
         PlayerSettings.HardMode.Set(layer, _row == HardRow);
         FadeOutTo(() => new Intro(layer));
+        return this;
+    }
+
+    /// <summary>Goes back to the choice of saved game, the cartridge's options not stopped at on the way (#4460).</summary>
+    private DifficultyMode GoBack()
+    {
+        Sound(menu => menu.SelectSound);
+        FadeOutTo(static () => new FileSelectMode());
         return this;
     }
 
@@ -134,13 +142,15 @@ public partial class DifficultyMode : GameMode
         Describe();
     }
 
-    /// <summary>Writes beneath the choices what the difficulty the cursor is on is, each line in the middle of the screen.</summary>
+    /// <summary>Writes beneath the choices what the difficulty the cursor is on is, each line in the middle of the screen; on BACK, nothing.</summary>
     private void Describe()
     {
         ScreenLayer layer = _layer ?? throw NotShown();
         foreach (Label line in _description)
             line.QueueFree();
         _description.Clear();
+        if (_row == BackRow)
+            return;
         string[] lines = Session.Text.Get(Choices[_row] + "_description").Split('\n');
         for (int at = 0; at < lines.Length; at++)
         {

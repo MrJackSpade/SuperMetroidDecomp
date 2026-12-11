@@ -67,8 +67,8 @@ public sealed partial class RecordingLine
     public Swipe? Swipe { get; set; }
 
     /// <summary>
-    /// Where the fingers on a touch screen are (#4814), each across and down; with <see cref="Held"/>, in an update they
-    /// are not as they were in the update before, and none in one they are.
+    /// Where the fingers on a touch screen are (#4814, #4846), each across and down, and its number; with
+    /// <see cref="Held"/>, in an update they are not as they were in the update before, and none in one they are.
     /// </summary>
     public List<List<int>>? Touches { get; set; }
 

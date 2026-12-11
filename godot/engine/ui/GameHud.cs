@@ -50,7 +50,7 @@ public abstract partial class GameHud : ScreenLayer
         {
             if (!control.IsVisibleInTree())
                 continue;
-            byFingers.UnionWith(control.HeldBy([.. input.Touches.Select(finger => Pointer.OnItem(control, finger))]));
+            byFingers.UnionWith(control.HeldBy([.. input.Touches.Select(touch => (touch.Finger, Pointer.OnItem(control, touch.At)))]));
             if (input.Pointer is { Pressed: true, At: { } pressedAt })
                 byPointer.UnionWith(control.PressedBy(Pointer.OnItem(control, pressedAt)));
         }

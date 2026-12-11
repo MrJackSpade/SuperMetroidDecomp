@@ -20,6 +20,9 @@ public interface IPageRing
     /// </summary>
     bool? TurnsFromOptions(GameInput input);
 
+    /// <summary>Whether <paramref name="input"/> leaves the screen from the options as Start does, by the pointer pressed on its bar's way out (#4848).</summary>
+    bool LeavesFromOptions(GameInput input);
+
     /// <summary>
     /// The mode that takes over once the options page, turned from, has darkened as a page does: this screen, turning
     /// on to the page <paramref name="forward"/> or back of the options, or with neither (null) to the page they were

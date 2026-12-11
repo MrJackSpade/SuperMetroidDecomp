@@ -25,9 +25,9 @@ public interface IInputSource
     Pointer TakePointer() => Pointer.None;
 
     /// <summary>
-    /// Where each finger on a touch screen is now, in the game's pixels across the whole display, together with each that
-    /// went down since the last call and has come up again, where it came up, so that a tap between two updates is still
-    /// seen once (#4814); none for a source that gives no fingers.
+    /// Each finger on a touch screen now, by its number, where it stands in the game's pixels across the whole display,
+    /// together with each that went down since the last call and has come up again, where it came up, so that a tap between
+    /// two updates is still seen once (#4814, #4846); none for a source that gives no fingers.
     /// </summary>
-    IReadOnlyList<Godot.Vector2I> TakeTouches() => [];
+    IReadOnlyList<Touch> TakeTouches() => [];
 }

@@ -64,6 +64,7 @@ public sealed class TouchChecks
     {
         Expect.Equal("", Names(TouchStick.HeldPulled(new Vector2(1, 0))), "pulled hardly at all, nothing");
         Expect.Equal("face_left", Names(TouchStick.HeldPulled(new Vector2(-8, 0))), "inner, left");
+        Expect.Equal("face_left", Names(TouchStick.HeldPulled(new Vector2(-15, 0))), "inner, left, a fifth further out than it reached (#4847)");
         Expect.Equal("angle_up,face_right", Names(TouchStick.HeldPulled(new Vector2(6, -6))), "inner, up and right");
         Expect.Equal("angle_down,face_left", Names(TouchStick.HeldPulled(new Vector2(-6, 6))), "inner, down and left");
         Expect.Equal("up", Names(TouchStick.HeldPulled(new Vector2(0, -9))), "inner, up");
@@ -123,6 +124,25 @@ public sealed class TouchChecks
         play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchMappingName(Controls.A)] = Actions.Run.Name;
         Expect.Equal(Actions.Run, Game.Settings.PlayerSettings.TouchActionOf(settings, play.Session.Options, Controls.A), "A runs, mapped to DASH");
         Expect.Equal(Actions.Run, Game.Settings.PlayerSettings.TouchActionOf(settings, play.Session.Options, Controls.B), "B keeps the cartridge's dash");
+    }
+
+    /// <summary>
+    /// A finger that came onto the stick still pulls it once it has slid far off it without letting go (#4846): all the
+    /// way, so she runs.
+    /// </summary>
+    [Check]
+    public void AFingerSlidOffTheStickStillPullsIt()
+    {
+        using GlitchPlay play = Play();
+        play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchControls.Name] = "true";
+        play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchScheme.Name] = "MODERN";
+        play.Steps(10);
+        Control stick = Overlay(play, "Stick");
+        int x = play.Samus.Position.X.Whole;
+        play.TouchAt(stick, stick.Size / 2 + new Vector2(-20, 0), 2);
+        play.TouchAt(stick, stick.Size / 2 + new Vector2(-200, 0), 40);
+        Expect.True(play.Samus.Position.X.Whole < x - 40, $"slid off the stick, the finger still moved her left, from {x} to {play.Samus.Position.X.Whole}");
+        Expect.True(play.Samus.Input.IsHeld(Actions.Run), "and all the way: she runs");
     }
 
     /// <summary>Until the player sets the scheme, the touch controls are MODERN (#4839).</summary>

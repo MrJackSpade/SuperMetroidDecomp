@@ -781,7 +781,7 @@ public partial class OptionsMenuMode : GameMode
         }
 
         // Laid over a screen it is a page of, Start fades it out and goes on to play, not back to that screen (#4571).
-        if (_over is IPageRing leaving && input.WasPressed(GameAction.Pause))
+        if (_over is IPageRing leaving && (input.WasPressed(GameAction.Pause) || leaving.LeavesFromOptions(input)))
         {
             Keep();
             FadeOutAsOptions();

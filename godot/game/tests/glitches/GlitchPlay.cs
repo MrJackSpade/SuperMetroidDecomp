@@ -165,7 +165,7 @@ public sealed class GlitchPlay : IDisposable
         Godot.Vector2 shown = control.GetGlobalTransformWithCanvas() * at;
         var finger = new Godot.Vector2I(Godot.Mathf.FloorToInt(shown.X), Godot.Mathf.FloorToInt(shown.Y));
         for (int update = 0; update < count; update++)
-            Session.Step(new GameInput([], [], touches: [finger]));
+            Session.Step(new GameInput([], [], touches: [new Touch(0, finger)]));
         _held = [];
     }
 

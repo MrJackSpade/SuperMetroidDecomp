@@ -155,10 +155,10 @@ public partial class TouchButton : ScreenControl
     public override void _Ready() => AddChild(TouchLook.Words(this, Words));
 
     /// <inheritdoc/>
-    public override IReadOnlySet<GameAction> HeldBy(IReadOnlyList<Vector2> fingers)
+    public override IReadOnlySet<GameAction> HeldBy(IReadOnlyList<(int Finger, Vector2 At)> fingers)
     {
         ArgumentNullException.ThrowIfNull(fingers);
-        bool held = fingers.Any(On);
+        bool held = fingers.Any(finger => On(finger.At));
         if (held != _held)
         {
             _held = held;
@@ -206,9 +206,40 @@ internal static class TouchWays
         _ => [GameAction.Right, GameAction.Down],
     };
 
-    /// <summary>The finger nearest <paramref name="middle"/> within <paramref name="reach"/> of it, if any.</summary>
-    public static Vector2? Nearest(IReadOnlyList<Vector2> fingers, Vector2 middle, float reach) =>
-        fingers.Where(finger => finger.DistanceTo(middle) <= reach).OrderBy(finger => finger.DistanceTo(middle)).Select(finger => (Vector2?)finger).FirstOrDefault();
+}
+
+/// <summary>
+/// The finger a control pushed from its middle keeps (#4846): the one that came onto it, kept for as long as it stays down,
+/// however far from the control it then moves, so that a finger slid off the stick without letting go still steers.
+/// </summary>
+internal sealed class KeptFinger
+{
+    private int? _finger;
+
+    /// <summary>
+    /// Where the finger kept stands; with none kept, the one nearest <paramref name="middle"/> within
+    /// <paramref name="reach"/> of it, kept from now; none where there is neither.
+    /// </summary>
+    public Vector2? Of(IReadOnlyList<(int Finger, Vector2 At)> fingers, Vector2 middle, float reach)
+    {
+        foreach ((int finger, Vector2 at) in fingers)
+        {
+            if (finger == _finger)
+                return at;
+        }
+
+        _finger = null;
+        float nearest = reach;
+        Vector2? found = null;
+        foreach ((int finger, Vector2 at) in fingers)
+        {
+            if (at.DistanceTo(middle) > nearest)
+                continue;
+            (_finger, nearest, found) = (finger, at.DistanceTo(middle), at);
+        }
+
+        return found;
+    }
 }
 
 /// <summary>The cartridge's d-pad laid over play (#4814): pushed any of eight ways from its middle, it holds the directions that way.</summary>
@@ -221,16 +252,18 @@ public partial class TouchPad : ScreenControl
     private const int Arm = 22;
 
     private int? _way;
+    private readonly KeptFinger _kept = new();
 
     /// <summary>A d-pad its reach across.</summary>
     public TouchPad() => Size = new Vector2(2 * Reach, 2 * Reach);
 
     /// <inheritdoc/>
-    public override IReadOnlySet<GameAction> HeldBy(IReadOnlyList<Vector2> fingers)
+    /// <remarks>Pushed by the finger that came onto it, however far it moves off it without letting go (#4846).</remarks>
+    public override IReadOnlySet<GameAction> HeldBy(IReadOnlyList<(int Finger, Vector2 At)> fingers)
     {
         ArgumentNullException.ThrowIfNull(fingers);
         Vector2 middle = Size / 2;
-        int? way = TouchWays.Nearest(fingers, middle, Reach * 1.25f) is { } finger && finger.DistanceTo(middle) >= Still ? TouchWays.Of(finger - middle) : null;
+        int? way = _kept.Of(fingers, middle, Reach * 1.25f) is { } finger && finger.DistanceTo(middle) >= Still ? TouchWays.Of(finger - middle) : null;
         if (way != _way)
         {
             _way = way;
@@ -271,24 +304,29 @@ public partial class TouchPad : ScreenControl
 /// </summary>
 public partial class TouchStick : ScreenControl
 {
-    /// <summary>How far from its middle the inner zone reaches, the middle zone, and the stick itself, which a finger beyond holds still.</summary>
-    public const int Inner = 13, Middle = 28, Reach = 44;
+    /// <summary>
+    /// How far from its middle the inner zone reaches (a fifth wider than it was, for aiming without moving, #4847), the
+    /// middle zone, and the stick itself, a finger beyond it pulling it all the way.
+    /// </summary>
+    public const int Inner = 16, Middle = 28, Reach = 44;
 
     /// <summary>How near its middle a finger holds nothing.</summary>
     private const int Still = 3;
 
     /// <summary>Where the finger on it stands, as it is drawn; none while none is.</summary>
     private Vector2? _knob;
+    private readonly KeptFinger _kept = new();
 
     /// <summary>A stick its reach across.</summary>
     public TouchStick() => Size = new Vector2(2 * Reach, 2 * Reach);
 
     /// <inheritdoc/>
-    public override IReadOnlySet<GameAction> HeldBy(IReadOnlyList<Vector2> fingers)
+    /// <remarks>Pulled by the finger that came onto it, however far it moves off it without letting go (#4846).</remarks>
+    public override IReadOnlySet<GameAction> HeldBy(IReadOnlyList<(int Finger, Vector2 At)> fingers)
     {
         ArgumentNullException.ThrowIfNull(fingers);
         Vector2 middle = Size / 2;
-        Vector2? finger = TouchWays.Nearest(fingers, middle, Reach * 1.5f);
+        Vector2? finger = _kept.Of(fingers, middle, Reach * 1.5f);
         if (finger != _knob)
         {
             _knob = finger;

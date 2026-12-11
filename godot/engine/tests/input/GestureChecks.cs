@@ -4,9 +4,9 @@ using Godot;
 namespace Engine.Tests.Input;
 
 /// <summary>
-/// A finger let go on a touch screen is the pointer's too (#4836, #4837, #4838): soon and hardly moved, a tap that presses
-/// where it let go; moved far, a swipe the way it moved most; held long, neither. A swipe asks for the menus' direction
-/// that way.
+/// A finger on a touch screen is the pointer's too (#4836, #4837, #4838, #4844): let go soon and hardly moved, a tap that
+/// presses where it let go; as it moves, a swipe a step the way it moved most, an update at a time; held long, neither. A
+/// swipe asks for the menus' direction that way.
 /// </summary>
 public sealed class GestureChecks
 {
@@ -33,21 +33,29 @@ public sealed class GestureChecks
     }
 
     [Check]
-    public void AFingerMovedFarIsASwipeTheWayItMovedMost()
+    public void AFingerSwipesAsItMovesAStepAnUpdateTheWayItMovedMost()
     {
         var devices = new DeviceInputSource();
         try
         {
-            foreach ((Vector2 to, Swipe way) in new[] { (new Vector2(110, 60), Swipe.Up), (new Vector2(95, 140), Swipe.Down), (new Vector2(60, 110), Swipe.Left), (new Vector2(140, 90), Swipe.Right) })
+            foreach ((Vector2 to, Swipe way) in new[] { (new Vector2(105, 80), Swipe.Up), (new Vector2(97, 120), Swipe.Down), (new Vector2(80, 104), Swipe.Left), (new Vector2(120, 96), Swipe.Right) })
             {
                 Touch(devices, 0, new Vector2(100, 100), down: true);
                 devices.TakePointer();
-                Drag(devices, 0, (new Vector2(100, 100) + to) / 2);
+                Drag(devices, 0, to);
+                Pointer moving = devices.TakePointer();
+                Expect.Equal(way, moving.Swiped, $"dragged to {to}, before letting go");
+                Expect.False(moving.Pressed, "a swipe presses nothing");
                 Touch(devices, 0, to, down: false);
-                Pointer pointer = devices.TakePointer();
-                Expect.Equal(way, pointer.Swiped, $"swiped to {to}");
-                Expect.False(pointer.Pressed, "a swipe presses nothing");
+                Expect.False(devices.TakePointer().Pressed, "let go after a swipe, it is no tap");
             }
+
+            // Moved three steps at once, it swipes on three updates, and on no more.
+            Touch(devices, 0, new Vector2(100, 100), down: true);
+            devices.TakePointer();
+            Drag(devices, 0, new Vector2(100, 150));
+            Expect.Equal("Down,Down,Down,None", string.Join(",", Enumerable.Range(0, 4).Select(_ => devices.TakePointer().Swiped)));
+            Touch(devices, 0, new Vector2(100, 150), down: false);
         }
         finally
         {

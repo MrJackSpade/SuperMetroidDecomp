@@ -176,7 +176,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     private readonly TapTake _tapTake = new();
 
     /// <summary>The sides of the bar the pointer turns the pages by (#4627): the bar's on this screen's pages, and the options page's.</summary>
-    private (Control Left, Control Right)? _sides, _optionsSides;
+    private (Control Left, Control Exit, Control Right)? _sides, _optionsSides;
     private int _hudLayer;
 
     /// <summary>What the pause is doing: play goes on beneath it while it darkens and while it brightens.</summary>
@@ -665,7 +665,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
                 BeginPageTurn(Lit.OnEquipmentPage);
             else if (back)
                 BeginPageTurn(Lit.OnOptionsPage);
-            bool leaving = Leaves();
+            bool leaving = Leaves(input);
 
             // VARIA's switch to the map of another area explored (#3032), on the cartridge's A, which the map page has
             // no other use for. It
@@ -689,8 +689,12 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             BeginPageTurn(Lit.OnMapPage);
         else if (forward || back)
             BeginPageTurn(Lit.OnOptionsPage);
-        return Leaves() ? InUse.Leaves : InUse.Stays;
+        return Leaves(input) ? InUse.Leaves : InUse.Stays;
     }
+
+    /// <inheritdoc/>
+    /// <remarks>The pointer pressed on the middle of the options page's bar, its EXIT and START (#4848).</remarks>
+    public bool LeavesFromOptions(GameInput input) => PressedOn(input, _optionsSides?.Exit);
 
     /// <summary>From the options, R turns forward and L back, with the sound of a page turning.</summary>
     public bool? TurnsFromOptions(GameInput input)
@@ -753,10 +757,13 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// </summary>
     private GameAction OnButton(string control) => Actions.Play.Single(action => Session.Options.ControlOf(action.Name) == control);
 
-    /// <summary>Whether pause, held long enough, leaves the screen; the buttons then show only the way out lit.</summary>
-    private bool Leaves()
+    /// <summary>
+    /// Whether pause, held long enough, or the pointer pressed on the middle of the bar, its EXIT and START (#4848), leaves
+    /// the screen; the buttons then show only the way out lit.
+    /// </summary>
+    private bool Leaves(GameInput input)
     {
-        if (!_repeating.Contains(GameAction.Pause))
+        if (!_repeating.Contains(GameAction.Pause) && !PressedOn(input, _sides?.Exit))
             return false;
         Sound(sounds => sounds.Leave);
         _lit = Lit.Leaving;
@@ -1326,29 +1333,46 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
     /// <summary>
     /// Shows the bar in <paramref name="parent"/>, moved by <paramref name="offset"/>: the way out lit, and at the
-    /// side of L and of R the page each turns to, lit; and says where the two sides lie, which the pointer turns by.
+    /// side of L and of R the page each turns to, lit; and says where its three parts lie, which the pointer presses
+    /// (#4627, #4848): its left, L and the page beside it, up to that page's button's end; its right, from the other
+    /// side's button to R; and its middle between them, EXIT and START.
     /// </summary>
-    private (Control Left, Control Right) ShowBar(Node2D parent, Vector2 offset, Named left, Named right)
+    private (Control Left, Control Exit, Control Right) ShowBar(Node2D parent, Vector2 offset, Named left, Named right)
     {
         PauseData data = Data();
         foreach (PlacedPictureData picture in data.Frame)
             Place(parent, picture.Picture, At(picture) + offset);
         Place(parent, Button("exit").Lit, At(Button("exit")) + offset);
         ShowWords(parent, At(Button("exit")) + offset, Button("exit").LitWords);
-        return (ShowSide(parent, At(Button("map")) + offset, left), ShowSide(parent, At(Button("samus")) + offset, right));
+        ShowSide(parent, At(Button("map")) + offset, left);
+        ShowSide(parent, At(Button("samus")) + offset, right);
+
+        Rect2 bar = data.Frame.Select(picture => new Rect2(At(picture), Session.Content.LoadTexture(picture.Picture).GetSize()))
+            .Aggregate((all, picture) => all.Merge(picture));
+        float leftEnd = Button("map").X + Session.Content.LoadTexture(Button("map").Lit).GetWidth(), rightStart = Button("samus").X;
+        Control Part(string name, float from, float to)
+        {
+            var part = new Control
+            {
+                Name = name, Position = new Vector2(from, bar.Position.Y) + offset, Size = new Vector2(to - from, bar.Size.Y),
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            parent.AddChild(part);
+            return part;
+        }
+
+        return (Part($"{left}Side", bar.Position.X, leftEnd), Part("ExitSide", leftEnd, rightStart), Part($"{right}Side", rightStart, bar.End.X));
     }
 
     /// <summary>
     /// Shows at <paramref name="at"/>, a side of the bar, the lit button of the page <paramref name="named"/>: the map's,
-    /// the equipment's, or the options page's CONFIG (<see cref="OptionsButton"/>); and says where it lies, the button's
-    /// picture, which the pointer presses (#4627).
+    /// the equipment's, or the options page's CONFIG (<see cref="OptionsButton"/>).
     /// </summary>
-    private Control ShowSide(Node2D parent, Vector2 at, Named named)
+    private void ShowSide(Node2D parent, Vector2 at, Named named)
     {
-        Texture2D picture;
         if (named == Named.Options)
         {
-            Place(parent, picture = OptionsButton, at);
+            Place(parent, OptionsButton, at);
             parent.AddChild(new Label
             {
                 Name = "Config", Text = Session.Text.Get("pause_config"), LabelSettings = OptionsButtonLetters, Position = at + OptionsButtonWords,
@@ -1358,13 +1382,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         else
         {
             PauseButtonData button = Button(named == Named.Map ? "map" : "samus");
-            Place(parent, picture = Session.Content.LoadTexture(button.Lit), at);
+            Place(parent, button.Lit, at);
             ShowWords(parent, at, button.LitWords);
         }
-
-        var side = new Control { Name = $"{named}Side", Position = at, Size = picture.GetSize(), MouseFilter = Control.MouseFilterEnum.Ignore };
-        parent.AddChild(side);
-        return side;
     }
 
     private static Vector2 At(PlaceData placed) => new(placed.X, placed.Y);

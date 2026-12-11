@@ -75,6 +75,19 @@ public sealed class PointerChecks
         StepUntil(play, () => ShowsEquipment(pause), "the bar's side turns to the equipment page");
     }
 
+    /// <summary>The middle of the pause screen's bar, its EXIT and START, pressed, leaves the pause as START does (#4848).</summary>
+    [Check]
+    public void TheMiddleOfThePauseScreensBarLeaves()
+    {
+        using GlitchPlay play = Play();
+        play.Step(Engine.Input.GameAction.Pause);
+        PauseScreen pause = StepUntilInUse(play);
+        var exit = (Control)(pause.FindChild("ExitSide", recursive: true, owned: false)
+            ?? throw new CheckFailedException("The pause screen's bar shows no way out."));
+        play.PointAt(exit, press: true);
+        StepUntil(play, () => play.Session.Mode is PlayingMode, "the bar's middle leaves the pause for play");
+    }
+
     /// <summary>Play on a floor, Samus standing on it.</summary>
     private static GlitchPlay Play() =>
         new(GlitchRoom.Open("pointer", 16, 16, (_, row) => row == 12), PixelPosition.FromWhole(128, 171), Facing.Right);

@@ -442,13 +442,52 @@ internal static class LetteringCompletion
                 }
             }
 
-            // A lettering no style matches draws its shapes in its commonest colour.
-            Func<RgbaPixel, bool> isShape = best?.Rule ?? (colours.Length == 0 ? pixel => pixel.A != 0 : pixel => pixel.A != 0 && pixel == colours[0]);
+            // A lettering no style matches draws its shapes in the colour that lies most within its letters, least beside
+            // the clear around them: an outline lies all along the clear, the letter inside it. Of colours as much within
+            // as each other, the commonest.
+            Func<RgbaPixel, bool> isShape;
+            if (best is { } matched)
+                isShape = matched.Rule;
+            else if (colours.Length == 0)
+                isShape = pixel => pixel.A != 0;
+            else
+            {
+                RgbaPixel inside = colours.OrderBy(colour => BesideClear(lettering, characters, colour)).First();
+                isShape = pixel => pixel.A != 0 && pixel == inside;
+            }
+
             var look = new Look(lettering, isShape);
             foreach ((string kind, (LetteringStyle, int, int) match) in matches)
                 look._matches[kind] = match;
             look.Read(characters);
             return look;
+        }
+
+        /// <summary>
+        /// The share of <paramref name="lettering"/>'s pixels of <paramref name="colour"/>, in its <paramref name="characters"/>,
+        /// that lie beside a clear pixel or the edge of their cell, a pixel up, down, left or right.
+        /// </summary>
+        private static double BesideClear(Lettering lettering, char[] characters, RgbaPixel colour)
+        {
+            int width = lettering.CellWidth, height = lettering.CellHeight, all = 0, beside = 0;
+            foreach (char character in characters)
+            {
+                RgbaPixel[] cell = lettering.CellOf(character);
+                bool Clear(int x, int y) => x < 0 || x >= width || y < 0 || y >= height || cell[y * width + x].A == 0;
+                for (int y = 0; y < height; y++)
+                {
+                    for (int x = 0; x < width; x++)
+                    {
+                        if (cell[y * width + x].A == 0 || cell[y * width + x] != colour)
+                            continue;
+                        all++;
+                        if (Clear(x - 1, y) || Clear(x + 1, y) || Clear(x, y - 1) || Clear(x, y + 1))
+                            beside++;
+                    }
+                }
+            }
+
+            return all == 0 ? 1 : (double)beside / all;
         }
 
         /// <summary>Reads the colours, the outline, the strokes and where letters lie from <paramref name="characters"/>.</summary>

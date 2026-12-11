@@ -47,7 +47,8 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The pages of the kinds of setting, and the pages they open.</summary>
     private const string GraphicsPage = "menu_graphics", ControlsPage = "menu_controls", GameplayPage = "menu_gameplay",
         AudioPage = "menu_audio", TextPage = "menu_text", MappingPage = "menu_mapping", AdvancedPage = "menu_advanced",
-        ReduxPage = "menu_redux", FilterPage = "menu_filter", SpritesPage = "menu_sprites", TouchMappingPage = "menu_touch_mapping",
+        ReduxPage = "menu_redux", FilterPage = "menu_filter", StereoPage = "menu_stereo_3d", SpritesPage = "menu_sprites",
+        TouchMappingPage = "menu_touch_mapping",
         GamepadPage = "menu_gamepad", TouchPage = "menu_touch";
 
     /// <summary>
@@ -296,6 +297,7 @@ public partial class OptionsMenuMode : GameMode
                 Toggle("menu_3d_effects", () => !LightsOff() && PlayerSettings.Effects3D.In(settings), on => PlayerSettings.Effects3D.Set(_writes, on)) with { Locked = LightsOff, Blasts = true, Sub = true },
                 new(Words(FilterPage), () => OnOff(PlayerSettings.Filter.In(settings) is not null), Opens: FilterPage),
                 .. WindowRows(),
+                new(Words(StereoPage), () => ChoiceWords(PlayerSettings.Stereo3D, PlayerSettings.Stereo3D.In(settings)), Opens: StereoPage),
                 Opener(SpritesPage),
             ], previews: true),
             Page(ControlsPage,
@@ -396,6 +398,13 @@ public partial class OptionsMenuMode : GameMode
                 new(Words("menu_preset"), () => Fitted(PlayerSettings.Filter.In(settings) is { } preset ? FilterPresets.NameOf(preset) : Words("menu_off")),
                     by => StepPreset(presets.Value, by)),
                 new(Words("menu_status"), FilterStatus),
+            ], within: GraphicsPage, values: FilterValueX),
+            Page(StereoPage,
+            [
+                new(Words("menu_stereo_mode"), () => ChoiceWords(PlayerSettings.Stereo3D, PlayerSettings.Stereo3D.In(settings)),
+                    by => PlayerSettings.Stereo3D.Step(settings, _writes, by)),
+                Level("menu_stereo_depth", PlayerSettings.StereoDepth),
+                Flag("menu_swap_eyes", PlayerSettings.StereoSwap),
             ], within: GraphicsPage, values: FilterValueX),
             SpritesPageOf(),
         ];

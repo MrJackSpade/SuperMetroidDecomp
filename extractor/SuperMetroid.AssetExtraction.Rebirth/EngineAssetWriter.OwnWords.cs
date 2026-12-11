@@ -55,8 +55,12 @@ public sealed partial class EngineAssetWriter
         ["menu_touch_scheme_modern"] = "MODERN",
         ["menu_reveal_public"] = "PUBLIC",
         ["menu_reveal_secret"] = "SECRET",
+        ["menu_stereo_3d_off"] = "OFF",
+        ["menu_stereo_3d_sbs"] = "SBS",
+        ["menu_stereo_3d_tab"] = "TAB",
+        ["menu_stereo_3d_anaglyph"] = "ANAGLYPH",
 
-        // Graphics, and the Filter and Sprites pages under it.
+        // Graphics, and the Filter, Stereo 3D and Sprites pages under it.
         ["menu_enable_lights"] = "ENABLE LIGHTS",
         ["menu_darkness"] = "DARKNESS",
         ["menu_visor_light"] = "VISOR LIGHT",
@@ -67,6 +71,10 @@ public sealed partial class EngineAssetWriter
         ["menu_folder"] = "FOLDER",
         ["menu_preset"] = "PRESET",
         ["menu_status"] = "STATUS",
+        ["menu_stereo_3d"] = "STEREO 3D",
+        ["menu_stereo_mode"] = "MODE",
+        ["menu_stereo_depth"] = "DEPTH",
+        ["menu_swap_eyes"] = "SWAP EYES",
         ["menu_filters"] = "FILTERS",
         ["menu_cant_use"] = "CAN'T USE",
         ["menu_default"] = "DEFAULT",

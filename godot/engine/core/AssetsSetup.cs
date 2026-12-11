@@ -130,10 +130,14 @@ public partial class AssetsSetup : Control
             Choose();
     }
 
-    /// <summary>Opens the system's file chooser for the file the assets are made from, unless it is open already.</summary>
+    /// <summary>
+    /// Opens the system's file chooser for the file the assets are made from, unless it is open already or the assets
+    /// are being made: a wait for the window's focus that a tap forestalled ends when the focus comes back from the
+    /// chooser, and asks nothing then.
+    /// </summary>
     private void Choose()
     {
-        if (_choosing)
+        if (_choosing || _making is not null)
             return;
         GD.Print("Asking for the file the assets are made from.");
         _choosing = true;

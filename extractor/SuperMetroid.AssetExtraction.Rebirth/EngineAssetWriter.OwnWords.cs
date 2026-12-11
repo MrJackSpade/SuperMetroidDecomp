@@ -1,0 +1,205 @@
+namespace SuperMetroid.AssetExtraction.Engine;
+
+/// <summary>
+/// The words of the Godot game's own screens, which the cartridge has none of (#4834): its options menu and the pages it
+/// opens, the Mapping page's rows and buttons, the making of a controller's layout, the page of difficulties, the title's
+/// choices, the controls laid over play on a touch screen and the debug page's glitch beams; and each language's own name,
+/// as the options menu shows it. In braces in them is what the game writes in their place (<c>{seconds}</c>).
+/// </summary>
+public sealed partial class EngineAssetWriter
+{
+    /// <summary>Each of the game's own words, by the name the Godot game asks for them by.</summary>
+    private static readonly IReadOnlyDictionary<string, string> OwnWords = new Dictionary<string, string>
+    {
+        // The language a file of words is in, as the options menu's LANGUAGE shows it.
+        ["language"] = "ENGLISH",
+
+        // The options menu's pages, by their headings.
+        ["menu_options"] = "OPTIONS",
+        ["menu_configuration"] = "CONFIGURATION",
+        ["menu_debug"] = "DEBUG",
+        ["menu_graphics"] = "GRAPHICS",
+        ["menu_controls"] = "CONTROLS",
+        ["menu_gameplay"] = "GAMEPLAY",
+        ["menu_audio"] = "AUDIO",
+        ["menu_text"] = "TEXT",
+        ["menu_mapping"] = "MAPPING",
+        ["menu_advanced"] = "ADVANCED",
+        ["menu_redux"] = "REDUX",
+        ["menu_filter"] = "FILTER",
+        ["menu_sprites"] = "SPRITES",
+        ["menu_touch_mapping"] = "TOUCH MAPPING",
+
+        // The rows that leave a page, the home warning (#4646), and what a row shows while it waits.
+        ["menu_exit"] = "EXIT",
+        ["menu_back"] = "BACK",
+        ["menu_quit_to_title"] = "QUIT TO TITLE",
+        ["menu_home_warning"] = "DEFAULTS FOR ALL NEW SAVE FILES",
+        ["menu_waiting"] = "...",
+
+        // The settings' values.
+        ["menu_on"] = "ON",
+        ["menu_off"] = "OFF",
+        ["menu_none"] = "NONE",
+        ["menu_control_style_classic"] = "CLASSIC",
+        ["menu_control_style_gba"] = "GBA",
+        ["menu_control_style_modern"] = "MODERN",
+        ["menu_touch_scheme_classic"] = "CLASSIC",
+        ["menu_touch_scheme_modern"] = "MODERN",
+        ["menu_reveal_public"] = "PUBLIC",
+        ["menu_reveal_secret"] = "SECRET",
+
+        // Graphics, and the Filter and Sprites pages under it.
+        ["menu_enable_lights"] = "ENABLE LIGHTS",
+        ["menu_darkness"] = "DARKNESS",
+        ["menu_visor_light"] = "VISOR LIGHT",
+        ["menu_3d_effects"] = "3D EFFECTS",
+        ["menu_aspect_ratio"] = "ASPECT RATIO",
+        ["menu_resolution"] = "RESOLUTION",
+        ["menu_full_screen"] = "FULL SCREEN",
+        ["menu_folder"] = "FOLDER",
+        ["menu_preset"] = "PRESET",
+        ["menu_status"] = "STATUS",
+        ["menu_filters"] = "FILTERS",
+        ["menu_cant_use"] = "CAN'T USE",
+        ["menu_default"] = "DEFAULT",
+        ["menu_import"] = "IMPORT",
+        ["menu_choose_sprite_sheet"] = "Choose a sprite sheet",
+        ["menu_chooser_failed"] = "THE FILE CHOOSER COULD NOT BE SHOWN: {error}.",
+        ["menu_sheet_unreadable"] = "THE SHEET {sheet} COULD NOT BE READ: {error}.",
+
+        // Controls, and the Mapping, Advanced and Touch Mapping pages under it.
+        ["menu_style"] = "STYLE",
+        ["menu_auto_run"] = "AUTO RUN",
+        ["menu_deadzone"] = "DEADZONE",
+        ["menu_diagonal"] = "DIAGONAL",
+        ["menu_background_input"] = "BACKGROUND INPUT",
+        ["menu_touch_controls"] = "TOUCH CONTROLS",
+        ["menu_scheme"] = "SCHEME",
+        ["menu_reset_to_default"] = "RESET TO DEFAULT",
+        ["menu_continue"] = "CONTINUE",
+        ["menu_advanced_notice"] = "CONTINUING WILL CREATE A CUSTOM CONTROLLER MAPPING FOR CONTROLLERS THAT REPORT INCORRECTLY.",
+
+        // Gameplay, and the REDUX page under it: Super Metroid Redux's physics (#4291), its Heavy Physics (#4820) and its
+        // cooldowns (#4819).
+        ["menu_icon_cancel"] = "ICON CANCEL",
+        ["menu_moonwalk"] = "MOONWALK",
+        ["menu_tas_sync"] = "TAS SYNC",
+        ["menu_accurate_time"] = "ACCURATE TIME",
+        ["menu_fast_doors"] = "FAST DOORS",
+        ["menu_fast_elevators"] = "FAST ELEVATORS",
+        ["menu_no_item_fanfare"] = "NO ITEM FANFARE",
+        ["menu_respin"] = "RESPIN",
+        ["menu_speedkeep"] = "SPEEDKEEP",
+        ["menu_infinite_space_jump"] = "INFINITE SPACE JUMP",
+        ["menu_charge_saw"] = "CHARGE SAW",
+        ["menu_redux_physics"] = "PHYSICS",
+        ["menu_redux_weight"] = "WEIGHT",
+        ["menu_redux_cooldown"] = "WEAPON COOLDOWN",
+
+        // Audio and text.
+        ["menu_bgm"] = "BGM",
+        ["menu_sfx"] = "SFX",
+        ["menu_stereo"] = "STEREO",
+        ["menu_language"] = "LANGUAGE",
+        ["menu_item_descriptions"] = "ITEM DESCRIPTIONS",
+
+        // The tester's debug page, and its glitch beams (#4585).
+        ["menu_invincibility"] = "INVINCIBILITY",
+        ["menu_infinite_ammo"] = "INFINITE AMMO",
+        ["menu_all_equipment"] = "ALL EQUIPMENT",
+        ["menu_unlock_tourian"] = "UNLOCK TOURIAN",
+        ["menu_reset_bosses"] = "RESET BOSSES",
+        ["menu_hold_countdown"] = "HOLD COUNTDOWN",
+        ["menu_reveal_map"] = "REVEAL MAP",
+        ["menu_ending_time"] = "ENDING TIME",
+        ["glitch_var_beam"] = "VAR BEAM",
+        ["glitch_chainsaw"] = "CHAINSAW",
+        ["glitch_spacetime_beam"] = "SPACETIME BEAM",
+        ["glitch_murder_beam"] = "MURDER BEAM",
+
+        // The Mapping page's rows, by the actions they bind, and how it names a controller's buttons.
+        ["mapping_up"] = "UP",
+        ["mapping_down"] = "DOWN",
+        ["mapping_left"] = "LEFT",
+        ["mapping_right"] = "RIGHT",
+        ["mapping_shot"] = "SHOT",
+        ["mapping_jump"] = "JUMP",
+        ["mapping_dash"] = "DASH",
+        ["mapping_item_select"] = "ITEM SELECT",
+        ["mapping_item_cancel"] = "ITEM CANCEL",
+        ["mapping_angle_up"] = "ANGLE UP",
+        ["mapping_angle_down"] = "ANGLE DOWN",
+        ["mapping_missile"] = "MISSILE",
+        ["mapping_super_missile"] = "SUPER MISSILE",
+        ["mapping_power_bomb"] = "POWER BOMB",
+        ["mapping_xray"] = "X-RAY",
+        ["mapping_grapple"] = "GRAPPLE",
+        ["mapping_select_missile"] = "SELECT MISSILE",
+        ["mapping_select_super_missile"] = "SELECT SUPER",
+        ["mapping_select_power_bomb"] = "SELECT POWER BOMB",
+        ["mapping_select_xray"] = "SELECT X-RAY",
+        ["mapping_select_grapple"] = "SELECT GRAPPLE",
+        ["mapping_arm"] = "ARM",
+        ["mapping_none"] = "NONE",
+        ["mapping_pad"] = "PAD {number}",
+        ["mapping_axis"] = "AXIS {number}",
+
+        // The making of a controller's layout (#4753): the owner's words while the controller is picked, then each
+        // control asked for with the seconds left for it.
+        ["setup_picking"] = "PRESS ANY BUTTON ON THE CONTROLLER YOU WANT TO MAP TO BEGIN",
+        ["setup_l1"] = "PRESS L1 {seconds}",
+        ["setup_l2"] = "PRESS L2 {seconds}",
+        ["setup_l3"] = "PRESS L3 {seconds}",
+        ["setup_r1"] = "PRESS R1 {seconds}",
+        ["setup_r2"] = "PRESS R2 {seconds}",
+        ["setup_r3"] = "PRESS R3 {seconds}",
+        ["setup_dpad_up"] = "PRESS D-PAD UP {seconds}",
+        ["setup_dpad_down"] = "PRESS D-PAD DOWN {seconds}",
+        ["setup_dpad_left"] = "PRESS D-PAD LEFT {seconds}",
+        ["setup_dpad_right"] = "PRESS D-PAD RIGHT {seconds}",
+        ["setup_left_stick_right"] = "PUSH LEFT STICK RIGHT {seconds}",
+        ["setup_left_stick_down"] = "PUSH LEFT STICK DOWN {seconds}",
+        ["setup_right_stick_right"] = "PUSH RIGHT STICK RIGHT {seconds}",
+        ["setup_right_stick_down"] = "PUSH RIGHT STICK DOWN {seconds}",
+        ["setup_start"] = "PRESS START {seconds}",
+        ["setup_select"] = "PRESS SELECT {seconds}",
+        ["setup_bottom_face"] = "PRESS BOTTOM FACE BUTTON {seconds}",
+        ["setup_right_face"] = "PRESS RIGHT FACE BUTTON {seconds}",
+        ["setup_left_face"] = "PRESS LEFT FACE BUTTON {seconds}",
+        ["setup_top_face"] = "PRESS TOP FACE BUTTON {seconds}",
+
+        // The page of difficulties (#3038), and what each is, a line at a time (#4649).
+        ["difficulty_heading"] = "DIFFICULTY",
+        ["difficulty_normal"] = "NORMAL",
+        ["difficulty_hard"] = "HARD",
+        ["difficulty_normal_description"] = "THE ORIGINAL DIFFICULTY",
+        ["difficulty_hard_description"] = "DOUBLE DAMAGE TO SAMUS\nLAVA AND ACID HURT MORE\nHALF DAMAGE FROM HER WEAPONS\nNO ENERGY DROPS\nHALF MISSILE DROPS\nSAVE STATIONS REFILL ALL",
+
+        // The title's choices.
+        ["title_menu_play"] = "PLAY",
+        ["title_menu_options"] = "OPTIONS",
+        ["title_menu_update"] = "UPDATE",
+        ["title_menu_quit"] = "QUIT",
+
+        // The controls laid over play on a touch screen (#4814): the cartridge's buttons in CLASSIC, shoot and jump in MODERN.
+        ["touch_a"] = "A",
+        ["touch_b"] = "B",
+        ["touch_x"] = "X",
+        ["touch_y"] = "Y",
+        ["touch_l"] = "L",
+        ["touch_r"] = "R",
+        ["touch_select"] = "SELECT",
+        ["touch_start"] = "START",
+        ["touch_shot"] = "SHOT",
+        ["touch_jump"] = "JUMP",
+    };
+
+    /// <summary>Gives the game's own words, and the Japanese one's own name.</summary>
+    private void GiveOwnWords()
+    {
+        foreach ((string name, string words) in OwnWords)
+            Words(name, words);
+        JapaneseWords("language", "JAPANESE");
+    }
+}

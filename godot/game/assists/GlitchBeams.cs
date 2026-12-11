@@ -15,13 +15,13 @@ public static class GlitchBeams
     /// <summary>The beams that make up the glitch beams, which of them are switched on telling which one is.</summary>
     private static readonly string[] Beams = [Equipment.WaveBeam, Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam];
 
-    /// <summary>Each glitch beam: its name on the debug page and the beams switched on for it.</summary>
-    public static IReadOnlyList<(string Name, string[] Beams)> All { get; } =
+    /// <summary>Each glitch beam: the name of its words on the debug page and the beams switched on for it.</summary>
+    public static IReadOnlyList<(string Words, string[] Beams)> All { get; } =
     [
-        ("VAR BEAM", [Equipment.Spazer, Equipment.PlasmaBeam]),
-        ("CHAINSAW", [Equipment.WaveBeam, Equipment.Spazer, Equipment.PlasmaBeam]),
-        ("SPACETIME BEAM", [Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam]),
-        ("MURDER BEAM", [Equipment.WaveBeam, Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam]),
+        ("glitch_var_beam", [Equipment.Spazer, Equipment.PlasmaBeam]),
+        ("glitch_chainsaw", [Equipment.WaveBeam, Equipment.Spazer, Equipment.PlasmaBeam]),
+        ("glitch_spacetime_beam", [Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam]),
+        ("glitch_murder_beam", [Equipment.WaveBeam, Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam]),
     ];
 
     /// <summary>Whether the glitch beam of <paramref name="beams"/> is on: those beams switched on of the four, and no other.</summary>

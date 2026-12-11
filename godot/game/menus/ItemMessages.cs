@@ -118,7 +118,7 @@ public static class ItemMessages
                 pieces.Add(WrittenPiece.PictureAt(glyph));
             else
             {
-                string button = ButtonMapping.NameOf(session.Options, named, onController: Godot.Input.GetConnectedJoypads().Count > 0);
+                string button = ButtonMapping.NameOf(session.Options, session.Text, named, onController: Godot.Input.GetConnectedJoypads().Count > 0);
                 pieces.Add(WrittenPiece.Of(
                     OptionsMenuLook.Words("Button", button, OptionsMenuLook.Lettering.Small, 0, 0),
                     new Godot.Vector2I(button.Length * OptionsMenuLook.CellWidth, OptionsMenuLook.CellHeight(OptionsMenuLook.Lettering.Small))));

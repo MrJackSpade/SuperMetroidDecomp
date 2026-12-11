@@ -399,19 +399,19 @@ public partial class TitleMode : GameMode
             laid.QueueFree();
         }
 
-        _menu = new MenuRows([.. _offered.Select(choice => new MenuRows.Row(NameOf(choice)))], MenuNameX, values: null, MenuFirstRowY) { Visible = visible };
+        _menu = new MenuRows([.. _offered.Select(choice => new MenuRows.Row(Session.Text.Get(WordsOf(choice))))], MenuNameX, values: null, MenuFirstRowY) { Visible = visible };
         layer.AddChild(_menu);
         layer.MoveChild(_menu, at);
         PlaceCursor();
     }
 
-    /// <summary>The name a choice is shown by.</summary>
-    private static string NameOf(Choice choice) => choice switch
+    /// <summary>The name of the words a choice is shown by.</summary>
+    private static string WordsOf(Choice choice) => choice switch
     {
-        Choice.Play => "PLAY",
-        Choice.Options => "OPTIONS",
-        Choice.Update => "UPDATE",
-        _ => "QUIT",
+        Choice.Play => "title_menu_play",
+        Choice.Options => "title_menu_options",
+        Choice.Update => "title_menu_update",
+        _ => "title_menu_quit",
     };
 
     /// <summary>

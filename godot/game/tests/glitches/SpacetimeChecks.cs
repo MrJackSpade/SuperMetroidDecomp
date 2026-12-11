@@ -141,7 +141,7 @@ public sealed class SpacetimeChecks
         Expect.True(kept.Owns(Equipment.GrappleBeam) && !kept.Collected(Equipment.GrappleBeam), "she has the Grapple Beam, which the world has not given her");
         Expect.Equal(35, kept.Capacity(Amounts.Missiles), "she keeps her Missiles' capacity");
         Expect.Equal(0, kept.CollectedCapacity(Amounts.Missiles), "the world has given her no Missiles' capacity");
-        Expect.False(Game.Assists.GlitchBeams.IsOn(kept, Game.Assists.GlitchBeams.All.Single(glitch => glitch.Name == "SPACETIME BEAM").Beams),
+        Expect.False(Game.Assists.GlitchBeams.IsOn(kept, Game.Assists.GlitchBeams.All.Single(glitch => glitch.Words == "glitch_spacetime_beam").Beams),
             "the debug page's Spacetime Beam is off");
         Expect.Equal(23, play.Samus.Inventory.Amount(Amounts.Missiles), "she keeps her Missiles");
         Expect.False(play.Session.Saves.Has(play.Session.Slot), "nothing is saved");

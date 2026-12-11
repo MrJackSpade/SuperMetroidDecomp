@@ -27,8 +27,8 @@ public partial class TouchOverlay : CanvasLayer
     private readonly GameSession _session;
     private readonly List<ScreenControl> _controls = [];
 
-    /// <summary>The scheme and the display's size the controls were last laid out for.</summary>
-    private (string Scheme, Vector2I Display)? _laidFor;
+    /// <summary>The scheme, the display's size and the language of their words the controls were last laid out for.</summary>
+    private (string Scheme, Vector2I Display, string Language)? _laidFor;
 
     /// <summary>The controls of the session's play, laid over it in the display's own pixels.</summary>
     public TouchOverlay(GameSession session)
@@ -41,20 +41,20 @@ public partial class TouchOverlay : CanvasLayer
     /// <summary>The controls laid over play, while they are shown.</summary>
     public IEnumerable<ScreenControl> Controls => Visible ? _controls : [];
 
-    /// <summary>Shows the controls or not, as the settings now say, laid out again for another scheme or display.</summary>
+    /// <summary>Shows the controls or not, as the settings now say, laid out again for another scheme, display or language.</summary>
     public void Refresh(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
         Visible = PlayerSettings.TouchControlsShown(session.Settings);
         if (!Visible)
             return;
-        (string, Vector2I) asked = (PlayerSettings.TouchScheme.In(session.Settings), session.Shown.Size);
+        (string, Vector2I, string) asked = (PlayerSettings.TouchScheme.In(session.Settings), session.Shown.Size, PlayerSettings.Language.In(session.Settings));
         if (_laidFor != asked)
             Lay(asked);
     }
 
     /// <summary>Lays the controls of <paramref name="laid"/>'s scheme out on a display of its size.</summary>
-    private void Lay((string Scheme, Vector2I Display) laid)
+    private void Lay((string Scheme, Vector2I Display, string Language) laid)
     {
         foreach (ScreenControl control in _controls)
         {
@@ -68,8 +68,8 @@ public partial class TouchOverlay : CanvasLayer
         if (laid.Scheme == "MODERN")
         {
             Add(new TouchStick { Name = "Stick" }, new Vector2(Edge + TouchStick.Reach, height - Edge - TouchStick.Reach));
-            Add(Button("SHOT", 18, () => [GameAction.Attack]), new Vector2(width - Edge - 92, height - Edge - 22));
-            Add(Button("JUMP", 22, () => [GameAction.Jump]), new Vector2(width - Edge - 26, height - Edge - 44));
+            Add(Button("SHOT", "touch_shot", 18, () => [GameAction.Attack]), new Vector2(width - Edge - 92, height - Edge - 22));
+            Add(Button("JUMP", "touch_jump", 22, () => [GameAction.Jump]), new Vector2(width - Edge - 26, height - Edge - 44));
             return;
         }
 
@@ -79,27 +79,36 @@ public partial class TouchOverlay : CanvasLayer
         var pad = new Vector2(Edge + TouchPad.Reach, height - Edge - TouchPad.Reach);
         Add(new TouchPad { Name = "Pad" }, pad);
         var buttons = new Vector2(width - Edge - 40, height - Edge - 40);
-        Add(Button("A", 13, () => [.. OnControl(Cartridge.A), GameAction.Confirm]), buttons + new Vector2(26, 0));
-        Add(Button("B", 13, () => [.. OnControl(Cartridge.B), GameAction.Cancel]), buttons + new Vector2(0, 26));
-        Add(Button("X", 13, () => OnControl(Cartridge.X)), buttons + new Vector2(0, -26));
-        Add(Button("Y", 13, () => OnControl(Cartridge.Y)), buttons + new Vector2(-26, 0));
-        Add(Shoulder("L", () => OnControl(Cartridge.L)), new Vector2(Edge + 28, strip + Edge + 9));
-        Add(Shoulder("R", () => OnControl(Cartridge.R)), new Vector2(width - Edge - 28, strip + Edge + 9));
-        Add(Shoulder("SELECT", () => OnControl(Cartridge.Select)), new Vector2(width / 2 - 30, height - Edge - 9));
-        Add(Shoulder("START", () => [GameAction.Pause]), new Vector2(width / 2 + 30, height - Edge - 9));
+        Add(Button("A", ButtonWords(Cartridge.A), 13, () => [.. OnControl(Cartridge.A), GameAction.Confirm]), buttons + new Vector2(26, 0));
+        Add(Button("B", ButtonWords(Cartridge.B), 13, () => [.. OnControl(Cartridge.B), GameAction.Cancel]), buttons + new Vector2(0, 26));
+        Add(Button("X", ButtonWords(Cartridge.X), 13, () => OnControl(Cartridge.X)), buttons + new Vector2(0, -26));
+        Add(Button("Y", ButtonWords(Cartridge.Y), 13, () => OnControl(Cartridge.Y)), buttons + new Vector2(-26, 0));
+        Add(Shoulder("L", ButtonWords(Cartridge.L), () => OnControl(Cartridge.L)), new Vector2(Edge + 28, strip + Edge + 9));
+        Add(Shoulder("R", ButtonWords(Cartridge.R), () => OnControl(Cartridge.R)), new Vector2(width - Edge - 28, strip + Edge + 9));
+        Add(Shoulder("SELECT", ButtonWords(Cartridge.Select), () => OnControl(Cartridge.Select)), new Vector2(width / 2 - 30, height - Edge - 9));
+        Add(Shoulder("START", "touch_start", () => [GameAction.Pause]), new Vector2(width / 2 + 30, height - Edge - 9));
     }
+
+    /// <summary>The name of the words CLASSIC's button for the cartridge's control <paramref name="control"/> is shown by, as the Touch Mapping page names it too.</summary>
+    public static string ButtonWords(string control) => "touch_" + control.ToLowerInvariant();
 
     /// <summary>The action of play CLASSIC's button for the cartridge's control <paramref name="control"/> holds, if any.</summary>
     private IEnumerable<GameAction> OnControl(string control) =>
         PlayerSettings.TouchActionOf(_session.Settings, _session.Options, control) is { } action ? [action] : [];
 
-    /// <summary>A round button of <paramref name="radius"/>, named <paramref name="words"/>, holding what <paramref name="holds"/> gives as it is held.</summary>
-    private static TouchButton Button(string words, int radius, Func<IEnumerable<GameAction>> holds) =>
-        new() { Name = words, Words = words, Size = new Vector2(2 * radius, 2 * radius), Round = true, Holding = holds };
+    /// <summary>
+    /// A round button of <paramref name="radius"/>, named <paramref name="name"/>, showing the words named
+    /// <paramref name="words"/>, holding what <paramref name="holds"/> gives as it is held.
+    /// </summary>
+    private TouchButton Button(string name, string words, int radius, Func<IEnumerable<GameAction>> holds) =>
+        new() { Name = name, Words = _session.Text.Get(words), Size = new Vector2(2 * radius, 2 * radius), Round = true, Holding = holds };
 
-    /// <summary>A long button, as the cartridge's shoulders and SELECT and START are, named <paramref name="words"/>.</summary>
-    private static TouchButton Shoulder(string words, Func<IEnumerable<GameAction>> holds) =>
-        new() { Name = words, Words = words, Size = new Vector2(Math.Max(40, words.Length * OptionsMenuLook.CellWidth + 8), 18), Holding = holds };
+    /// <summary>A long button, as the cartridge's shoulders and SELECT and START are, named <paramref name="name"/>, wide enough for its words.</summary>
+    private TouchButton Shoulder(string name, string words, Func<IEnumerable<GameAction>> holds)
+    {
+        string shown = _session.Text.Get(words);
+        return new() { Name = name, Words = shown, Size = new Vector2(Math.Max(40, shown.Length * OptionsMenuLook.CellWidth + 8), 18), Holding = holds };
+    }
 
     /// <summary>Adds <paramref name="control"/> with its middle at <paramref name="middle"/>.</summary>
     private void Add(ScreenControl control, Vector2 middle)

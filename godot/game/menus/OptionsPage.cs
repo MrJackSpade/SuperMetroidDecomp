@@ -4,7 +4,7 @@ namespace Game.Menus;
 
 /// <summary>
 /// One row of a page of the options menu (<see cref="OptionsMenuMode"/>): its name, what it now shows, what a step one way
-/// or the other does to it, whether it is held as it is for now, the page it opens by its heading, what confirming it does
+/// or the other does to it, whether it is held as it is for now, the page it opens by its name, what confirming it does
 /// alone, the action whose button it takes, on the Mapping page, whether it is a sub-item of the row above it, whether the
 /// picture of the game shows blasts going off while it is chosen (#4452); whether it is on, for a row that is on or off;
 /// how full it is, from none to one, for a row that is a level; the group it stands in on a page of groups (#4692); and
@@ -26,14 +26,15 @@ public sealed record OptionsRow(
 }
 
 /// <summary>
-/// One page of the options menu: its heading, its rows, the page it is opened from (none for the first), where a list of
+/// One page of the options menu: its name, by which rows open it and pages are opened from it (the name of its heading's
+/// words in the game's text), its heading as shown, its rows, the page it is opened from by its name (none for the first), where a list of
 /// its rows stands its settings across (the look's own place where none is given, each a letter after its own row's name
 /// where they follow the names), whether it shows the picture of the
 /// game beneath its rows where there is one, and a line shown under its heading and one at its foot, where it has them;
 /// words shown above its rows, as many lines as they take, and the name of the row it is left by, where it has them.
 /// </summary>
 public sealed record OptionsPage(
-    string Heading, OptionsRow[] Rows, string? Within = null, int? Values = null, bool Previews = false, string? Subheading = null,
+    string Name, string Heading, OptionsRow[] Rows, string? Within = null, int? Values = null, bool Previews = false, string? Subheading = null,
     string? Footnote = null, string? Notice = null, string? LeftBy = null, bool ValuesFollowNames = false);
 
 /// <summary>

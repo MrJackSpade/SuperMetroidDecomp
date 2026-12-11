@@ -1,5 +1,6 @@
 using Engine.Core;
 using Engine.Input;
+using Engine.Shared;
 using Game.Data;
 using Godot;
 
@@ -18,9 +19,6 @@ namespace Game.Menus;
 /// </summary>
 public sealed class ButtonMapping
 {
-    /// <summary>The words "no button", for a control with none bound.</summary>
-    private const string NoButton = "NONE";
-
     private readonly GameSession _session;
 
     /// <summary>Whether the menus' directions keep their buttons, as on the cartridge's own page of buttons.</summary>
@@ -59,28 +57,29 @@ public sealed class ButtonMapping
     private static IReadOnlyList<string> DirectionControls => [.. GameAction.Directions.Select(direction => direction.Name)];
 
     /// <summary>
-    /// The Mapping page's rows, each its words and its action, for the control style set: the player's four directions
+    /// The Mapping page's rows, each the name of its words and its action, for the control style set: the player's four directions
     /// (#4747); the cartridge's seven, but item select and item cancel in the Modern, where each item has its button and
     /// there is nothing to cycle through (#4455, #4456); then the five item buttons (SELECT and the item in the Classic
     /// and GBA styles, the item alone in the Modern), then ARM in the GBA.
     /// </summary>
-    public static IReadOnlyList<(string Name, GameAction Action)> Rows(string style)
+    public static IReadOnlyList<(string Words, GameAction Action)> Rows(string style)
     {
         var rows = new List<(string, GameAction)>
         {
-            ("UP", GameAction.Up), ("DOWN", GameAction.Down), ("LEFT", GameAction.Left), ("RIGHT", GameAction.Right),
-            ("SHOT", GameAction.Attack), ("JUMP", GameAction.Jump), ("DASH", Actions.Run),
+            ("mapping_up", GameAction.Up), ("mapping_down", GameAction.Down), ("mapping_left", GameAction.Left), ("mapping_right", GameAction.Right),
+            ("mapping_shot", GameAction.Attack), ("mapping_jump", GameAction.Jump), ("mapping_dash", Actions.Run),
         };
         if (style != "MODERN")
-            rows.AddRange([("ITEM SELECT", Actions.ItemSelect), ("ITEM CANCEL", Actions.ItemCancel)]);
-        rows.AddRange([("ANGLE UP", Actions.AngleUp), ("ANGLE DOWN", Actions.AngleDown)]);
+            rows.AddRange([("mapping_item_select", Actions.ItemSelect), ("mapping_item_cancel", Actions.ItemCancel)]);
+        rows.AddRange([("mapping_angle_up", Actions.AngleUp), ("mapping_angle_down", Actions.AngleDown)]);
 
-        // With SELECT before it the Super Missile is the cartridge's SUPER alone, so that every row fits beside its button.
-        string[] items = ["MISSILE", "SUPER MISSILE", "POWER BOMB", "X-RAY", "GRAPPLE"];
+        // In the Classic and GBA styles each item's row is SELECT and the item, the Super Missile the cartridge's SUPER
+        // alone, so that every row fits beside its button.
+        string[] items = ["missile", "super_missile", "power_bomb", "xray", "grapple"];
         for (int index = 0; index < items.Length; index++)
-            rows.Add((style == "MODERN" ? items[index] : $"SELECT {(index == 1 ? "SUPER" : items[index])}", Actions.ItemButtons[index].Action));
+            rows.Add((style == "MODERN" ? $"mapping_{items[index]}" : $"mapping_select_{items[index]}", Actions.ItemButtons[index].Action));
         if (style == "GBA")
-            rows.Add(("ARM", Actions.Arm));
+            rows.Add(("mapping_arm", Actions.Arm));
         return rows;
     }
 
@@ -120,19 +119,21 @@ public sealed class ButtonMapping
     }
 
     /// <summary>The button that gives <paramref name="action"/>, as a row names it: of the device the player is on where it has one of each.</summary>
-    public string ButtonOf(GameAction action) => NameOf(_session.Options, action.Name, _onController);
+    public string ButtonOf(GameAction action) => NameOf(_session.Options, _session.Text, action.Name, _onController);
 
     /// <summary>
     /// The button that gives the action named <paramref name="action"/>, as the Mapping page names it: a controller's
-    /// where <paramref name="onController"/> and it has one, a key's where not and it has one, else whichever it has.
+    /// where <paramref name="onController"/> and it has one, a key's where not and it has one, else whichever it has; NONE
+    /// where it has none. Words are in <paramref name="text"/>.
     /// </summary>
-    public static string NameOf(Options options, string action, bool onController)
+    public static string NameOf(Options options, GameText text, string action, bool onController)
     {
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(text);
         IReadOnlyList<string> buttons = options.ButtonsOf(action);
         if (buttons.Count == 0)
-            return NoButton;
-        return Named(buttons.FirstOrDefault(button => button.StartsWith("key:", StringComparison.Ordinal) != onController) ?? buttons[0]);
+            return text.Get("mapping_none");
+        return Named(text, buttons.FirstOrDefault(button => button.StartsWith("key:", StringComparison.Ordinal) != onController) ?? buttons[0]);
     }
 
     /// <summary>
@@ -203,14 +204,14 @@ public sealed class ButtonMapping
     }
 
     /// <summary>A button as a row names it: a key by its name, a controller's button as PAD and its number, an axis as AXIS, its number and its way.</summary>
-    private static string Named(string button)
+    private static string Named(GameText text, string button)
     {
         string[] parts = button.Split(':', 2);
         return parts[0] switch
         {
             "key" => parts[1].ToUpperInvariant(),
-            "pad" => $"PAD {parts[1]}",
-            "axis" => $"AXIS {parts[1]}",
+            "pad" => text.Get("mapping_pad", ("number", parts[1])),
+            "axis" => text.Get("mapping_axis", ("number", parts[1])),
             _ => throw new InvalidDataException($"The binding \"{button}\" is not a key's, a controller button's or an axis's."),
         };
     }

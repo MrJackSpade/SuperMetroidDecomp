@@ -494,7 +494,7 @@ public sealed partial class EngineAssetWriter
         subtitleLetters.Write(_tree);
         foreach (PlacedWordsData line in subtitle)
             (line.X, line.Y) = (line.X + EndingResultTextLayout.JapaneseSubtitleCorner.X, line.Y + EndingResultTextLayout.JapaneseSubtitleCorner.Y);
-        words.JapaneseSubtitle = new EndingSubtitleData { Words = subtitle, Languages = [Languages[1]] };
+        words.JapaneseSubtitle = new EndingSubtitleData { Words = subtitle, Languages = [CartridgeLanguages[1]] };
         return words;
     }
 

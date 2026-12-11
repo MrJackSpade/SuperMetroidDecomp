@@ -32,10 +32,15 @@ public sealed partial class EngineAssetWriter
     /// </param>
     /// <param name="ClearUnder">
     /// Whether each letter's place is left clear, not filled with the colour beside it: for letters in an outline on a
-    /// clear ground, which a fade shows through, so that each pixel is drawn once as the cartridge's is.
+    /// clear ground, which a fade shows through, so that each pixel is drawn once as the cartridge's is. Such letters
+    /// take their outline with them (#4834).
+    /// </param>
+    /// <param name="FromLeft">
+    /// Whether the words begin where they begin in every language, as a name after a bullet does, wherever they lie in
+    /// their picture; otherwise words the cartridge laid in its middle stay there (<see cref="PlacedWordsData.Centred"/>).
     /// </param>
     private sealed record WordArt(int Column, int Row, int Columns, int Rows, string Text, LetterInk Ink, string Name, string Family, bool Cells = false,
-        bool ClearUnder = false);
+        bool ClearUnder = false, bool FromLeft = false);
 
     /// <summary>
     /// A cut lettering: its letters' pictures and widths by character, its height, how far apart it lays each pair of
@@ -43,10 +48,13 @@ public sealed partial class EngineAssetWriter
     /// cartridge draws otherwise (GRAVITY SUIT's squeezed T, BOMB's wider B and O) is cut into another lettering of the
     /// same letters (<see cref="CutLetteringFor"/>).
     /// </summary>
-    private sealed class CutLettering(string file, int height)
+    private sealed class CutLettering(string file, int height, string family)
     {
         public string File { get; } = file;
         public int Height { get; } = height;
+
+        /// <summary>The hand its words are drawn in, whose other letterings it takes the letters it lacks from (<see cref="Lettering.Write"/>).</summary>
+        public string Family { get; } = family;
 
         /// <summary>Each letter's picture and width, by character.</summary>
         public Dictionary<char, (RgbaPixel[] Pixels, int Width)> Letters { get; } = [];
@@ -247,6 +255,45 @@ public sealed partial class EngineAssetWriter
         if (runs.Count != letters.Length)
             throw new InvalidDataException($"The word \"{word.Text}\" of {frame} parts into {runs.Count} letters, not {letters.Length}.");
 
+        // Letters in an outline on a clear ground take their outline with them (#4834): each pixel of the outline goes to
+        // the letter it is nearest, through the outline, and the picture keeps none of it, so that words of another
+        // length are outlined as they are written.
+        var outline = new List<int>();
+        if (word.ClearUnder && word.Ink == LetterInk.AllButDarkest)
+        {
+            var nearest = new Queue<(int Pixel, int Run)>();
+            var reached = new HashSet<int>();
+            for (int run = 0; run < runs.Count; run++)
+            {
+                foreach (int pixel in runs[run].Shape)
+                {
+                    nearest.Enqueue((pixel, run));
+                    reached.Add(pixel);
+                }
+            }
+
+            while (nearest.Count > 0)
+            {
+                (int pixel, int run) = nearest.Dequeue();
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int nx = pixel % width + dx, ny = pixel / width + dy, n = ny * width + nx;
+                        if (!Inside(nx, ny) || pixels[n].A == 0 || pixels[n] != darkest || !reached.Add(n))
+                            continue;
+                        runs[run].Shape.Add(n);
+                        outline.Add(n);
+                        nearest.Enqueue((n, run));
+                    }
+                }
+            }
+
+            runs = [.. runs.Select(run => (Left: Math.Min(run.Left, run.Shape.Min(pixel => pixel % width)), Right: Math.Max(run.Right, run.Shape.Max(pixel => pixel % width)), run.Shape))];
+        }
+
+        var outlined = outline.ToHashSet();
+
         // Each letter is cut out, its colours kept; its place in the box takes the colour beside it.
         var cut = new List<(char Character, int Left, int Width, RgbaPixel[] Pixels, string Inks, bool SpaceBefore)>();
         int index = 0;
@@ -261,12 +308,16 @@ public sealed partial class EngineAssetWriter
             foreach (int pixel in shape)
             {
                 glyph[(pixel / width - top) * letterWidth + pixel % width - from] = pixels[pixel];
-                inks.Add($"{pixels[pixel].R:x2}{pixels[pixel].G:x2}{pixels[pixel].B:x2}");
+                // A letter's colours are its own, not its outline's, which a neighbour may have taken the whole of.
+                if (!outlined.Contains(pixel))
+                    inks.Add($"{pixels[pixel].R:x2}{pixels[pixel].G:x2}{pixels[pixel].B:x2}");
             }
 
             cut.Add((word.Text[at], from, letterWidth, glyph, string.Join('_', inks), at > 0 && word.Text[at - 1] == ' '));
         }
 
+        foreach (int pixel in outline)
+            pixels[pixel] = default;
         for (int y = top; y < top + down; y++)
         {
             for (int x = left; x < left + across; x++)
@@ -314,9 +365,13 @@ public sealed partial class EngineAssetWriter
                 text.Append(character);
             }
 
-            CutLettering lettering = CutLetteringFor($"{word.Family}_{cut[first].Inks}", down, runLetters, runGaps);
+            CutLettering lettering = CutLetteringFor(word.Family, $"{word.Family}_{cut[first].Inks}", down, runLetters, runGaps);
             string name = parts ? $"{word.Name}_{part++}" : word.Name;
-            yield return new PlacedWordsData { Words = Words(name, text.ToString()), Lettering = lettering.File, X = cut[first].Left, Y = top };
+            int extent = cut[last].Left + cut[last].Width - cut[first].Left;
+            yield return new PlacedWordsData
+            {
+                Words = Words(name, text.ToString()), Lettering = lettering.File, X = cut[first].Left, Y = top, Centred = !word.FromLeft && InMiddle(cut[first].Left, extent, width),
+            };
             first = last + 1;
         }
     }
@@ -330,7 +385,7 @@ public sealed partial class EngineAssetWriter
     /// pair or space two ways, cannot be written exactly by one font (#4831). It is written with the drawing another
     /// lettering of these colours already has, else the one it draws most, the first of those drawn as often.
     /// </remarks>
-    private CutLettering CutLetteringFor(string inks, int height, IReadOnlyList<(char Character, RgbaPixel[] Pixels, int Width)> letters,
+    private CutLettering CutLetteringFor(string family, string inks, int height, IReadOnlyList<(char Character, RgbaPixel[] Pixels, int Width)> letters,
         IReadOnlyList<(string Pair, int Gap)> gaps)
     {
         string key = $"{height}_{inks}";
@@ -345,8 +400,9 @@ public sealed partial class EngineAssetWriter
             var drawings = same.GroupBy(letter => same.First(first => Same(first, letter)), new LetterDrawing()).ToList();
             if (drawings.Count == 1)
                 continue;
-            (char Character, RgbaPixel[] Pixels, int Width)? held = drawings.Select(drawing => drawing.Key)
-                .FirstOrDefault(drawing => letterings.Any(each => each.Letters.TryGetValue(same.Key, out var has) && Same((same.Key, has.Pixels, has.Width), drawing)));
+            // A drawing another lettering of these colours already has, if any: null where none has (not a default drawing).
+            (char Character, RgbaPixel[] Pixels, int Width)? held = drawings.Select(drawing => ((char Character, RgbaPixel[] Pixels, int Width)?)drawing.Key)
+                .FirstOrDefault(drawing => letterings.Any(each => each.Letters.TryGetValue(same.Key, out var has) && Same((same.Key, has.Pixels, has.Width), drawing!.Value)));
             kept[same.Key] = held ?? drawings.OrderByDescending(drawing => drawing.Count()).First().Key;
         }
 
@@ -363,7 +419,7 @@ public sealed partial class EngineAssetWriter
         CutLettering? lettering = letterings.FirstOrDefault(each => each.Agrees(letters, gaps));
         if (lettering is null)
         {
-            lettering = new CutLettering($"lettering/cut_{_cutLetteringCount++}.json", height);
+            lettering = new CutLettering($"lettering/cut_{_cutLetteringCount++}.json", height, family);
             letterings.Add(lettering);
         }
 
@@ -386,6 +442,7 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private void WriteCutLetterings()
     {
+        var written = new List<(CutLettering Cut, Lettering Lettering)>();
         foreach (CutLettering lettering in _cutLetterings.Values.SelectMany(letterings => letterings))
         {
             // The gap between letters is the one its words keep most; a pair laid otherwise is kerned so. A space is as
@@ -422,16 +479,13 @@ public sealed partial class EngineAssetWriter
                 widths.Add(width + gap);
             }
 
-            string picture = lettering.File.Replace(".json", ".png", StringComparison.Ordinal);
-            _tree.WritePicture(picture, characters.Length * cell, lettering.Height, strip);
-            _tree.WriteData(lettering.File, new PixelFontData
-            {
-                Picture = picture,
-                Cell = new CellSizeData { Width = cell, Height = lettering.Height },
-                Characters = characters,
-                Widths = widths,
-                Kerning = kerning.Count > 0 ? kerning : null,
-            }.Serialize());
+            Lettering made = Lettering.FromStrip(strip, characters, cell, lettering.Height, widths);
+            made.Kerning = kerning;
+            written.Add((lettering, made));
         }
+
+        // Each is completed with what the other letterings of its hand draw (#4834).
+        foreach ((CutLettering cut, Lettering lettering) in written)
+            lettering.Write(_tree, cut.File, [.. written.Where(other => other.Cut.Family == cut.Family).Select(other => other.Lettering)]);
     }
 }

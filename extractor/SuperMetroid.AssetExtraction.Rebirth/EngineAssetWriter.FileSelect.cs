@@ -28,9 +28,30 @@ public sealed partial class EngineAssetWriter
 
         string Picture(string frame, string name) => _sheets.WriteSprite(_tree, SpriteSheetId.MenuPictures, frame, $"{folder}/{name}.png");
 
+        // A question that names saved games is one sentence, with their letters as placeholders (#4834): the cartridge
+        // lays its pieces and the letters on one row of cells.
+        (string Placeholder, int X, int Y) Blank(string placeholder, FileSelectAnchor anchor)
+        {
+            var at = placed.DynamicAnchor(anchor);
+            return (placeholder, at.X, at.Y);
+        }
+
+        (string Name, (string Placeholder, int X, int Y)[] Blanks)? Sentence(FileSelectPage page) => page switch
+        {
+            FileSelectPage.CopyDestination => ("file_select_copy_to_where", [Blank("source", FileSelectAnchor.CopyDestinationSource)]),
+            FileSelectPage.CopyConfirm or FileSelectPage.CopyCompleted => ("file_select_copy_from_to",
+                [Blank("source", FileSelectAnchor.CopyConfirmSource), Blank("destination", FileSelectAnchor.CopyConfirmDestination)]),
+            FileSelectPage.ClearConfirm or FileSelectPage.ClearCompleted => ("file_select_clear_which", [Blank("source", FileSelectAnchor.ClearConfirmSource)]),
+            _ => null,
+        };
+
         var pages = new Dictionary<string, WordedPictureData>(StringComparer.Ordinal);
         foreach (FileSelectPage page in Enum.GetValues<FileSelectPage>())
-            pages[Named(page)] = MenuPage(FileSelectParts.PageFrame(page), $"{folder}/page_{Named(page)}.png", frame => MenuWords(frame, "file_select"));
+        {
+            pages[Named(page)] = MenuPage(FileSelectParts.PageFrame(page), $"{folder}/page_{Named(page)}.png", frame => Sentence(page) is { } sentence
+                ? MenuWords(frame, "file_select", sentence.Name, sentence.Blanks)
+                : MenuWords(frame, "file_select"));
+        }
 
         // A field's words lie where the cartridge's patch of them lies from the field's place.
         PlacedWordsData FieldWords(string frame) => MenuWords(frame, "file_select") is [var words] ? words
@@ -74,23 +95,17 @@ public sealed partial class EngineAssetWriter
 
         var mainSlots = new List<FileSlotData>();
         var dataSlots = new List<FileSlotData>();
-        var slotNames = new List<PlacedWordsData>();
+        var slotNames = new List<string>();
         foreach (SaveSlot slot in SaveSlots.All)
         {
             mainSlots.Add(Slot(FileSelectCursorPage.Main, slot));
             dataSlots.Add(Slot(FileSelectCursorPage.DataManagement, slot));
-            slotNames.Add(FieldWords(FileSelectParts.LetterFrame(slot)));
+            slotNames.Add(FieldWords(FileSelectParts.LetterFrame(slot)).Words);
         }
 
         PlaceData Cursor(FileSelectCursorPage page, FileSelectItem item)
         {
             var at = placed.CursorPosition(page, item);
-            return Place(at.X, at.Y);
-        }
-
-        PlaceData Letter(FileSelectAnchor anchor)
-        {
-            var at = placed.DynamicAnchor(anchor);
             return Place(at.X, at.Y);
         }
 
@@ -104,10 +119,6 @@ public sealed partial class EngineAssetWriter
             ["cursor_data_exit"] = Cursor(FileSelectCursorPage.DataManagement, FileSelectItem.Exit),
             ["cursor_yes"] = Place(yes.X, yes.Y),
             ["cursor_no"] = Place(no.X, no.Y),
-            ["letter_copy_destination_source"] = Letter(FileSelectAnchor.CopyDestinationSource),
-            ["letter_copy_confirm_source"] = Letter(FileSelectAnchor.CopyConfirmSource),
-            ["letter_copy_confirm_destination"] = Letter(FileSelectAnchor.CopyConfirmDestination),
-            ["letter_clear_confirm_source"] = Letter(FileSelectAnchor.ClearConfirmSource),
         };
 
         // The arrow of a copy from one saved game to another: which arrow, and where. A saved game is named by its

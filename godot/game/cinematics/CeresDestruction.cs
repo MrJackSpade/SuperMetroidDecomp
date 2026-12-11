@@ -611,7 +611,7 @@ public partial class CeresDestruction : Cinematic
                 (_titleFade, _titleFadesIn) = (0, true);
                 break;
             case "second_title":
-                if (!Data().SecondTitleLanguages.Contains(PlayerSettings.Language.In(Session.Settings)))
+                if (!Data().SecondTitleLanguages.Contains(LanguageSetting.CartridgeLanguageOf(Session)))
                     break;
                 // It shows its first look on this update, stepped once with the title.
                 _secondTitle = Spawn(null, "second_title", Pixels.Zero, loops: false);

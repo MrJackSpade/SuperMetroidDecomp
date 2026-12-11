@@ -81,7 +81,7 @@ public sealed class UiChecks
         Area area = Area.Read(assets.Library, "areas/caves.json");
         var progress = new Progress();
         var map = new MapView();
-        map.Present(area, progress, assets.Library, GameText.Read(assets.Library, "text/english.json"));
+        map.Present(area, progress, assets.Library, GameText.Read(assets.Library, "languages/english.json"));
         Expect.Equal(0, map.CellsDrawn().Count);
         Expect.Equal(0, map.MarkersDrawn().Count);
 
@@ -114,7 +114,7 @@ public sealed class UiChecks
         Area area = Area.Read(assets.Library, "areas/vault.json");
         var progress = new Progress();
         var map = new MapView();
-        map.Present(area, progress, assets.Library, GameText.Read(assets.Library, "text/english.json"));
+        map.Present(area, progress, assets.Library, GameText.Read(assets.Library, "languages/english.json"));
         AreaMarker marker = area.Markers[0];
         Expect.Equal("maps/tiles.png", map.PictureOf(marker));
 
@@ -139,7 +139,7 @@ public sealed class UiChecks
         Area area = Area.Read(assets.Library, "areas/hall.json");
         var progress = new Progress();
         var map = new MapView();
-        map.Present(area, progress, assets.Library, GameText.Read(assets.Library, "text/english.json"));
+        map.Present(area, progress, assets.Library, GameText.Read(assets.Library, "languages/english.json"));
         progress.Record("hall map seen");
         Expect.Equal(0, map.MarkersDrawn().Count);
 
@@ -159,7 +159,7 @@ public sealed class UiChecks
         var progress = new Progress();
         progress.Record("caves map seen");
         var map = new MapView { Window = new Vector2I(3, 3), Centre = new Vector2I(2, 2) };
-        map.Present(area, progress, assets.Library, GameText.Read(assets.Library, "text/english.json"));
+        map.Present(area, progress, assets.Library, GameText.Read(assets.Library, "languages/english.json"));
 
         Expect.Equal(1, map.CellsDrawn().Count);
         Expect.Equal(new Vector2I(3, 2), map.CellsDrawn()[0].Place);
@@ -219,7 +219,7 @@ public sealed class UiChecks
     {
         var assets = new TempAssets();
         assets.With("areas/caves.json", CavesMap);
-        assets.With("text/english.json", "{}");
+        assets.With("languages/english.json", "{}");
         assets.WithBytes("maps/tiles.png", Image.CreateEmpty(16, 8, false, Image.Format.Rgba8).SavePngToBuffer());
         return assets;
     }

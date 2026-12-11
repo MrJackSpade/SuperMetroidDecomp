@@ -75,6 +75,12 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>The game's words are in the language set (<see cref="Settings.PlayerSettings.Language"/>).</summary>
     public override string Language(GameSession session) => Settings.PlayerSettings.Language.In(session.Settings);
 
+    /// <summary>
+    /// A language's words are laid out on the cartridge's screens as those of the cartridge's language it is built on
+    /// (<see cref="Settings.LanguageSetting.CartridgeLanguageOf(GameText)"/>), English's or Japanese's.
+    /// </summary>
+    public override string LayoutLanguage(GameText words) => Settings.LanguageSetting.CartridgeLanguageOf(words);
+
     /// <summary>Play goes by the display unless it is held to the cartridge's (TAS SYNC, a demo, the opening).</summary>
     public override bool PlaysByDisplay(GameSession session) => !Settings.CartridgePlay.Holds(session);
 

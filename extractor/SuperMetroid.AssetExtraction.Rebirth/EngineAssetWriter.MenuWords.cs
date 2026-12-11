@@ -58,23 +58,90 @@ public sealed partial class EngineAssetWriter
         MenuWords(frame, words => Words($"{prefix}_{Slug(words.Text)}", words.Text));
 
     /// <summary>The words the menus' picture <paramref name="frame"/> spells, each given as the game's words by <paramref name="name"/>.</summary>
-    private List<PlacedWordsData> MenuWords(string frame, Func<MenuLettering.Words, string> name)
+    private List<PlacedWordsData> MenuWords(string frame, Func<MenuLettering.Words, string> name) =>
+        [.. MenuWordRuns(frame).Select(run => new PlacedWordsData
+        {
+            Words = name(run.Words), Lettering = run.Lettering, X = run.X, Y = run.Y, Centred = OnScreensMiddle(run.Words, run.X),
+        })];
+
+    /// <summary>The width of the screen the menus' pages fill.</summary>
+    private const int MenuScreenWidth = 32 * Cell;
+
+    /// <summary>Whether <paramref name="words"/>, a cell a letter, at <paramref name="left"/> lie in the middle of the screen (#4834).</summary>
+    private static bool OnScreensMiddle(MenuLettering.Words words, int left) =>
+        words.Letters != MenuLettering.Letters.Tiny && InMiddle(left, words.Text.Length * Cell, MenuScreenWidth);
+
+    /// <summary>
+    /// Whether words <paramref name="width"/> wide at <paramref name="left"/> lie in the middle of something
+    /// <paramref name="across"/> wide, to half a cell, as the cartridge's cells let it lay them (#4834): they stay in its
+    /// middle in a language of words of other widths (<see cref="PlacedWordsData.Centred"/>).
+    /// </summary>
+    private static bool InMiddle(int left, int width, int across) => Math.Abs(2 * left + width - across) <= Cell;
+
+    /// <summary>Each run of words the menus' picture <paramref name="frame"/> spells, in its lettering, where it lies on the screen.</summary>
+    private List<(MenuLettering.Words Words, string Lettering, int X, int Y)> MenuWordRuns(string frame)
     {
         ScreenPictureSubject subject = MenuSubject(frame);
-        var placed = new List<PlacedWordsData>();
+        var runs = new List<(MenuLettering.Words, string, int, int)>();
         foreach (MenuLettering.Words words in MenuLettering.Read(subject).Words)
         {
             int indent = words.Letters == MenuLettering.Letters.Tiny ? TinyIndent(words.Text, words.ColourVariant) : 0;
-            placed.Add(new PlacedWordsData
-            {
-                Words = name(words),
-                Lettering = MenuLetteringOf(words),
-                X = (subject.Offset.X + words.Column) * Cell + indent,
-                Y = (subject.Offset.Y + words.Row) * Cell,
-            });
+            runs.Add((words, MenuLetteringOf(words), (subject.Offset.X + words.Column) * Cell + indent, (subject.Offset.Y + words.Row) * Cell));
         }
 
-        return placed;
+        return runs;
+    }
+
+    /// <summary>
+    /// The words the menus' picture <paramref name="frame"/> spells, as <see cref="MenuWords(string, string)"/> gives them,
+    /// but those on the row of <paramref name="blanks"/> joined, with the blanks, into one sentence given as the game's
+    /// words named <paramref name="name"/> (#4834): what the game writes in a blank, a saved game's letter, is a placeholder
+    /// in it, so that a language puts it where its sentence has it. The cartridge lays the pieces and the blanks a cell
+    /// apart on one grid, so the sentence, written from the first, lies where they did.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The blanks are not on one row, no words are, or the row's pieces and blanks are not on one grid of cells of one lettering.</exception>
+    private List<PlacedWordsData> MenuWords(string frame, string prefix, string name, IReadOnlyList<(string Placeholder, int X, int Y)> blanks)
+    {
+        if (blanks.Count == 0 || blanks.Any(blank => blank.Y != blanks[0].Y))
+            throw new InvalidDataException($"The blanks of the sentence {name} are not on one row of {frame}.");
+        int row = blanks[0].Y;
+        var runs = MenuWordRuns(frame);
+        var pieces = runs.Where(run => run.Y == row).ToList();
+        if (pieces.Count == 0 || pieces.Any(piece => piece.Lettering != pieces[0].Lettering || piece.Words.Letters == MenuLettering.Letters.Tiny))
+            throw new InvalidDataException($"The sentence {name} of {frame} has no words on its row, or words in more than one lettering of cells.");
+        int left = Math.Min(pieces.Min(piece => piece.X), blanks.Min(blank => blank.X));
+        var cells = new SortedDictionary<int, string>();
+        foreach (var piece in pieces)
+        {
+            if ((piece.X - left) % Cell != 0)
+                throw new InvalidDataException($"The words {piece.Words.Text} of {frame} are not on the grid of the sentence {name}.");
+            for (int at = 0; at < piece.Words.Text.Length; at++)
+                cells[(piece.X - left) / Cell + at] = piece.Words.Text[at].ToString();
+        }
+
+        foreach ((string placeholder, int x, _) in blanks)
+        {
+            if ((x - left) % Cell != 0)
+                throw new InvalidDataException($"The blank {placeholder} of the sentence {name} is not on its grid.");
+            cells[(x - left) / Cell] = "{" + placeholder + "}";
+        }
+
+        var text = new StringBuilder();
+        for (int column = 0; column <= cells.Keys.Max(); column++)
+            text.Append(cells.TryGetValue(column, out string? cell) ? cell : " ");
+        return
+        [
+            .. runs.Where(run => run.Y != row).Select(run => new PlacedWordsData
+            {
+                Words = Words($"{prefix}_{Slug(run.Words.Text)}", run.Words.Text), Lettering = run.Lettering, X = run.X, Y = run.Y,
+                Centred = OnScreensMiddle(run.Words, run.X),
+            }),
+            new PlacedWordsData
+            {
+                Words = Words(name, text.ToString()), Lettering = pieces[0].Lettering, X = left, Y = row,
+                Centred = InMiddle(left, (cells.Keys.Max() + 1) * Cell, MenuScreenWidth),
+            },
+        ];
     }
 
     /// <summary>The lettering <paramref name="words"/> are spelt in, written when first asked for.</summary>
@@ -93,12 +160,8 @@ public sealed partial class EngineAssetWriter
         (int width, int tall, _, _) = _sheets.SpriteSize(SpriteSheetId.MenuPictures, MenuLettering.PictureName(letters, variant));
         if (width != characters.Length * Cell || tall != height)
             throw new InvalidDataException($"The menus' {letters} lettering is {width} by {tall} pixels, not {characters.Length} cells of {Cell} by {height}.");
-        _tree.WriteData(file = name + ".json", new PixelFontData
-        {
-            Picture = _sheets.WriteSprite(_tree, SpriteSheetId.MenuPictures, MenuLettering.PictureName(letters, variant), name + ".png"),
-            Cell = new CellSizeData { Width = Cell, Height = height },
-            Characters = characters,
-        }.Serialize());
+        (RgbaPixel[] strip, _, _) = _sheets.SpritePixels(SpriteSheetId.MenuPictures, MenuLettering.PictureName(letters, variant));
+        file = Lettering.FromStrip(strip, characters, Cell, height).Write(_tree, name + ".json");
         _menuLetterings[(letters, variant)] = file;
         return file;
     }
@@ -168,14 +231,7 @@ public sealed partial class EngineAssetWriter
         }
 
         string name = $"{MenuLetteringFolder}/tiny_{variant}";
-        _tree.WritePicture(name + ".png", characters.Length * Cell, Cell, strip);
-        _tree.WriteData(file = name + ".json", new PixelFontData
-        {
-            Picture = name + ".png",
-            Cell = new CellSizeData { Width = Cell, Height = Cell },
-            Characters = characters,
-            Widths = [.. characters.Select(character => glyphs[character].Width)],
-        }.Serialize());
+        file = Lettering.FromStrip(strip, characters, Cell, Cell, [.. characters.Select(character => glyphs[character].Width)]).Write(_tree, name + ".json");
         _menuLetterings[(MenuLettering.Letters.Tiny, variant)] = file;
         return file;
     }

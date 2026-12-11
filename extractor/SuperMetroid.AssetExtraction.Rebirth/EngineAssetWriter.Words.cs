@@ -3,12 +3,22 @@ namespace SuperMetroid.AssetExtraction.Engine;
 
 /// <summary>
 /// The game's words. Whatever writes something that shows words gives them here under the name the Godot game asks
-/// for them by, and they are written together as the text file of each language.
+/// for them by, and they are written together as the file of each language in the languages folder: the cartridge's two,
+/// and every translation the extractor carries (#4834), which the game offers as it offers any file there.
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
-    /// <summary>The languages the Godot game's options offer.</summary>
-    private static readonly string[] Languages = ["english", "japanese"];
+    /// <summary>
+    /// The cartridge's own languages, English and Japanese. Each language's file says which of them it is built on, as
+    /// <c>cartridge_language</c>: what the cartridge shows in Japanese alone shows in a language built on its Japanese.
+    /// </summary>
+    private static readonly string[] CartridgeLanguages = ["english", "japanese"];
+
+    /// <summary>The folder of the languages in the assets, each a file named for it and nothing else.</summary>
+    private const string LanguagesFolder = "languages";
+
+    /// <summary>The names the translations the extractor carries in itself are known by, before each one's file name.</summary>
+    private const string TranslationResource = "Languages.";
 
     /// <summary>The words given so far, by name: in English, and in Japanese where no other Japanese is given.</summary>
     private readonly SortedDictionary<string, string> _words = new(StringComparer.Ordinal);
@@ -54,29 +64,81 @@ public sealed partial class EngineAssetWriter
         return name;
     }
 
-    /// <summary>Writes the words given, once for each language.</summary>
+    /// <summary>
+    /// Writes the words given, once for each of the cartridge's languages, and each translation the extractor carries,
+    /// each with exactly the names of the English.
+    /// </summary>
+    /// <exception cref="InvalidDataException">A translation lacks a name the English has, has one it has not, or is built on none of the cartridge's languages.</exception>
     private void WriteWords()
     {
-        foreach (string language in Languages)
+        var english = new SortedDictionary<string, string>(_words, StringComparer.Ordinal);
+        WriteLanguage("english", english);
+        var japanese = new SortedDictionary<string, string>(_words, StringComparer.Ordinal);
+        foreach ((string name, string words) in _japaneseWords)
+            japanese[name] = words;
+        WriteLanguage("japanese", japanese);
+
+        System.Reflection.Assembly carrier = typeof(EngineAssetWriter).Assembly;
+        foreach (string resource in carrier.GetManifestResourceNames().Where(name => name.StartsWith(TranslationResource, StringComparison.Ordinal)))
         {
-            // A file of words is one object of text by name, which the game reads as it is.
-            var data = new Rebirth.Json.JsonWriter();
-            data.BeginObject();
-            var inLanguage = new SortedDictionary<string, string>(_words, StringComparer.Ordinal);
-            if (language == "japanese")
+            string language = Path.GetFileNameWithoutExtension(resource[TranslationResource.Length..]);
+            if (CartridgeLanguages.Contains(language))
+                throw new InvalidDataException($"The translation {resource} is named for one of the cartridge's own languages.");
+            using Stream stream = carrier.GetManifestResourceStream(resource) ?? throw new InvalidOperationException($"The extractor's resource {resource} could not be opened.");
+            using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
+            SortedDictionary<string, string> translated = ReadTranslation(resource, reader.ReadToEnd());
+            string[] missing = [.. english.Keys.Where(name => !translated.ContainsKey(name))];
+            string[] extra = [.. translated.Keys.Where(name => !english.ContainsKey(name))];
+            if (missing.Length > 0 || extra.Length > 0)
             {
-                foreach ((string name, string words) in _japaneseWords)
-                    inLanguage[name] = words;
+                throw new InvalidDataException(
+                    $"The translation {resource} does not have the English's names: it lacks {(missing.Length == 0 ? "none" : string.Join(", ", missing))}, " +
+                    $"and has {(extra.Length == 0 ? "none" : string.Join(", ", extra))} that the English has not.");
             }
 
-            foreach ((string name, string words) in inLanguage)
-            {
-                data.Name(name);
-                data.String(words);
-            }
-
-            data.EndObject();
-            _tree.WriteData($"text/{language}.json", data.ToString());
+            if (!CartridgeLanguages.Contains(translated["cartridge_language"]))
+                throw new InvalidDataException($"The translation {resource} is built on \"{translated["cartridge_language"]}\", none of the cartridge's languages ({string.Join(", ", CartridgeLanguages)}).");
+            WriteLanguage(language, translated);
         }
+    }
+
+    /// <summary>Reads a translation's file: one object of words by name.</summary>
+    /// <exception cref="InvalidDataException">It is not one object of words by name, or gives a name twice.</exception>
+    private static SortedDictionary<string, string> ReadTranslation(string resource, string json)
+    {
+        var words = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        try
+        {
+            var reader = new Rebirth.Json.JsonReader(json);
+            reader.BeginObject();
+            while (reader.NextProperty(out string name))
+            {
+                if (!words.TryAdd(name, reader.ReadString()))
+                    throw reader.Twice();
+            }
+
+            reader.End();
+        }
+        catch (Rebirth.Json.JsonReadException problem)
+        {
+            throw new InvalidDataException($"The translation {resource} {problem.Message}", problem);
+        }
+
+        return words;
+    }
+
+    /// <summary>Writes a language's file: one object of its words by name, which the game reads as it is.</summary>
+    private void WriteLanguage(string language, SortedDictionary<string, string> words)
+    {
+        var data = new Rebirth.Json.JsonWriter();
+        data.BeginObject();
+        foreach ((string name, string text) in words)
+        {
+            data.Name(name);
+            data.String(text);
+        }
+
+        data.EndObject();
+        _tree.WriteData($"{LanguagesFolder}/{language}.json", data.ToString());
     }
 }

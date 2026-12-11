@@ -79,29 +79,16 @@ public sealed partial class EngineAssetWriter
                 Add(text[index], cell, from);
             }
 
-            return new PlacedWordsData { Words = words, Lettering = File, X = left, Y = top };
+            return new PlacedWordsData { Words = words, Lettering = File, X = left, Y = top, Centred = InMiddle(left, text.Length * (advance ?? Cell), width) };
         }
 
-        /// <summary>Writes it, its characters side by side, and gives back its data file.</summary>
+        /// <summary>Writes it, completed (<see cref="Lettering"/>), and gives back its data file.</summary>
         public string Write(EngineAssetTree tree)
         {
-            string characters = _order.ToString();
-            var strip = new RgbaPixel[characters.Length * Cell * tall];
-            for (int index = 0; index < characters.Length; index++)
-            {
-                for (int y = 0; y < tall; y++)
-                    Kept(characters[index]).AsSpan(y * Cell, Cell).CopyTo(strip.AsSpan(y * characters.Length * Cell + index * Cell, Cell));
-            }
-
-            tree.WritePicture(name + ".png", characters.Length * Cell, tall, strip);
-            tree.WriteData(File, new PixelFontData
-            {
-                Picture = name + ".png",
-                Cell = new CellSizeData { Width = Cell, Height = tall },
-                Characters = characters,
-                Widths = advance is { } step ? [.. characters.Select(_ => step)] : null,
-            }.Serialize());
-            return File;
+            var lettering = new Lettering(Cell, tall, proportional: advance is not null);
+            foreach (char character in _order.ToString())
+                lettering.Add(character, Kept(character), advance);
+            return lettering.Write(tree, File);
         }
     }
 

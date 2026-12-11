@@ -2,13 +2,27 @@
 
 ## Fonts
 
-Super Metroid Rebirth writes its menus' words in these fonts, unchanged. Each is shipped with every file of its archive,
-in `game/fonts/`.
+Super Metroid Rebirth writes its menus' words in these fonts. Each is shipped with every file of its archive, in
+`game/fonts/`; the changes made to each are listed in its `changes.txt` (a ">", the accented capitals of the western
+languages, and an apostrophe or a colon where it had none, #4819, #4834).
 
 - "Super Metroid (Large) (SNES)" by Patrick H. Lauke, https://fontstruct.com/fontstructions/show/2384938, licensed under
   a Creative Commons Attribution license (http://creativecommons.org/licenses/by/3.0/). Made with FontStruct.
 - "Super Metroid (SNES)" by Patrick H. Lauke, https://fontstruct.com/fontstructions/show/2384941, licensed under a
   Creative Commons Attribution license (http://creativecommons.org/licenses/by/3.0/). Made with FontStruct.
+
+The letters the cartridge's letterings lack are drawn, as the assets are made, from these fonts and the two above (#4834).
+Each is kept in the repository with its licence in `tools/fonts/collection/`, and the asset extractor carries its
+letters as pixels (`extractor/SuperMetroid.AssetExtraction.Rebirth/Styles/`, written by `tools/fonts/write_styles.py`).
+
+- "Super Metroid (Intro) (SNES)" by Patrick H. Lauke, https://fontstruct.com/fontstructions/show/2381702, licensed under
+  a Creative Commons Attribution license (http://creativecommons.org/licenses/by/3.0/). Made with FontStruct.
+- "Super Metroid (Large Alt) (SNES)" by Patrick H. Lauke, https://fontstruct.com/fontstructions/show/2383815, licensed
+  under a Creative Commons Attribution license (http://creativecommons.org/licenses/by/3.0/). Made with FontStruct.
+- "Super Metroid (Small) (SNES)" by Patrick H. Lauke, https://fontstruct.com/fontstructions/show/2387216, licensed under
+  a Creative Commons Attribution license (http://creativecommons.org/licenses/by/3.0/). Made with FontStruct.
+- "Super Metroid (Small Alt) (SNES)" by Patrick H. Lauke, https://fontstruct.com/fontstructions/show/2388658, licensed
+  under a Creative Commons Attribution license (http://creativecommons.org/licenses/by/3.0/). Made with FontStruct.
 
 The fonts' archives: https://www.splintered.co.uk/experiments/archives/
 

@@ -339,7 +339,7 @@ public partial class OptionsMenuMode : GameMode
             [
                 // The language of the game's words, the cartridge's ENGLISH TEXT and JAPANESE TEXT (#4460), shown by the
                 // name its own words give it.
-                new(Words("menu_language"), () => Words("language"), by => PlayerSettings.Language.Step(settings, _writes, by)),
+                new(Words("menu_language"), () => Words("language"), by => PlayerSettings.Language.Step(Session, _writes, by)),
                 // The item messages' descriptions, or the cartridge's words (#4787).
                 Flag("menu_item_descriptions", PlayerSettings.ItemDescriptions),
             ], values: WideValueX),

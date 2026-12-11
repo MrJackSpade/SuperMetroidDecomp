@@ -14,7 +14,12 @@ public partial class FxShotsDefinition : SuperMetroid
 {
     public Func<GameMode>? First { get; set; }
 
+    /// <summary>The language a row's words are in from its first update, where it names one ("_lang-&lt;language&gt;").</summary>
+    public string? Words { get; set; }
+
     public override GameMode CreateFirstMode() => (First ?? throw new InvalidOperationException("No first mode."))();
+
+    public override string Language(GameSession session) => Words ?? base.Language(session);
 }
 
 /// <summary>Input that taps actions on given updates, each for two updates.</summary>
@@ -257,32 +262,58 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
-        // The owner's touch report of 2026-12-11 (#4835-#4843), on a 480 by 270 display (1920 by 1080), the standard
-        // screen 112 across and 23 down in it.
-        ("optionsmenuhome_t4844_swipe30to60x300y80down60_at36.44.52.60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
-        ("difficulty_t4845_touch30to32x172y111_at36.48.80", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 81),
-        ("title_t4835_every600_set-touch_controls=true", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 3601),
-        ("optionsmenuhome_t4836_swipe30to36x300y100down40_at45", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 46),
-        ("optionsmenuhome_t4837_touch30to32x192y131_swipe60to66x300y150left40_at80", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 81),
-        ("optionsmenuhome_t4838_touch30to32x192y91_at34.38.44.50", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 51),
-        ("optionsmenuhome_t4841_touch30to32x192y91_touch60to62x192y131_at50.90", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 91),
-        ("intro_t4842_touch20to420x240y135_at150.300.330", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 331),
-        ("intro_t4843_touch1600to1602x240y135_touch2000to2002x240y135_touch2400to2402x240y135_touch2800to2802x240y135_every200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 3001),
-        ("intro_t4843_still_mouse99999x0y0_every200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 3001),
-
-        // #4834: the Godot game's own screens with their words read from the text files.
-        ("title_t4834_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
-        ("difficulty_t4834_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
-        ("optionsmenuhome_t4834_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
-        ("optionsmenuhome_page1_t4834_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
-        ("optionsmenuhome_page2_t4834_set-control_style=GBA_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
-        ("optionsmenuhome_page3_t4834_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
-        ("optionsmenuhome_page5_t4834_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
-        ("optionsmenuhome_page5_t4834_set-language=japanese_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
-        ("optionsmenuhome_page6_t4834_set-control_style=GBA_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
-        ("optionsmenuhome_page7_t4834_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
-        ("optionsmenuhome_page8_t4834_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
-        ("optionsmenu_t4834_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        // #4834: every screen in Brazilian Portuguese ("_lang-"), and in English where the cutting of outlined words changed.
+        ("title_t4834p_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("titleopening_t4834p_lang-brazilian_portuguese_every120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1801),
+        ("intro_t4834p_lang-brazilian_portuguese_every120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 3601),
+        ("difficulty_t4834p_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("fileselect_t4834p_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("fileselect_t4834p_hardsave_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("fileselect_t4834p_filepage-copyfrom_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("fileselect_t4834p_filepage-copyto_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("fileselect_t4834p_filepage-copyconfirm_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("fileselect_t4834p_filepage-copydone_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("fileselect_t4834p_filepage-clearwhich_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("fileselect_t4834p_filepage-clearconfirm_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("fileselect_t4834p_filepage-cleardone_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("options_t4834p_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("options_t4834p_optpage-special_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("options_t4834p_optpage-buttons_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("optionsmenuhome_page0_t4834p_lang-brazilian_portuguese_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page1_t4834p_lang-brazilian_portuguese_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page2_t4834p_lang-brazilian_portuguese_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page3_t4834p_lang-brazilian_portuguese_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page4_t4834p_lang-brazilian_portuguese_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page5_t4834p_lang-brazilian_portuguese_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page6_t4834p_lang-brazilian_portuguese_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page7_t4834p_lang-brazilian_portuguese_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page8_t4834p_lang-brazilian_portuguese_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page9_t4834p_lang-brazilian_portuguese_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page10_t4834p_lang-brazilian_portuguese_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("pauseopts_t4834p_lang-brazilian_portuguese_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 200),
+        ("pauseequip_t4834p_powerbombs_lang-brazilian_portuguese_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
+        ("pausemap_t4834p_mapped_lang-brazilian_portuguese_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
+        ("pausemap_t4834e_mapped_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
+        ("savemap_t4834p_lang-brazilian_portuguese_every60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 481),
+        ("savemap_t4834e_every60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 481),
+        ("savemap_t4834p_confirmat200_lang-brazilian_portuguese_at400", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 401),
+        ("gameover_t4834p_lang-brazilian_portuguese_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
+        ("t4834p_escapetimer_lang-brazilian_portuguese_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
+        ("msgbox_t4834p_lang-brazilian_portuguese_msg-save_completed_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4834p_lang-brazilian_portuguese_msg-energy_recharge_completed_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4834p_lang-brazilian_portuguese_msg-map_data_access_completed_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4834p_lang-brazilian_portuguese_msg-missile_recharge_completed_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4834p_lang-brazilian_portuguese_msg-morph_ball_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4834p_lang-brazilian_portuguese_msg-space_jump_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4834p_lang-brazilian_portuguese_msg-reserve_tank_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4834p_lang-brazilian_portuguese_ask-save_confirmation_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4834p_lang-brazilian_portuguese_msg-bombs_set-item_descriptions=false_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("t4834p_startseq-Getaway_lang-brazilian_portuguese_every60", "res://game/rooms/ceres/ceres_ridley.tscn", "-", 200, 160, Facing.Right, false, 1201),
+        ("t4834p_startseq-EscapeWarning_lang-brazilian_portuguese_at300.600.900", "res://game/rooms/tourian/mother_brain.tscn", "-", 230, 190, Facing.Left, false, 901),
+        ("ceresdestruction_t4834p_lang-brazilian_portuguese_at900", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 901),
+        ("ceresdestruction_t4834e_every100", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1201),
+        ("ending_t4834c_lang-brazilian_portuguese_every120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 2681),
+        ("ending_t4834r_lang-brazilian_portuguese_at12400.12700.13000.13300.13600.13900", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 13901),
     ];
 
     private int _index = -1;
@@ -441,6 +472,10 @@ public partial class FxShots : Node
             if (((PropertyUsageFlags)(int)property["usage"]).HasFlag(PropertyUsageFlags.Storage) && name != "script")
                 probe.Set(name, real.Get(name));
         }
+
+        // A row "_lang-<language>" has its words in that language from its first update.
+        if (System.Text.RegularExpressions.Regex.Match(room.Name, "_lang-([a-z_]+?)(?=_at|_every|_msg-|_ask-|_set-|_optpage-|_filepage-|_startseq-|$)") is { Success: true } words)
+            probe.Words = words.Groups[1].Value;
 
         string temp = Path.Combine(Path.GetTempPath(), "fx-shots", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(temp, "saves"));
@@ -1493,6 +1528,18 @@ public partial class FxShots : Node
             // A row "_msg-<message>" asks for that message on its 20th update.
             if (System.Text.RegularExpressions.Regex.Match(name, "_msg-([a-z_]+?)(?=_set-|_at[0-9]|$)") is { Success: true } asked && _frames == 20)
                 _loop.Session.RequestMessage(asked.Groups[1].Value);
+            // A row "fileselect..._filepage-<question>" turns the choice of saved game to that question (copyto, copyconfirm,
+            // copydone, clearconfirm, cleardone) on its 40th update, asking about the first saved game and the second.
+            if (System.Text.RegularExpressions.Regex.Match(name, "_filepage-([a-z]+)") is { Success: true } filePage && _frames == 40)
+            {
+                Game.Menus.FileSelectMode select = Everything(_loop).OfType<Game.Menus.FileSelectMode>().First();
+                Type asking = typeof(Game.Menus.FileSelectMode).GetNestedType("Asking", BindingFlags.NonPublic)!;
+                typeof(Game.Menus.FileSelectMode).GetField("_from", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(select, 0);
+                typeof(Game.Menus.FileSelectMode).GetField("_to", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(select, 1);
+                object filePageAsked = Enum.Parse(asking, filePage.Groups[1].Value, ignoreCase: true);
+                typeof(Game.Menus.FileSelectMode).GetMethod("Show", BindingFlags.NonPublic | BindingFlags.Instance, [asking])!.Invoke(select, [filePageAsked]);
+            }
+
             // A row "options..._optpage-<page>" turns the cartridge's options to that page (special, buttons) on its 40th update.
             if (System.Text.RegularExpressions.Regex.Match(name, "_optpage-([a-z]+)") is { Success: true } optPage && _frames == 40)
             {

@@ -186,7 +186,7 @@ public partial class Ending
                     PixelText percentage = _percentage ?? throw NotEntered();
                     percentage.Text = $"{ItemsFound,3}%";
                     percentage.Visible = true;
-                    (_subtitle ?? throw NotEntered()).Visible = Data().LastWords.JapaneseSubtitle.Languages.Contains(PlayerSettings.Language.In(Session.Settings));
+                    (_subtitle ?? throw NotEntered()).Visible = Data().LastWords.JapaneseSubtitle.Languages.Contains(LanguageSetting.CartridgeLanguageOf(Session));
                     (_percentageShown, _wait) = (true, PercentageUpdates);
                     break;
                 }

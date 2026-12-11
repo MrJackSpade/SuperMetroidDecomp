@@ -108,14 +108,9 @@ public sealed partial class EngineAssetWriter
             }
 
             string font = $"{folder}/{name}_font";
-            _tree.WritePicture(font + ".png", cell * characters.Length, cellHeight, strip);
-            _tree.WriteData(font + ".json", new PixelFontData
-            {
-                Picture = font + ".png",
-                Cell = new CellSizeData { Width = cell, Height = cellHeight },
-                Characters = new string(characters),
-                LineHeight = apart,
-            }.Serialize());
+            Lettering typedLetters = Lettering.FromStrip(strip, new string(characters), cell, cellHeight);
+            typedLetters.LineHeight = apart;
+            typedLetters.Write(_tree, font + ".json");
 
             // A letter takes the update it is typed on and the wait after it; the first letters of all are followed
             // at once; and the click comes with every so many letters typed, counted from the first.
@@ -154,7 +149,7 @@ public sealed partial class EngineAssetWriter
                 {
                     ["zebes_time_bomb_subtitle"] = new SecondWordingData
                     {
-                        Languages = [Languages[1]], Words = lines,
+                        Languages = [CartridgeLanguages[1]], Words = lines,
                         ShownAfter = SuperMetroid.Core.Bosses.MotherBrain.MotherBrainLateFightDefinitions.EscapeTextDelayUpdates,
                     },
                 };
@@ -183,7 +178,7 @@ public sealed partial class EngineAssetWriter
                 letters.Write(_tree);
                 layout.SecondWordings = new(StringComparer.Ordinal)
                 {
-                    ["ceres_self_destruct_subtitle"] = new SecondWordingData { Languages = [Languages[1]], Words = lines },
+                    ["ceres_self_destruct_subtitle"] = new SecondWordingData { Languages = [CartridgeLanguages[1]], Words = lines },
                 };
             }
 

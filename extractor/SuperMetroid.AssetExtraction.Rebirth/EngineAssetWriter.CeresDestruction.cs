@@ -128,7 +128,7 @@ public sealed partial class EngineAssetWriter
             BlastGlows = blastGlows,
             BlastHeightParts = SuperMetroid.Core.Samus.Abilities.PowerBombExplosionDefinitions.OvalHeightParts,
             BlastWidthParts = SuperMetroid.Core.Samus.Abilities.PowerBombExplosionDefinitions.OvalWidthParts,
-            SecondTitleLanguages = [Languages[1]],
+            SecondTitleLanguages = [CartridgeLanguages[1]],
             TitleWords = titleWords["title"],
             SecondTitleWords = titleWords["second_title"],
             Places = places,

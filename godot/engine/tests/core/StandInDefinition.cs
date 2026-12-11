@@ -1,4 +1,5 @@
 using Engine.Core;
+using Engine.Shared;
 using Engine.World.Objects;
 
 namespace Engine.Tests.Core;
@@ -44,6 +45,9 @@ public partial class StandInDefinition : GameDefinition
 
     /// <inheritdoc/>
     public override string Language(GameSession session) => Words;
+
+    /// <summary>The stand-in game's words are laid out as themselves.</summary>
+    public override string LayoutLanguage(GameText words) => Words;
 
     /// <summary>Whether the first mode is laid over another stand-in mode, which it keeps.</summary>
     public bool FirstLaidOverAnother { get; set; }

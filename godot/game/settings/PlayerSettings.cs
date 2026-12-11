@@ -168,10 +168,10 @@ public static class PlayerSettings
     public static readonly FlagSetting Moonwalk = new("moonwalk", fallback: false);
 
     /// <summary>
-    /// The LANGUAGE of the game's words (#4460), which the cartridge keeps with each file: the name of its file of words.
-    /// English by default, as on a new file.
+    /// The LANGUAGE of the game's words (#4460), which the cartridge keeps with each file: the name of its file of words,
+    /// one of the files of the languages folder (#4834). English by default, as on a new file.
     /// </summary>
-    public static readonly ChoiceSetting Language = new("language", ["english", "japanese"]);
+    public static readonly LanguageSetting Language = new("language");
 
     /// <summary>AUTO RUN (#4290): Samus runs without the run held, as in the Game Boy Advance games. Off by default.</summary>
     public static readonly FlagSetting AutoRun = new("auto_run", fallback: false);

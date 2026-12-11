@@ -54,19 +54,25 @@ public static partial class RebirthAssets
     public static string Version { get; } =
         $"{CodeIdentity.Value} {AssetExtraction.CodeIdentity.Value} {Core.CodeIdentity.Value} {CarriedData()}";
 
-    /// <summary>The SHA-256, in hexadecimal, of the names and bytes of every resource the shared library carries in itself.</summary>
+    /// <summary>
+    /// The SHA-256, in hexadecimal, of the names and bytes of every resource the shared library and this one carry in
+    /// themselves: the shared library's data and this one's translations (#4834).
+    /// </summary>
     private static string CarriedData()
     {
-        System.Reflection.Assembly shared = typeof(DecodedCartridge).Assembly;
         var hash = new Sha256Hash();
-        foreach (string name in shared.GetManifestResourceNames().Order(StringComparer.Ordinal))
+        foreach (System.Reflection.Assembly carrier in (System.Reflection.Assembly[])[typeof(DecodedCartridge).Assembly, typeof(RebirthAssets).Assembly])
         {
-            hash.Append(System.Text.Encoding.UTF8.GetBytes(name + "\0"));
-            using Stream resource = shared.GetManifestResourceStream(name) ?? throw new InvalidOperationException($"The extractor's resource {name} could not be opened.");
-            using var bytes = new MemoryStream();
-            resource.CopyTo(bytes);
-            hash.Append(bytes.ToArray());
+            foreach (string name in carrier.GetManifestResourceNames().Order(StringComparer.Ordinal))
+            {
+                hash.Append(System.Text.Encoding.UTF8.GetBytes(name + "\0"));
+                using Stream resource = carrier.GetManifestResourceStream(name) ?? throw new InvalidOperationException($"The extractor's resource {name} could not be opened.");
+                using var bytes = new MemoryStream();
+                resource.CopyTo(bytes);
+                hash.Append(bytes.ToArray());
+            }
         }
+
         return Convert.ToHexStringLower(hash.Finish());
     }
 

@@ -248,6 +248,19 @@ public sealed class ContentLibrary
         return true;
     }
 
+    /// <summary>
+    /// The names, without their ".json", of the data files directly in the folder at <paramref name="folder"/> of the
+    /// tree, in order of their names: the files of a kind the tree holds however many of, as the languages are.
+    /// </summary>
+    /// <exception cref="ContentException">The tree has no such folder.</exception>
+    public IReadOnlyList<string> DataNamesIn(string folder)
+    {
+        string full = Resolve(folder);
+        if (!Directory.Exists(full))
+            throw new ContentException(folder, "is not a folder of the assets folder.");
+        return [.. Directory.GetFiles(full, "*.json").Select(file => Path.GetFileNameWithoutExtension(file)).Order(StringComparer.Ordinal)];
+    }
+
     /// <summary>The text of the file at <paramref name="path"/>.</summary>
     public string ReadText(string path) => File.ReadAllText(RequireFile(path));
 

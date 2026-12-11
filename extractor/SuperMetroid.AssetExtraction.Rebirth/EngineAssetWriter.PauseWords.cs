@@ -96,7 +96,8 @@ public sealed partial class EngineAssetWriter
     /// <summary>
     /// The words of <paramref name="subject"/>, a page that spells them in the alphabet of a letter a cell the areas'
     /// names are in: each run of letters along a row, a cell between two of them a space; named from
-    /// <paramref name="prefix"/> and the words.
+    /// <paramref name="prefix"/> and the words. Words after a picture in the cell before them, as a legend's after its
+    /// button, begin where they begin in every language (<see cref="WordArt.FromLeft"/>).
     /// </summary>
     private static IEnumerable<WordArt> CellWordsOf(ScreenPictureSubject subject, string prefix, string family)
     {
@@ -119,7 +120,8 @@ public sealed partial class EngineAssetWriter
                     column++;
                 string text = new([.. Enumerable.Range(first, column - first)
                     .Select(at => IsLetter(at) ? (char)('A' + subject.Tiles[row * width + at]!.Value.Tile - AreaNameFirstLetter) : ' ')]);
-                yield return new WordArt(first, row, column - first, 1, text, LetterInk.AllButDarkest, $"{prefix}_{Slug(text)}", family, Cells: true);
+                bool afterPicture = first > 0 && subject.Tiles[row * width + first - 1] is not null;
+                yield return new WordArt(first, row, column - first, 1, text, LetterInk.AllButDarkest, $"{prefix}_{Slug(text)}", family, Cells: true, FromLeft: afterPicture);
             }
         }
     }
@@ -137,7 +139,7 @@ public sealed partial class EngineAssetWriter
         ScreenPictureSubject subject = PauseSubject(label == PauseEquipmentLabelId.Hyper
             ? PauseEquipmentPictures.HyperBeamsFrame
             : PauseEquipmentPictures.LabelFrame(label, PauseEquipmentLabelState.Enabled));
-        return new WordArt(1, row, subject.Size.X - 1, 1, LabelWords[label], LetterInk.Darkest, $"pause_{Slug(LabelWords[label])}", "pause_label");
+        return new WordArt(1, row, subject.Size.X - 1, 1, LabelWords[label], LetterInk.Darkest, $"pause_{Slug(LabelWords[label])}", "pause_label", FromLeft: true);
     }
 
     /// <summary>The reserves' mode line, MODE and the mode in brackets: white and grey letters on black.</summary>

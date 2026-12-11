@@ -106,13 +106,18 @@ public sealed class GameSession
             string language = Definition.Language(this);
             if (_text is null || _textLanguage != language)
             {
-                _text = GameText.Read(Content, $"{Definition.TextFolder}/{language}.json");
+                GameText words = GameText.Read(Content, $"{Definition.LanguagesFolder}/{language}.json");
+                string layout = Definition.LayoutLanguage(words);
+                _text = layout == language ? words : words.LaidOutAs(GameText.Read(Content, $"{Definition.LanguagesFolder}/{layout}.json"));
                 _textLanguage = language;
             }
 
             return _text;
         }
     }
+
+    /// <summary>The languages the game's words are in, each by the name of its file in the game's languages folder, in order of their names.</summary>
+    public IReadOnlyList<string> Languages => Content.DataNamesIn(Definition.LanguagesFolder);
 
     /// <summary>The font the game's words are drawn in, once it has been asked for.</summary>
     private PixelFont? _font;

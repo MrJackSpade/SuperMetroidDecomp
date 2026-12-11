@@ -87,7 +87,7 @@ public sealed partial class EngineAssetWriter
                 if (lines.Count == 0 || lines.Select(line => line.Ink).Distinct().Count() != 1 || (choice is not null && answers.Count != AnswerWords.Count))
                     throw new InvalidDataException($"The message {form.FrameName} spells {runs.Count} runs of words, not lines in one ink and, for a question, each of its answers once.");
                 string picture = $"messages/{name}.png";
-                _tree.WritePicture(picture, width, height, box);
+                _tree.WritePicture(picture, width, height, box, PictureSource.Made($"the box of the message {form.FrameName}, its words taken out"));
                 notices[name] = new NoticeData
                 {
                     Picture = picture,

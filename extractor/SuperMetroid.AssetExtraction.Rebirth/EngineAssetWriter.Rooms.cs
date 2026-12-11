@@ -195,9 +195,9 @@ public sealed partial class EngineAssetWriter
             if (!drawn.TryGetValue(path, out var still))
             {
                 drawn[path] = still = _sheets.FrameShown(RoomBlockFamily, sheet, RoomBackgroundImage.FrameName);
-                _tree.WritePicture(path, still.Width, still.Height, still.Pixels);
+                _tree.WritePicture(path, still.Width, still.Height, still.Pixels, PictureSource.Cut(RoomBlockFamily, sheet, RoomBackgroundImage.FrameName));
                 if (_sheets.HasRegions(RoomBlockFamily, sheet))
-                    _tree.WriteRegionMap(path, still.Width, still.Height, _sheets.FrameRegions(RoomBlockFamily, sheet, RoomBackgroundImage.FrameName));
+                    _tree.WriteRegionMap(path, still.Width, still.Height, _sheets.FrameRegions(RoomBlockFamily, sheet, RoomBackgroundImage.FrameName), PictureSource.Cut(RoomBlockFamily, sheet, RoomBackgroundImage.FrameName));
             }
 
             WriteMovingBackdrop(state, sheet, still.Pixels, still.Width, still.Height);
@@ -262,7 +262,7 @@ public sealed partial class EngineAssetWriter
                         whole.Lay(block, blockWidth, blockHeight, x, y);
                     }
 
-                    _tree.WritePicture(path, width, height, whole.Pixels);
+                    _tree.WritePicture(path, width, height, whole.Pixels, PictureSource.Made("a room's background with its moving blocks laid on it where they stand"));
                 }
 
                 pictures.Add(path);

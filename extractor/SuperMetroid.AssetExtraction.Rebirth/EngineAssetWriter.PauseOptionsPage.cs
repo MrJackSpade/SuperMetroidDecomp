@@ -155,7 +155,7 @@ public sealed partial class EngineAssetWriter
 
     private string WriteCut(CutPicture picture, string path)
     {
-        _tree.WritePicture(path, picture.Width, picture.Height, picture.Pixels);
+        _tree.WritePicture(path, picture.Width, picture.Height, picture.Pixels, PictureSource.Made("a part cut from a picture of the pause screen's options page"));
         return path;
     }
 

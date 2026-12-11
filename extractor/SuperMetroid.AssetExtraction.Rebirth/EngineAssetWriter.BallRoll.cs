@@ -133,7 +133,7 @@ public sealed partial class EngineAssetWriter
             if (!written.TryGetValue(key, out string? path))
             {
                 path = $"{SamusBodyPlace}/morph_ball_rolled_{side}_{written.Count}.png";
-                _tree.WritePicture(path, width, height, turned);
+                _tree.WritePicture(path, width, height, turned, PictureSource.Made("Samus's morph ball rolled: her ball's picture turned, its panels lit by the roll"));
                 written[key] = path;
             }
 

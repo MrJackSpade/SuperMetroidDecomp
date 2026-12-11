@@ -1410,10 +1410,10 @@ internal sealed partial class EngineLayouts
             return path;
         if (EngineRoomObjects.BlockPixels(_sheets, tileset, block, mirroring.HasFlag(BlockMirroring.Horizontal), mirroring.HasFlag(BlockMirroring.Vertical)) is not { } pixels)
             return null;
-        _tree.WritePicture(path, Block, Block, pixels);
+        _tree.WritePicture(path, Block, Block, pixels, PictureSource.Made($"the block {block} of {tileset}, laid from its tiles"));
         if (EngineRoomObjects.NamedBlockRegions(_sheets, tileset, EngineRoomObjects.BlockFrame(block),
                 mirroring.HasFlag(BlockMirroring.Horizontal), mirroring.HasFlag(BlockMirroring.Vertical)) is { } regions)
-            _tree.WriteRegionMap(path, Block, Block, regions);
+            _tree.WriteRegionMap(path, Block, Block, regions, PictureSource.Made($"the block {block} of {tileset}, laid from its tiles"));
         WriteFront(path, tileset, EngineRoomObjects.BlockFrame(block), mirroring);
         return path;
     }
@@ -1429,8 +1429,8 @@ internal sealed partial class EngineLayouts
         if (EngineRoomObjects.NamedBlockFrontPixels(_sheets, tileset, frame, across, down) is not { } pixels)
             return;
         string front = EngineAssetTree.FrontPath(path);
-        _tree.WriteMap(front, Block, Block, pixels);
+        _tree.WriteMap(front, Block, Block, pixels, PictureSource.Cut(AssetFamilyNames.RoomBlockSheetDirectoryName, tileset, frame + "^front"));
         if (EngineRoomObjects.NamedBlockFrontRegions(_sheets, tileset, frame, across, down) is { } regions)
-            _tree.WriteRegionMap(front, Block, Block, regions);
+            _tree.WriteRegionMap(front, Block, Block, regions, PictureSource.Cut(AssetFamilyNames.RoomBlockSheetDirectoryName, tileset, frame + "^front"));
     }
 }

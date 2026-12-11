@@ -159,7 +159,7 @@ public sealed partial class EngineAssetWriter
         if (_doorHalvesWritten.Add(path))
         {
             _tree.WritePicture(path, side ? VariaMap.DoorHalfDeep : VariaMap.DoorHalfLong, side ? VariaMap.DoorHalfLong : VariaMap.DoorHalfDeep,
-                VariaMap.DoorHalf(colour, side));
+                VariaMap.DoorHalf(colour, side), PictureSource.Made($"half of a door of the map, drawn in {colourName}"));
         }
 
         return path;

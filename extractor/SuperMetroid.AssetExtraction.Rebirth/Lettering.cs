@@ -130,7 +130,7 @@ internal sealed class Lettering
         ArgumentException.ThrowIfNullOrWhiteSpace(file);
         LetteringCompletion.Complete(this, family ?? []);
         string picture = file[..file.LastIndexOf('.')] + ".png";
-        tree.WritePicture(picture, _characters.Count * CellWidth, CellHeight, Strip());
+        tree.WritePicture(picture, _characters.Count * CellWidth, CellHeight, Strip(), PictureSource.Made("a lettering's characters in a strip, completed from the letterings of its hand"));
         tree.WriteData(file, new Rebirth.Values.PixelFontData
         {
             Picture = picture,

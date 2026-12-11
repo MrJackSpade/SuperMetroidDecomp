@@ -198,7 +198,7 @@ public sealed partial class EngineAssetWriter
                     }
 
                     string path = $"{folder}/{file}.png";
-                    _tree.WritePicture(path, cut.Width, cut.Height, cut.Pixels);
+                    _tree.WritePicture(path, cut.Width, cut.Height, cut.Pixels, PictureSource.Made("a part cut from a picture of the statue hall"));
                     return (path, left, top);
                 }
 
@@ -358,7 +358,7 @@ public sealed partial class EngineAssetWriter
                 emission[i] = new RgbaPixel(Dimmed(pixel.R, by), Dimmed(pixel.G, by), Dimmed(pixel.B, by), pixel.A);
             }
 
-            _tree.WriteMap(EngineAssetTree.EmissionPath(look), width, height, emission);
+            _tree.WriteMap(EngineAssetTree.EmissionPath(look), width, height, emission, PictureSource.Made("what of a statue gives off light, from its picture"));
         }
     }
 }

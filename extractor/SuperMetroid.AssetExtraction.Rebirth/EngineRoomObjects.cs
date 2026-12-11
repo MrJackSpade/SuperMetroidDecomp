@@ -184,7 +184,7 @@ internal sealed partial class EngineRoomObjects
                 pixels[index] = front is not null && front[index].A != 0 ? front[index] : behind is not null ? behind[index] : default;
             string path = $"{folder}/{GraphicsName(graphicsSet)}/{name}.png";
             if (!_tree.Holds(path))
-                _tree.WritePicture(path, Block, Block, pixels);
+                _tree.WritePicture(path, Block, Block, pixels, PictureSource.Cut(family, graphicsSet, picture));
             written = true;
         }
 
@@ -264,9 +264,9 @@ internal sealed partial class EngineRoomObjects
                 }
             }
 
-            _tree.WritePicture(path, columns * Block, rows * Block, canvas);
+            _tree.WritePicture(path, columns * Block, rows * Block, canvas, PictureSource.Made("a room object laid from its blocks and the sprites drawn over them"));
             if (hasFront && front.Any(pixel => pixel.A != 0))
-                _tree.WriteMap(EngineAssetTree.FrontPath(path), columns * Block, rows * Block, front);
+                _tree.WriteMap(EngineAssetTree.FrontPath(path), columns * Block, rows * Block, front, PictureSource.Made("the front part of a room object, laid from its blocks' front parts"));
         }
 
         return $"{folder}/{GraphicsPlaceholder}/{name}.png";
@@ -365,7 +365,7 @@ internal sealed partial class EngineRoomObjects
                         emission[i] = lit[i];
                 }
 
-                _tree.WriteMap(EngineAssetTree.EmissionPath(path), columns * Block, rows * Block, emission);
+                _tree.WriteMap(EngineAssetTree.EmissionPath(path), columns * Block, rows * Block, emission, PictureSource.Made("what of a room object gives off light, from its picture"));
             }
         }
     }

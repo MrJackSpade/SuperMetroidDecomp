@@ -52,7 +52,7 @@ public sealed partial class EngineAssetWriter
 
                 if (!glows)
                     continue;
-                _tree.WriteMap(EngineAssetTree.EmissionPath(picture), size.X, size.Y, emission);
+                _tree.WriteMap(EngineAssetTree.EmissionPath(picture), size.X, size.Y, emission, PictureSource.Made("what of the glass of Mother Brain's tank gives off light, from its picture"));
                 glowing.Add(picture);
             }
 

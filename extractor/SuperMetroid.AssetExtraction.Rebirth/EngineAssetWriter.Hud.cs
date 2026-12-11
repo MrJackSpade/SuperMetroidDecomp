@@ -35,7 +35,7 @@ public sealed partial class EngineAssetWriter
         var template = new RgbaPixel[topWidth * (topHeight + restHeight)];
         top.CopyTo(template, 0);
         rest.CopyTo(template, top.Length);
-        _tree.WritePicture(folder + "/template.png", topWidth, topHeight + restHeight, template);
+        _tree.WritePicture(folder + "/template.png", topWidth, topHeight + restHeight, template, PictureSource.Made("the HUD's template: the pause HUD sheet's top row over the rows under it"));
 
         var digits = new List<string>();
         var ammoDigits = new List<string>();
@@ -204,7 +204,7 @@ public sealed partial class EngineAssetWriter
         string Mark(VariaMapMark mark) => _pauseMarks.GetOrAdd(mark, _ => new Lazy<string>(() =>
         {
             string path = $"areas/marks/{EngineSheets.FileName(mark.ToString())}.png";
-            _tree.WritePicture(path, VariaMap.TilePixels, VariaMap.TilePixels, VariaMap.PauseMarkPixels(mark));
+            _tree.WritePicture(path, VariaMap.TilePixels, VariaMap.TilePixels, VariaMap.PauseMarkPixels(mark), PictureSource.Made($"VARIA's map mark {mark}, drawn in its colours"));
             return path;
         })).Value;
 
@@ -456,7 +456,7 @@ public sealed partial class EngineAssetWriter
                         pixels.AsSpan(y * size, size).CopyTo(strip.AsSpan((y * across + kind) * size, size));
                 }
 
-                _tree.WritePicture(path, across * size, size, strip);
+                _tree.WritePicture(path, across * size, size, strip, PictureSource.Made($"a strip of an area map's tiles, each drawn in VARIA's {shade} colours"));
                 return path;
             }
 

@@ -59,15 +59,15 @@ public sealed partial class EngineAssetWriter
             string sheet = RoomFloorSheet.NameOf(RoomTilesets.Get(state.GraphicsSet));
             (RgbaPixel[] pixels, int width, int height) = _sheets.FrameShown(RoomBlockFamily, sheet, RoomFloorSheet.FloorFrameName);
             if (state.TurningFloor == RoomTurningFloor.ElevatorShaft)
-                _tree.WritePicture(CeresElevatorLampPicture(GraphicsFolder(state)), CeresElevatorLampWidth, CeresElevatorLampHeight, CutCeresElevatorLamp(pixels, width, path));
-            _tree.WritePicture(path, width, height, pixels);
+                _tree.WritePicture(CeresElevatorLampPicture(GraphicsFolder(state)), CeresElevatorLampWidth, CeresElevatorLampHeight, CutCeresElevatorLamp(pixels, width, path), PictureSource.Made("the lamp of Ceres's elevator shaft, cut from its floor's picture"));
+            _tree.WritePicture(path, width, height, pixels, PictureSource.Cut(RoomBlockFamily, sheet, RoomFloorSheet.FloorFrameName));
             foreach (CeresFloorActorPicture picture in Enum.GetValues<CeresFloorActorPicture>())
             {
                 string shown = CeresFloorPicture(GraphicsFolder(state), picture);
                 if (!written.Add(shown))
                     continue;
                 (RgbaPixel[] own, int ownWidth, int ownHeight) = _sheets.FrameShown(RoomBlockFamily, sheet, RoomFloorSheet.PictureNameOf(picture));
-                _tree.WritePicture(shown, ownWidth, ownHeight, own);
+                _tree.WritePicture(shown, ownWidth, ownHeight, own, PictureSource.Cut(RoomBlockFamily, sheet, RoomFloorSheet.PictureNameOf(picture)));
             }
         }
     }

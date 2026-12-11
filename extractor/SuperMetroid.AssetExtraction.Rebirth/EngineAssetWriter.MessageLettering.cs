@@ -111,7 +111,7 @@ public sealed partial class EngineAssetWriter
             for (int y = 0; y < rows * Cell; y++)
                 picture.Pixels.AsSpan((row * Cell + y) * picture.Width + column * Cell, columns * Cell).CopyTo(pixels.AsSpan(y * columns * Cell, columns * Cell));
             string path = $"{LetteringFolder}/{name}.png";
-            _tree.WritePicture(path, columns * Cell, rows * Cell, pixels);
+            _tree.WritePicture(path, columns * Cell, rows * Cell, pixels, PictureSource.Made($"the lettering {name}, cut in cells from a message's picture"));
             return path;
         }
 

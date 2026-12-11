@@ -523,7 +523,7 @@ public sealed partial class EngineAssetWriter
         // wing; a frozen ripper).
         if (!glows)
             return false;
-        _tree.WriteMap(EngineAssetTree.MapPath(picture, map), size.X, size.Y, emission);
+        _tree.WriteMap(EngineAssetTree.MapPath(picture, map), size.X, size.Y, emission, PictureSource.Made($"the {map} map of a glowing enemy's picture, from its pixels"));
         return true;
     }
 }

@@ -168,7 +168,7 @@ public sealed partial class EngineAssetWriter
             if (written.Add(path))
             {
                 (RgbaPixel[] pixels, int width, int height) = EffectPicture(sheet, frame, shade);
-                _tree.WritePicture(path, width, height, pixels);
+                _tree.WritePicture(path, width, height, pixels, PictureSource.Cut(RoomBlockFamily, sheet, frame, [shade]));
             }
 
             return string.Format(System.Globalization.CultureInfo.InvariantCulture, named, "{graphics}");
@@ -353,7 +353,7 @@ public sealed partial class EngineAssetWriter
                 byte Channel(int whole) => (byte)Math.Min(RgbColor.FullChannel, (int)Math.Round(whole * strength / (double)steps, MidpointRounding.AwayFromZero));
             }
 
-            _tree.WritePicture($"effects/{name}.png", width, height, pixels);
+            _tree.WritePicture($"effects/{name}.png", width, height, pixels, PictureSource.Made($"the haze {name}, a ramp of its tint"));
             _tree.WriteData($"effects/{name}.json", new OverlayLookData
             {
                 Timeline = new TimelineData

@@ -293,7 +293,7 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// what glows), is not a picture of its own and is given by <see cref="WriteMap"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">(From the writing) A different picture was given by the name.</exception>
-    internal void WritePicture(string path, int width, int height, ReadOnlySpan<RgbaPixel> pixels)
+    internal void WritePicture(string path, int width, int height, ReadOnlySpan<RgbaPixel> pixels, PictureSource source)
     {
         CheckPicture(path, width, height, pixels.Length);
         if (_drawn is not null)
@@ -305,7 +305,7 @@ internal sealed partial class EngineAssetTree : IDisposable
             }
         }
 
-        NoteKind(path, PictureKind.Picture);
+        NoteKind(path, PictureKind.Picture, source);
         GiveColours(path, width, height, pixels);
     }
 
@@ -316,10 +316,10 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// picture is.
     /// </summary>
     /// <exception cref="InvalidOperationException">(From the writing) A different map was given by the name.</exception>
-    internal void WriteMap(string path, int width, int height, ReadOnlySpan<RgbaPixel> pixels)
+    internal void WriteMap(string path, int width, int height, ReadOnlySpan<RgbaPixel> pixels, PictureSource source)
     {
         CheckPicture(path, width, height, pixels.Length);
-        NoteKind(path, PictureKind.Map);
+        NoteKind(path, PictureKind.Map, source);
         GiveColours(path, width, height, pixels);
     }
 
@@ -537,7 +537,7 @@ internal sealed partial class EngineAssetTree : IDisposable
     /// </summary>
     /// <exception cref="InvalidDataException">A region's number is not one a map can hold.</exception>
     /// <exception cref="InvalidOperationException">A different map was already given for the picture.</exception>
-    internal void WriteRegionMap(string picture, int width, int height, ReadOnlySpan<int> regions)
+    internal void WriteRegionMap(string picture, int width, int height, ReadOnlySpan<int> regions, PictureSource source)
     {
         if (regions.Length != width * height)
             throw new ArgumentException($"The picture {picture} is {width} by {height} but has {regions.Length} regions.", nameof(regions));
@@ -569,7 +569,7 @@ internal sealed partial class EngineAssetTree : IDisposable
             _regionMaps[path] = (width, height, greys, content);
         }
 
-        NoteKind(path, PictureKind.Regions);
+        NoteKind(path, PictureKind.Regions, source);
 
         GiveStored(path, width, height, grey: true, greys, greys.Length, (turnedSize, turned) => RgbaPng.EncodeGrey(turnedSize, turned, Buffers), static () => { });
     }

@@ -213,11 +213,11 @@ internal sealed partial class EngineSheets
                 }
 
                 string path = $"{folder}/{FileName(name)}.png";
-                tree.WritePicture(path, width, height, canvas);
+                tree.WritePicture(path, width, height, canvas, PictureSource.Made($"the frame {name} of the sheet {sheet}, laid with its body from {bodySheet}"));
                 // The body is told apart from the sprites, as a shade the old game shows in only one of them changes
                 // only its colours.
                 if (regions.Any(region => region != 0))
-                    tree.WriteRegionMap(path, width, height, regions);
+                    tree.WriteRegionMap(path, width, height, regions, PictureSource.Made($"the frame {name} of the sheet {sheet}, laid with its body from {bodySheet}"));
                 paths[name] = path;
             }
 

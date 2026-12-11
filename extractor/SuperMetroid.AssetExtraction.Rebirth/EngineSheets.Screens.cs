@@ -16,6 +16,9 @@ internal sealed partial class EngineSheets
     /// <summary>The written name of one of the old game's sprite sheets.</summary>
     internal static string SheetOf(SpriteSheetId sheet) => SpriteSheetDefinitions.FileNames[sheet];
 
+    /// <summary>Where the frame <paramref name="frame"/> of the sprite sheet <paramref name="sheet"/>, in <paramref name="shades"/>, comes from (#4755).</summary>
+    internal static PictureSource SpriteSource(SpriteSheetId sheet, string frame, params string[] shades) => PictureSource.Cut(SpriteFamily, SheetOf(sheet), frame, shades);
+
     /// <summary>The frame of a sprite sheet named <paramref name="frame"/>.</summary>
     /// <exception cref="InvalidDataException">The assets have no such sheet, or the sheet no such frame.</exception>
     private (ConvertedSheetDocument Document, ConvertedSheetFrameDocument Frame) SpriteFrame(SpriteSheetId sheet, string frame)
@@ -140,7 +143,7 @@ internal sealed partial class EngineSheets
         SpriteOnce(path, $"{sheet} {frame} in [{string.Join(", ", shades)}]", () =>
         {
             (RgbaPixel[] pixels, int width, int height) = SpritePixels(sheet, frame, shades);
-            tree.WritePicture(path, width, height, pixels);
+            tree.WritePicture(path, width, height, pixels, PictureSource.Cut(SpriteFamily, SheetOf(sheet), frame, shades));
             return path;
         });
 
@@ -153,10 +156,10 @@ internal sealed partial class EngineSheets
         SpriteOnce(path, $"{sheet} {frame} with its regions", () =>
         {
             (RgbaPixel[] pixels, int width, int height) = SpritePixels(sheet, frame);
-            tree.WritePicture(path, width, height, pixels);
+            tree.WritePicture(path, width, height, pixels, PictureSource.Cut(SpriteFamily, SheetOf(sheet), frame));
             string name = SheetOf(sheet);
             if (HasRegions(SpriteFamily, name))
-                tree.WriteRegionMap(path, width, height, FrameRegions(SpriteFamily, name, frame));
+                tree.WriteRegionMap(path, width, height, FrameRegions(SpriteFamily, name, frame), PictureSource.Cut(SpriteFamily, SheetOf(sheet), frame));
             return path;
         });
 

@@ -285,7 +285,7 @@ internal sealed partial class EngineSheets
 
             string path = $"{folder}/{(fileName is null ? FileName(frame.Name) : fileName(frame.Name))}.png";
             beforeWriting?.Invoke(frame.Name, canvas, width, height);
-            tree.WritePicture(path, width, height, canvas);
+            tree.WritePicture(path, width, height, canvas, PictureSource.Cut(family, frame.Sheet, frame.Name, shades));
             paths[frame.Name] = path;
             if (regionMaps && image.RecolourRegions is { } placedRegions)
             {
@@ -305,7 +305,7 @@ internal sealed partial class EngineSheets
                 }
 
                 if (told)
-                    tree.WriteRegionMap(path, width, height, canvasRegions);
+                    tree.WriteRegionMap(path, width, height, canvasRegions, PictureSource.Cut(family, frame.Sheet, frame.Name, shades));
             }
         }
 
@@ -437,7 +437,7 @@ internal sealed partial class EngineSheets
                         .CopyTo(canvas.AsSpan((down + y) * width + across, frame.Size.X));
                 }
 
-                tree.WritePicture(path, width, height, canvas);
+                tree.WritePicture(path, width, height, canvas, PictureSource.Cut(family, sheet, name));
                 if (image.RecolourRegions is { } regions)
                 {
                     // The picture's map of regions lies beside it, where any pixel it shows is in a region but the
@@ -457,7 +457,7 @@ internal sealed partial class EngineSheets
                     }
 
                     if (told)
-                        tree.WriteRegionMap(path, width, height, canvasRegions);
+                        tree.WriteRegionMap(path, width, height, canvasRegions, PictureSource.Cut(family, sheet, name));
                 }
             }
 

@@ -476,7 +476,7 @@ public sealed partial class EngineAssetWriter
                     for (int y = 0; y < block; y++)
                         picture.AsSpan((row * block + y) * width + column * block, block).CopyTo(tile.AsSpan(y * block, block));
                     string path = $"{folder}/{column}_{row}.png";
-                    _tree.WritePicture(path, block, block, tile);
+                    _tree.WritePicture(path, block, block, tile, PictureSource.Made("a block of a room of the opening, cut from the room's picture"));
                     entry.Picture = path;
                 }
 

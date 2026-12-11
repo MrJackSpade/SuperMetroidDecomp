@@ -60,7 +60,7 @@ public sealed partial class EngineAssetWriter
 
             if (!lit)
                 throw new InvalidDataException($"The housing {housing} a growing shutter hangs from shows no lamp lit.");
-            _tree.WriteMap(EngineAssetTree.EmissionPath(housing), size.X, size.Y, emission);
+            _tree.WriteMap(EngineAssetTree.EmissionPath(housing), size.X, size.Y, emission, PictureSource.Made("what of a shutter's housing gives off light: its lamps, from its picture"));
         }
 
         // The housing's lamp is its red disc and the glare on it; white is the rivets'.

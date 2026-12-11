@@ -109,8 +109,8 @@ public sealed partial class EngineAssetWriter
         for (int i = 0; i < pixels.Length; i++)
             (front[i] ? inFront : behind)[i] = glows[i];
 
-        _tree.WriteMap(HeatGlowPath(layout, effect, "glow"), width, height, behind);
-        _tree.WriteMap(HeatGlowPath(layout, effect, "glow_front"), width, height, inFront);
+        _tree.WriteMap(HeatGlowPath(layout, effect, "glow"), width, height, behind, PictureSource.Made("what of a hot room glows behind what stands in it, from its blocks and its heat's colours"));
+        _tree.WriteMap(HeatGlowPath(layout, effect, "glow_front"), width, height, inFront, PictureSource.Made("what of a hot room glows in front of what stands in it, from its blocks and its heat's colours"));
 
         // What the level draws behind itself, where any of it glows: its picture is the level's, shared by every room
         // drawing that level in that set of graphics, and written once, or the same by two glows written at once.
@@ -124,8 +124,8 @@ public sealed partial class EngineAssetWriter
         RgbaPixel[] frontGlows = background.AnyInFront ? Glowing(background.Front, background.FrontRegions ?? everywhere, changed, effect) : new RgbaPixel[background.Behind.Length];
         if (backGlows.All(pixel => pixel.A == 0) && frontGlows.All(pixel => pixel.A == 0))
             return;
-        _tree.WriteMap(HeatGlowPath(picture[..^".png".Length] + ".json", effect, "glow"), background.Width, background.Height, backGlows);
-        _tree.WriteMap(HeatGlowPath(picture[..^".png".Length] + ".json", effect, "glow_front"), background.Width, background.Height, frontGlows);
+        _tree.WriteMap(HeatGlowPath(picture[..^".png".Length] + ".json", effect, "glow"), background.Width, background.Height, backGlows, PictureSource.Made("what of a hot room's background glows behind what stands in it, from its picture and its heat's colours"));
+        _tree.WriteMap(HeatGlowPath(picture[..^".png".Length] + ".json", effect, "glow_front"), background.Width, background.Height, frontGlows, PictureSource.Made("what of a hot room's background glows in front of what stands in it, from its picture and its heat's colours"));
     }
 
     /// <summary>

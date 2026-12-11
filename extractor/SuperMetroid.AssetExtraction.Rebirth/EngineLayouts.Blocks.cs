@@ -107,10 +107,10 @@ internal sealed partial class EngineLayouts
             {
                 RgbaPixel[] pixels = NamedBlockPixels(tileset, frame, mirroring)
                     ?? throw new InvalidDataException($"The graphics {tileset} have no picture named {frame}.");
-                _tree.WritePicture(path, Block, Block, pixels);
+                _tree.WritePicture(path, Block, Block, pixels, PictureSource.Cut(AssetFamilyNames.RoomBlockSheetDirectoryName, tileset, frame));
                 if (EngineRoomObjects.NamedBlockRegions(_sheets, tileset, frame,
                         mirroring.HasFlag(BlockMirroring.Horizontal), mirroring.HasFlag(BlockMirroring.Vertical)) is { } regions)
-                    _tree.WriteRegionMap(path, Block, Block, regions);
+                    _tree.WriteRegionMap(path, Block, Block, regions, PictureSource.Cut(AssetFamilyNames.RoomBlockSheetDirectoryName, tileset, frame));
                 WriteFront(path, tileset, frame, mirroring);
             }
 
@@ -140,22 +140,22 @@ internal sealed partial class EngineLayouts
             LevelBackground(level, tileset);
         if (any)
         {
-            _tree.WritePicture(path, width, height, canvas);
+            _tree.WritePicture(path, width, height, canvas, PictureSource.Made($"the level background of {tileset}, laid from its blocks"));
             if (canvasRegions is not null)
-                _tree.WriteRegionMap(path, width, height, canvasRegions);
+                _tree.WriteRegionMap(path, width, height, canvasRegions, PictureSource.Made($"the level background of {tileset}, laid from its blocks"));
             if (anyInFront)
             {
                 string frontPath = EngineAssetTree.FrontPath(path);
-                _tree.WriteMap(frontPath, width, height, front);
+                _tree.WriteMap(frontPath, width, height, front, PictureSource.Made($"the front part of the level background of {tileset}, laid from its blocks"));
                 if (frontRegions is not null)
-                    _tree.WriteRegionMap(frontPath, width, height, frontRegions);
+                    _tree.WriteRegionMap(frontPath, width, height, frontRegions, PictureSource.Made($"the front part of the level background of {tileset}, laid from its blocks"));
             }
         }
         else
         {
-            _tree.WritePicture(path, Block, Block, new RgbaPixel[Block * Block]);
+            _tree.WritePicture(path, Block, Block, new RgbaPixel[Block * Block], PictureSource.Made("an empty level background"));
             if (canvasRegions is not null)
-                _tree.WriteRegionMap(path, Block, Block, new int[Block * Block]);
+                _tree.WriteRegionMap(path, Block, Block, new int[Block * Block], PictureSource.Made("an empty level background"));
         }
     }
 

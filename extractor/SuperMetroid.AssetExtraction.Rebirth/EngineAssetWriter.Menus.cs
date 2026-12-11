@@ -280,7 +280,7 @@ public sealed partial class EngineAssetWriter
         for (int y = 0; y < TitleRowsAbove; y++)
             spliced.AsSpan(0, width).CopyTo(raised.AsSpan(y * width, width));
         spliced.CopyTo(raised.AsSpan(TitleRowsAbove * width));
-        _tree.WritePicture(path, width, TitleRowsAbove + height, raised);
+        _tree.WritePicture(path, width, TitleRowsAbove + height, raised, PictureSource.Made("the title's frame with its title laid in it, raised"));
         corner = (-left, -top - TitleRowsAbove);
         return path;
 

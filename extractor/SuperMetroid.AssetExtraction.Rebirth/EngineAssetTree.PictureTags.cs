@@ -20,7 +20,8 @@ internal sealed partial class EngineAssetTree
     /// <summary>
     /// The sidecar, at the root of the tree beside the pictures' names, by stored file:
     /// <c>{ "files": { id: { "names": [ { "name", "size": [width, height], "turn": [...], "category", "owner", "kind",
-    /// "map", "of", "maps": { map: name }, "drawn_by": [ { "data", "at", "offset": [x, y] } ] } ] } } }</c>.
+    /// "source": { "family", "sheet", "frame", "shades": [...] } or { "made" }, "map", "of", "maps": { map: name },
+    /// "drawn_by": [ { "data", "at", "offset": [x, y] } ] } ] } } }</c>.
     /// </summary>
     internal const string PictureTagsPath = "pictures.tags.json";
 
@@ -40,8 +41,8 @@ internal sealed partial class EngineAssetTree
     /// <summary>Taken around <see cref="_kinds"/>, <see cref="_drawnBy"/> and <see cref="_dataNoted"/>.</summary>
     private readonly Lock _tagsGate = new();
 
-    /// <summary>What each name given is.</summary>
-    private readonly Dictionary<string, PictureKind> _kinds = new(StringComparer.Ordinal);
+    /// <summary>What each name given is, and where it comes from.</summary>
+    private readonly Dictionary<string, (PictureKind Kind, PictureSource Source)> _kinds = new(StringComparer.Ordinal);
 
     /// <summary>What draws each picture named in a data file: the file, the place within it, and the offset it is drawn at.</summary>
     private readonly Dictionary<string, List<(string Data, string At, (double X, double Y)? Offset)>> _drawnBy = new(StringComparer.Ordinal);
@@ -49,11 +50,12 @@ internal sealed partial class EngineAssetTree
     /// <summary>The data files whose pictures are noted, each once however often it is given.</summary>
     private readonly HashSet<string> _dataNoted = new(StringComparer.Ordinal);
 
-    /// <summary>Notes that the name <paramref name="path"/> is a picture, a map or a map of regions.</summary>
-    private void NoteKind(string path, PictureKind kind)
+    /// <summary>Notes that the name <paramref name="path"/> is a picture, a map or a map of regions, and where it comes from.</summary>
+    private void NoteKind(string path, PictureKind kind, PictureSource source)
     {
+        ArgumentNullException.ThrowIfNull(source);
         lock (_tagsGate)
-            _kinds[path] = kind;
+            _kinds[path] = (kind, source);
     }
 
     /// <summary>
@@ -114,11 +116,11 @@ internal sealed partial class EngineAssetTree
     /// <param name="shown">Each name, the id of the file that holds what it shows, the turn that makes it from the file, and its size as it shows it, in the game's pixels.</param>
     private void WritePictureTags(IReadOnlyList<(string Name, string Id, PictureTurn FromFile, (int Width, int Height) Size)> shown)
     {
-        Dictionary<string, PictureKind> kinds;
+        Dictionary<string, (PictureKind Kind, PictureSource Source)> kinds;
         Dictionary<string, List<(string Data, string At, (double X, double Y)? Offset)>> drawnBy;
         lock (_tagsGate)
         {
-            kinds = new Dictionary<string, PictureKind>(_kinds, StringComparer.Ordinal);
+            kinds = new Dictionary<string, (PictureKind Kind, PictureSource Source)>(_kinds, StringComparer.Ordinal);
             drawnBy = _drawnBy.ToDictionary(each => each.Key, each => each.Value, StringComparer.Ordinal);
         }
 
@@ -133,7 +135,7 @@ internal sealed partial class EngineAssetTree
             int dot = stem.LastIndexOf('.');
             string map = dot < 0 ? "" : stem[(dot + 1)..];
             string? of = dot < 0 ? null : stem[..dot] + ".png";
-            if (of is not null && !(kinds.TryGetValue(of, out PictureKind ofKind) && ofKind == PictureKind.Picture))
+            if (of is not null && !(kinds.TryGetValue(of, out var ofKind) && ofKind.Kind == PictureKind.Picture))
                 of = null;
             mapOf[name] = (map, of);
             if (of is not null)
@@ -174,6 +176,7 @@ internal sealed partial class EngineAssetTree
                     json.WriteString("owner", slash < 0 ? "" : name[..slash]);
                     PictureKind kind = Kind(kinds, name);
                     json.WriteString("kind", kind switch { PictureKind.Picture => "picture", PictureKind.Map => "map", _ => "regions" });
+                    kinds[name].Source.Write(json);
                     if (mapOf.TryGetValue(name, out var mapped))
                     {
                         json.WriteString("map", mapped.Map);
@@ -225,6 +228,71 @@ internal sealed partial class EngineAssetTree
 
     /// <summary>What <paramref name="name"/> was given as.</summary>
     /// <exception cref="InvalidOperationException">It was given as none: a name the tree stores is given as one of them.</exception>
-    private static PictureKind Kind(Dictionary<string, PictureKind> kinds, string name) =>
-        kinds.TryGetValue(name, out PictureKind kind) ? kind : throw new InvalidOperationException($"The picture {name} was stored but never given as a picture or a map.");
+    private static PictureKind Kind(Dictionary<string, (PictureKind Kind, PictureSource Source)> kinds, string name) =>
+        kinds.TryGetValue(name, out var kind) ? kind.Kind : throw new InvalidOperationException($"The picture {name} was stored but never given as a picture or a map.");
+}
+
+/// <summary>
+/// Where a picture given to the tree comes from (#4755): cut from a frame of a sheet of the cartridge's graphics, in the
+/// shades it is shown in; or made by the extractor, so that an edit of it is not one of the cartridge's graphics, and it
+/// is made again from its sources each time the assets are.
+/// </summary>
+internal sealed record PictureSource
+{
+    private PictureSource(string? family, string? sheet, string? frame, IReadOnlyList<string> shades, string? made) =>
+        (Family, Sheet, Frame, Shades, MadeBy) = (family, sheet, frame, shades, made);
+
+    /// <summary>The family of sheets it is cut from; none for a picture made.</summary>
+    public string? Family { get; }
+
+    /// <summary>The sheet it is cut from; none for a picture made.</summary>
+    public string? Sheet { get; }
+
+    /// <summary>The frame of the sheet it is; none for a picture made.</summary>
+    public string? Frame { get; }
+
+    /// <summary>The shades its colours are shown in, in order; none for one in the sheet's own.</summary>
+    public IReadOnlyList<string> Shades { get; }
+
+    /// <summary>How the extractor made it; none for a picture cut.</summary>
+    public string? MadeBy { get; }
+
+    /// <summary>A picture cut from the frame <paramref name="frame"/> of the sheet <paramref name="sheet"/> of <paramref name="family"/>, in <paramref name="shades"/>.</summary>
+    public static PictureSource Cut(string family, string sheet, string frame, IReadOnlyList<string>? shades = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(family);
+        ArgumentException.ThrowIfNullOrWhiteSpace(sheet);
+        ArgumentException.ThrowIfNullOrWhiteSpace(frame);
+        return new PictureSource(family, sheet, frame, shades ?? [], null);
+    }
+
+    /// <summary>A picture the extractor made, as <paramref name="how"/> says.</summary>
+    public static PictureSource Made(string how)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(how);
+        return new PictureSource(null, null, null, [], how);
+    }
+
+    /// <summary>Writes it as the tag <c>source</c>.</summary>
+    public void Write(Utf8JsonWriter json)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+        json.WriteStartObject("source");
+        if (MadeBy is { } made)
+        {
+            json.WriteString("made", made);
+        }
+        else
+        {
+            json.WriteString("family", Family);
+            json.WriteString("sheet", Sheet);
+            json.WriteString("frame", Frame);
+            json.WriteStartArray("shades");
+            foreach (string shade in Shades)
+                json.WriteStringValue(shade);
+            json.WriteEndArray();
+        }
+
+        json.WriteEndObject();
+    }
 }

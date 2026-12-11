@@ -114,7 +114,7 @@ public sealed partial class EngineAssetWriter
         var placed = new List<PlacedWordsData>();
         foreach (WordArt word in words)
             placed.AddRange(CutWord(pixels, width, height, word, frame));
-        _tree.WritePicture(path, width, height, pixels);
+        _tree.WritePicture(path, width, height, pixels, EngineSheets.SpriteSource(sheet, frame, shades));
         return (path, placed);
     }
 

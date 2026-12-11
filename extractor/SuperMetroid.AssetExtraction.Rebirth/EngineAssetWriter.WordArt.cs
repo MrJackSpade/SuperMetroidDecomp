@@ -37,30 +37,61 @@ public sealed partial class EngineAssetWriter
     private sealed record WordArt(int Column, int Row, int Columns, int Rows, string Text, LetterInk Ink, string Name, string Family, bool Cells = false,
         bool ClearUnder = false);
 
-    /// <summary>A cut lettering: its letters' pictures and widths by character, its height, and the space between its letters.</summary>
+    /// <summary>
+    /// A cut lettering: its letters' pictures and widths by character, its height, how far apart it lays each pair of
+    /// letters and how wide its space is. It writes every word cut into it exactly as the cartridge draws it: a word the
+    /// cartridge draws otherwise (GRAVITY SUIT's squeezed T, BOMB's wider B and O) is cut into another lettering of the
+    /// same letters (<see cref="CutLetteringFor"/>).
+    /// </summary>
     private sealed class CutLettering(string file, int height)
     {
         public string File { get; } = file;
         public int Height { get; } = height;
-        /// <summary>Each letter's pictures, by character, each with how many times the cartridge draws it so.</summary>
-        public Dictionary<char, List<(RgbaPixel[] Pixels, int Width, int Times)>> Drawn { get; } = [];
 
-        /// <summary>
-        /// Each letter's picture: the one the cartridge draws it as most often. A font has one picture of a letter, so a
-        /// letter the cartridge squeezes in one word (GRAVITY's T) is written as it draws it elsewhere.
-        /// </summary>
-        public Dictionary<char, (RgbaPixel[] Pixels, int Width)> Letters =>
-            Drawn.ToDictionary(entry => entry.Key, entry => entry.Value.OrderByDescending(drawn => drawn.Times).Select(drawn => (drawn.Pixels, drawn.Width)).First());
+        /// <summary>Each letter's picture and width, by character.</summary>
+        public Dictionary<char, (RgbaPixel[] Pixels, int Width)> Letters { get; } = [];
         public StringBuilder Order { get; } = new();
-        /// <summary>How many pixels apart each pair of letters is, each way the cartridge spaces it with how often.</summary>
-        public Dictionary<string, Dictionary<int, int>> Gaps { get; } = new(StringComparer.Ordinal);
 
-        /// <summary>How many pixels lie across each space, each way the cartridge spaces it with how often.</summary>
-        public Dictionary<int, int> Spaces { get; } = [];
+        /// <summary>How many pixels apart each pair of letters is, with how many times a word lays it so.</summary>
+        public Dictionary<string, (int Gap, int Times)> Gaps { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>How many pixels lie across a space, from the letter before it to the letter after it.</summary>
+        public int? Space { get; set; }
+
+        /// <summary>Whether it draws a run's letters, gaps and space as the cartridge draws them, or has yet to draw them.</summary>
+        public bool Agrees(IReadOnlyList<(char Character, RgbaPixel[] Pixels, int Width)> letters, IReadOnlyList<(string Pair, int Gap)> gaps) =>
+            letters.All(letter => !Letters.TryGetValue(letter.Character, out var drawn)
+                || (drawn.Width == letter.Width && drawn.Pixels.AsSpan().SequenceEqual(letter.Pixels)))
+            && gaps.All(between => between.Pair == " "
+                ? Space is null || Space == between.Gap
+                : !Gaps.TryGetValue(between.Pair, out var laid) || laid.Gap == between.Gap)
+            && gaps.Where(between => between.Pair == " ").Select(between => between.Gap).Distinct().Count() <= 1
+            && gaps.Where(between => between.Pair != " ").GroupBy(between => between.Pair).All(pair => pair.Select(between => between.Gap).Distinct().Count() == 1)
+            && letters.GroupBy(letter => letter.Character).All(same => same.All(letter => letter.Width == same.First().Width && letter.Pixels.AsSpan().SequenceEqual(same.First().Pixels)));
+
+        /// <summary>Takes a run's letters, gaps and space in, which it <see cref="Agrees"/> with.</summary>
+        public void Add(IReadOnlyList<(char Character, RgbaPixel[] Pixels, int Width)> letters, IReadOnlyList<(string Pair, int Gap)> gaps)
+        {
+            foreach ((char character, RgbaPixel[] pixels, int width) in letters)
+            {
+                if (Letters.TryAdd(character, (pixels, width)))
+                    Order.Append(character);
+            }
+
+            foreach ((string pair, int gap) in gaps)
+            {
+                if (pair == " ")
+                    Space = gap;
+                else
+                    Gaps[pair] = (gap, Gaps.TryGetValue(pair, out var laid) ? laid.Times + 1 : 1);
+            }
+        }
     }
 
-    /// <summary>The cut letterings, by their height and their letters' colours.</summary>
-    private readonly Dictionary<string, CutLettering> _cutLetterings = new(StringComparer.Ordinal);
+    /// <summary>The cut letterings, by their height and their letters' colours: each a list, a word going into the first that agrees with it.</summary>
+    private readonly Dictionary<string, List<CutLettering>> _cutLetterings = new(StringComparer.Ordinal);
+
+    private int _cutLetteringCount;
 
     /// <summary>
     /// Writes the picture <paramref name="frame"/> of <paramref name="sheet"/> to <paramref name="path"/> without the
@@ -265,57 +296,88 @@ public sealed partial class EngineAssetWriter
             int last = first;
             while (last + 1 < cut.Count && cut[last + 1].Inks == cut[first].Inks)
                 last++;
-            CutLettering lettering = CutLetteringOf($"{word.Family}_{cut[first].Inks}", down);
             var text = new StringBuilder();
+            var runLetters = new List<(char Character, RgbaPixel[] Pixels, int Width)>();
+            var runGaps = new List<(string Pair, int Gap)>();
             for (int letter = first; letter <= last; letter++)
             {
-                (char character, int from, int letterWidth, RgbaPixel[] glyph, _, bool spaceBefore) = cut[letter];
-                if (!lettering.Drawn.TryGetValue(character, out var drawings))
-                {
-                    lettering.Drawn[character] = drawings = [];
-                    lettering.Order.Append(character);
-                }
-
-                int same = drawings.FindIndex(drawn => drawn.Width == letterWidth && drawn.Pixels.AsSpan().SequenceEqual(glyph));
-                if (same >= 0)
-                    drawings[same] = drawings[same] with { Times = drawings[same].Times + 1 };
-                else
-                    drawings.Add((glyph, letterWidth, 1));
-
+                (char character, int from, _, RgbaPixel[] glyph, _, bool spaceBefore) = cut[letter];
+                runLetters.Add((character, glyph, cut[letter].Width));
                 if (letter > first)
                 {
                     (_, int before, int beforeWidth, _, _, _) = cut[letter - 1];
-                    int gap = from - before - beforeWidth;
+                    runGaps.Add((spaceBefore ? " " : $"{cut[letter - 1].Character}{character}", from - before - beforeWidth));
                     if (spaceBefore)
-                    {
-                        lettering.Spaces[gap] = lettering.Spaces.GetValueOrDefault(gap) + 1;
                         text.Append(' ');
-                    }
-                    else
-                    {
-                        string pair = $"{cut[letter - 1].Character}{character}";
-                        if (!lettering.Gaps.TryGetValue(pair, out Dictionary<int, int>? gaps))
-                            lettering.Gaps[pair] = gaps = [];
-                        gaps[gap] = gaps.GetValueOrDefault(gap) + 1;
-                    }
                 }
 
                 text.Append(character);
             }
 
+            CutLettering lettering = CutLetteringFor($"{word.Family}_{cut[first].Inks}", down, runLetters, runGaps);
             string name = parts ? $"{word.Name}_{part++}" : word.Name;
             yield return new PlacedWordsData { Words = Words(name, text.ToString()), Lettering = lettering.File, X = cut[first].Left, Y = top };
             first = last + 1;
         }
     }
 
-    /// <summary>The cut lettering of letters <paramref name="height"/> pixels high in the colours <paramref name="inks"/>.</summary>
-    private CutLettering CutLetteringOf(string inks, int height)
+    /// <summary>
+    /// The cut lettering of letters <paramref name="height"/> pixels high in the colours <paramref name="inks"/> that draws
+    /// a run of words as the cartridge does, the run taken into it: the first that agrees with it, or a new one.
+    /// </summary>
+    /// <remarks>
+    /// A run that itself draws one letter two ways (GRAVITY SUIT's T, squeezed in GRAVITY and not in SUIT), or lays one
+    /// pair or space two ways, cannot be written exactly by one font (#4831). It is written with the drawing another
+    /// lettering of these colours already has, else the one it draws most, the first of those drawn as often.
+    /// </remarks>
+    private CutLettering CutLetteringFor(string inks, int height, IReadOnlyList<(char Character, RgbaPixel[] Pixels, int Width)> letters,
+        IReadOnlyList<(string Pair, int Gap)> gaps)
     {
         string key = $"{height}_{inks}";
-        if (!_cutLetterings.TryGetValue(key, out CutLettering? lettering))
-            _cutLetterings[key] = lettering = new CutLettering($"lettering/cut_{_cutLetterings.Count}.json", height);
+        if (!_cutLetterings.TryGetValue(key, out List<CutLettering>? letterings))
+            _cutLetterings[key] = letterings = [];
+
+        static bool Same((char Character, RgbaPixel[] Pixels, int Width) one, (char Character, RgbaPixel[] Pixels, int Width) other) =>
+            one.Width == other.Width && one.Pixels.AsSpan().SequenceEqual(other.Pixels);
+        var kept = new Dictionary<char, (char Character, RgbaPixel[] Pixels, int Width)>();
+        foreach (IGrouping<char, (char Character, RgbaPixel[] Pixels, int Width)> same in letters.GroupBy(letter => letter.Character))
+        {
+            var drawings = same.GroupBy(letter => same.First(first => Same(first, letter)), new LetterDrawing()).ToList();
+            if (drawings.Count == 1)
+                continue;
+            (char Character, RgbaPixel[] Pixels, int Width)? held = drawings.Select(drawing => drawing.Key)
+                .FirstOrDefault(drawing => letterings.Any(each => each.Letters.TryGetValue(same.Key, out var has) && Same((same.Key, has.Pixels, has.Width), drawing)));
+            kept[same.Key] = held ?? drawings.OrderByDescending(drawing => drawing.Count()).First().Key;
+        }
+
+        var laid = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (IGrouping<string, (string Pair, int Gap)> same in gaps.GroupBy(between => between.Pair))
+        {
+            if (same.Select(between => between.Gap).Distinct().Count() > 1)
+                laid[same.Key] = same.GroupBy(between => between.Gap).OrderByDescending(gap => gap.Count()).First().Key;
+        }
+
+        letters = [.. letters.Select(letter => kept.TryGetValue(letter.Character, out var drawing) ? drawing : letter)];
+        gaps = [.. gaps.Select(between => laid.TryGetValue(between.Pair, out int gap) ? (between.Pair, gap) : between)];
+
+        CutLettering? lettering = letterings.FirstOrDefault(each => each.Agrees(letters, gaps));
+        if (lettering is null)
+        {
+            lettering = new CutLettering($"lettering/cut_{_cutLetteringCount++}.json", height);
+            letterings.Add(lettering);
+        }
+
+        lettering.Add(letters, gaps);
         return lettering;
+    }
+
+    /// <summary>Tells two drawings of a letter apart by their pixels and widths.</summary>
+    private sealed class LetterDrawing : IEqualityComparer<(char Character, RgbaPixel[] Pixels, int Width)>
+    {
+        public bool Equals((char Character, RgbaPixel[] Pixels, int Width) one, (char Character, RgbaPixel[] Pixels, int Width) other) =>
+            one.Width == other.Width && one.Pixels.AsSpan().SequenceEqual(other.Pixels);
+
+        public int GetHashCode((char Character, RgbaPixel[] Pixels, int Width) drawing) => HashCode.Combine(drawing.Width, drawing.Pixels.Length);
     }
 
     /// <summary>
@@ -324,27 +386,21 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private void WriteCutLetterings()
     {
-        foreach (CutLettering lettering in _cutLetterings.Values)
+        foreach (CutLettering lettering in _cutLetterings.Values.SelectMany(letterings => letterings))
         {
-            // The gap between letters is the one the cartridge keeps most; a pair it spaces otherwise is kerned so, as it
-            // spaces that pair most. A space is as wide as the gap across it, less the gap the letter before it keeps.
-            static int MostOften(Dictionary<int, int> counted) => counted.OrderByDescending(each => each.Value).ThenBy(each => each.Key).First().Key;
-            var allGaps = new Dictionary<int, int>();
-            foreach (Dictionary<int, int> gaps in lettering.Gaps.Values)
-            {
-                foreach ((int gapOf, int times) in gaps)
-                    allGaps[gapOf] = allGaps.GetValueOrDefault(gapOf) + times;
-            }
-
-            int gap = allGaps.Count > 0 ? MostOften(allGaps) : 1;
+            // The gap between letters is the one its words keep most; a pair laid otherwise is kerned so. A space is as
+            // wide as the distance across it, less the gap the letter before it keeps.
+            int gap = lettering.Gaps.Count > 0
+                ? lettering.Gaps.Values.GroupBy(laid => laid.Gap).OrderByDescending(same => same.Sum(laid => laid.Times)).ThenBy(same => same.Key).First().Key
+                : 1;
             var kerning = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach ((string pair, Dictionary<int, int> gaps) in lettering.Gaps)
+            foreach ((string pair, (int laidGap, _)) in lettering.Gaps)
             {
-                if (MostOften(gaps) != gap)
-                    kerning[pair] = MostOften(gaps) - gap;
+                if (laidGap != gap)
+                    kerning[pair] = laidGap - gap;
             }
 
-            int? spaceWidth = lettering.Spaces.Count > 0 ? MostOften(lettering.Spaces) - gap : null;
+            int? spaceWidth = lettering.Space - gap;
             if (spaceWidth <= 0)
                 throw new InvalidDataException($"The space of {lettering.File} is {spaceWidth} pixels wide.");
             string characters = lettering.Order.ToString() + (spaceWidth is not null ? " " : "");

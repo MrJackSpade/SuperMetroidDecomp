@@ -8,24 +8,27 @@ lugar de la suya.
 
 ## Dónde van las pistas
 
-La música del juego está en la carpeta `music` de sus recursos (`assets`):
+Tus pistas van en una carpeta `music` propia. Créala si todavía no existe:
 
 | Plataforma | Carpeta |
 | --- | --- |
-| Windows, Linux | `assets/music/`, junto al ejecutable del juego |
-| Android | `Android/data/org.supermetroid.rebirth/files/Documents/assets/music/` en el almacenamiento del dispositivo |
+| Windows | `%APPDATA%\Godot\app_userdata\Engine\music` |
+| Linux | `~/.local/share/godot/app_userdata/Engine/music` |
+| Iniciado desde RecompLauncher | `music` en la carpeta de datos del juego |
+| Android | `Android/data/org.supermetroid.rebirth/files/Documents/music/` en el almacenamiento del dispositivo, junto a `assets` |
 
-Los recursos se crean a partir de tu ROM la primera vez que se inicia el juego, así que la carpeta existe una vez que
-el juego se ha ejecutado.
+Las actualizaciones nunca la tocan. La música propia del juego, que tus pistas sustituyen, está en la carpeta `music`
+de sus recursos (`assets`), creados a partir de tu ROM: mira ahí los nombres. Las pistas que una versión anterior de
+esta guía hacía poner en `assets/music/` se mueven a tu carpeta `music` la próxima vez que el juego crea sus recursos.
 
 ## Nombres
 
 Pon a cada pista exactamente el mismo nombre que la pieza que sustituye, con su propia extensión: para sustituir
-`crateria_arrival.ogg`, añade `crateria_arrival.pcm` (o `crateria_arrival.wav`) junto a ella. Deja el archivo `.ogg`
-donde está.
+`crateria_arrival.ogg`, pon `crateria_arrival.pcm` (o `crateria_arrival.wav`) en tu carpeta `music`. Deja el archivo
+`.ogg` del juego donde está.
 
-- Una pieza puede tener al lado un `.pcm` o un `.wav`, nunca los dos: el juego se niega a reproducir una pieza que
-  tenga ambos.
+- Una pieza puede tener un `.pcm` o un `.wav`, nunca los dos: el juego se niega a reproducir una pieza que tenga
+  ambos.
 - Una versión del tema de Samus está en una carpeta propia: para sustituirla, usa
   `samus_theme_upper_crateria/samus_theme.pcm`.
 - Los packs MSU-1 numeran sus pistas (`pack-1.pcm`, `pack-2.pcm`, ...). Usa la lista de pistas de tu pack para saber
@@ -88,9 +91,3 @@ El juego decide qué piezas se repiten en bucle, como en el original; tu archivo
 - **`.pcm`:** una pista MSU-1 estándar: `MSU1`, el punto de bucle como número de muestra de 32 bits en little-endian, y
   después muestras estéreo de 16 bits a 44.100 Hz. El punto de bucle debe estar antes del final de la pista.
 - **`.wav`:** WAV PCM de 8 o 16 bits.
-
-## Después de una actualización
-
-Cuando una versión nueva vuelve a crear sus recursos, toda la carpeta `assets` se crea de nuevo y **tus pistas que
-estén en ella se borran**. Guarda tus pistas en una carpeta aparte y vuelve a copiarlas en `assets/music/` después de
-cada actualización.

@@ -16,7 +16,18 @@ public static class PlayerFiles
     /// The folder, as an absolute path: the player's own, or, while a recording is played (<see cref="PlayFrom"/>), the
     /// folder its files were put in.
     /// </summary>
-    public static string Folder { get; private set; } = System.Environment.GetEnvironmentVariable(LauncherFolder) is { Length: > 0 } named
+    public static string Folder { get; private set; } = Own;
+
+    /// <summary>
+    /// The folder the player puts files of their own in for the game to read, such as their own music (#4861): their
+    /// own folder, whatever recording is played, or on Android, where a computer cannot reach that, the game's folder
+    /// of the device's storage, which the assets lie in too. Neither is touched when the game is updated or its assets
+    /// are made again.
+    /// </summary>
+    public static string Added { get; } = OS.GetName() == "Android" ? OS.GetSystemDir(OS.SystemDir.Documents, sharedStorage: false) : Own;
+
+    /// <summary>The player's own folder: RecompLauncher's, or Godot's user folder.</summary>
+    private static string Own => System.Environment.GetEnvironmentVariable(LauncherFolder) is { Length: > 0 } named
         ? named
         : ProjectSettings.GlobalizePath("user://");
 

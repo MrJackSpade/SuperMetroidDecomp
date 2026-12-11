@@ -99,7 +99,7 @@ public partial class AudioDirector : Node
     {
         if (!_loadedMusic.TryGetValue((path, loops), out AudioStream? stream))
         {
-            stream = _session.Content.LoadMusic(path, loops);
+            stream = _session.Content.LoadMusic(path, loops, PlayerFiles.Added);
             _loadedMusic[(path, loops)] = stream;
         }
 

@@ -109,6 +109,46 @@ public sealed class AssetsPreparationChecks
         Expect.False(File.Exists(place.Assets.MadeFile));
     }
 
+    /// <summary>
+    /// Before the assets are made again, the player's tracks put in them by the old guide are moved to the same places in
+    /// the player's folder, which the making does not touch (#4861); the assets' own files are left to the making.
+    /// </summary>
+    [Check]
+    public void ThePlayersTracksAreMovedOutOfTheAssetsBeforeTheyAreMadeAgain()
+    {
+        using var place = new Place();
+        place.Run("--prepare", $"--source={place.File("rom.bin", [1, 2, 3])}");
+        place.InAssets("music/hum.pcm", [7, 7]);
+        place.InAssets("music/samus_theme_upper_crateria/samus_theme.wav", [8]);
+        place.InAssets("music/hum.ogg", [9]);
+
+        (int code, _) = place.Run("--prepare", $"--source={place.File("other.bin", [4, 5])}");
+
+        Expect.Equal(0, code);
+        Expect.True(File.ReadAllBytes(Path.Combine(place.Assets.PlayersFolder, "music/hum.pcm")).SequenceEqual(new byte[] { 7, 7 }), "the track was moved to the player's folder");
+        Expect.True(File.ReadAllBytes(Path.Combine(place.Assets.PlayersFolder, "music/samus_theme_upper_crateria/samus_theme.wav")).SequenceEqual(new byte[] { 8 }), "a track in a folder was moved to the same folder");
+        Expect.False(File.Exists(Path.Combine(place.Assets.Folder, "music/hum.pcm")), "the track left the assets");
+        Expect.True(File.Exists(Path.Combine(place.Assets.Folder, "music/hum.ogg")), "the assets' own music is the making's");
+        Expect.False(File.Exists(Path.Combine(place.Assets.PlayersFolder, "music/hum.ogg")), "nothing but the player's tracks moved");
+    }
+
+    /// <summary>A track whose place in the player's folder holds another file stops the making, which would delete it (#4861).</summary>
+    [Check]
+    public void ATrackWhosePlaceHoldsAnotherFileStopsTheMaking()
+    {
+        using var place = new Place();
+        place.Run("--prepare", $"--source={place.File("rom.bin", [1, 2, 3])}");
+        place.InAssets("music/hum.pcm", [7, 7]);
+        Directory.CreateDirectory(Path.Combine(place.Assets.PlayersFolder, "music"));
+        File.WriteAllBytes(Path.Combine(place.Assets.PlayersFolder, "music/hum.pcm"), [6]);
+
+        (int code, _) = place.Run("--prepare", $"--source={place.File("other.bin", [4, 5])}");
+
+        Expect.Equal(1, code);
+        Expect.True(File.Exists(Path.Combine(place.Assets.Folder, "music/hum.pcm")), "the track was left where it was");
+        Expect.Equal(1, place.Maker.Makings);
+    }
+
     [Check]
     public void OnlyTheGamesOwnFlagAsksForTheStep()
     {
@@ -125,7 +165,7 @@ public sealed class AssetsPreparationChecks
         public Place()
         {
             Directory.CreateDirectory(_root);
-            Assets = new InstalledAssets(Maker, Path.Combine(_root, "assets"));
+            Assets = new InstalledAssets(Maker, Path.Combine(_root, "assets"), Path.Combine(_root, "player"));
         }
 
         public StandInMaker Maker { get; } = new();
@@ -134,6 +174,14 @@ public sealed class AssetsPreparationChecks
 
         /// <summary>What the last run wrote to the error stream.</summary>
         public string Errors { get; private set; } = "";
+
+        /// <summary>Writes a file at <paramref name="path"/> within the assets, as a player put their track there by the old guide.</summary>
+        public void InAssets(string path, byte[] bytes)
+        {
+            string file = Path.Combine(Assets.Folder, path);
+            Directory.CreateDirectory(Path.GetDirectoryName(file) ?? Assets.Folder);
+            System.IO.File.WriteAllBytes(file, bytes);
+        }
 
         public string File(string name, byte[] bytes)
         {

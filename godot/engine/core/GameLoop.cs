@@ -102,7 +102,7 @@ public partial class GameLoop : Node
             // makes them without a window and ends (#4672).
             // Either says what it does in the setup's words, in the language of the player's settings, as kept from an
             // earlier time (#4834).
-            var assets = new InstalledAssets(definition.AssetsMaker, ContentLibrary.InstalledFolder);
+            var assets = new InstalledAssets(definition.AssetsMaker, ContentLibrary.InstalledFolder, PlayerFiles.Added);
             GameText SetupText() => assets.Maker.Words(new LayeredSettings(Options.Load(PlayerFiles.PathOf("options.json"), definition.StandardBindings).Settings));
             string[] arguments = OS.GetCmdlineUserArgs();
             if (AssetsPreparation.IsAsked(arguments))

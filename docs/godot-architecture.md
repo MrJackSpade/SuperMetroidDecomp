@@ -487,6 +487,11 @@ placed from the `ShownView` and fills the display, not the standard screen.
   one place (`Engine.Core.PlayerFiles`): Godot's user folder, or the data folder RecompLauncher names in
   `RECOMPLAUNCHER_DATA` when it starts the game, so that the launcher moves, backs up and uninstalls the game with
   them (#4669). A new kind of the player's file is put there through `PlayerFiles.PathOf`, never by `user://`.
+- What the player adds for the game to read, their own music first (#4861), is read from `PlayerFiles.Added`: their own
+  folder, or on Android the game's folder of the device's storage, which a computer reaches and Godot's user folder it
+  does not. Nothing of the player's is read from the assets, which are the game's and are made again with each update;
+  before they are, any of the player's tracks found in them, put there by the old guide, are moved to the same places
+  in that folder (`InstalledAssets`).
   What the launcher needs from a release is in `godot/recomplauncher.json`, which the release puts at the top of
   the Windows zip: how it starts the game, the ROM it asks the player for and the setup step it runs with it, and
   the settings of the options file it shows on the game's page (#4672). A setting there writes its key in the options

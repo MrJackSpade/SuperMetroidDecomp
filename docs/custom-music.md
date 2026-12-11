@@ -7,21 +7,25 @@ for Super Metroid supply, or a **WAV file** (`.wav`). The game plays your track 
 
 ## Where the tracks go
 
-The game's music is in the `music` folder of its assets:
+Your tracks go in a `music` folder of your own. Make it if it is not there yet:
 
 | Platform | Folder |
 | --- | --- |
-| Windows, Linux | `assets/music/`, beside the game's executable |
-| Android | `Android/data/org.supermetroid.rebirth/files/Documents/assets/music/` on the device's storage |
+| Windows | `%APPDATA%\Godot\app_userdata\Engine\music` |
+| Linux | `~/.local/share/godot/app_userdata/Engine/music` |
+| Started from RecompLauncher | `music` in the game's data folder |
+| Android | `Android/data/org.supermetroid.rebirth/files/Documents/music/` on the device's storage, beside `assets` |
 
-The assets are made from your ROM the first time the game starts, so the folder is there once the game has been run.
+Updates never touch it. The game's own music, which your tracks replace, is in the `music` folder of its assets, made
+from your ROM: look there for the names. Tracks put in `assets/music/` by an earlier version of this guide are moved
+into your `music` folder the next time the game makes its assets.
 
 ## Naming
 
-Name each track exactly as the piece it replaces, with its own ending: to replace `crateria_arrival.ogg`, add
-`crateria_arrival.pcm` (or `crateria_arrival.wav`) beside it. Leave the `.ogg` file where it is.
+Name each track exactly as the piece it replaces, with its own ending: to replace `crateria_arrival.ogg`, put
+`crateria_arrival.pcm` (or `crateria_arrival.wav`) in your `music` folder. Leave the game's `.ogg` file where it is.
 
-- A piece may have a `.pcm` or a `.wav` beside it, never both: the game refuses to play a piece with two.
+- A piece may have a `.pcm` or a `.wav`, never both: the game refuses to play a piece with two.
 - One version of the Samus theme is in a folder of its own: replace it with
   `samus_theme_upper_crateria/samus_theme.pcm`.
 - MSU-1 packs number their tracks (`pack-1.pcm`, `pack-2.pcm`, ...). Use your pack's track list to find which number
@@ -83,8 +87,3 @@ The game decides which pieces loop, as the original does; your file does not.
 - **`.pcm`:** a standard MSU-1 track: `MSU1`, the loop point as a 32-bit little-endian sample number, then 16-bit
   stereo samples at 44,100 Hz. The loop point must lie before the track's end.
 - **`.wav`:** 8- or 16-bit PCM WAV.
-
-## After an update
-
-When a new version makes its assets again, the whole `assets` folder is made afresh, and **your tracks in it are
-deleted**. Keep your tracks in a folder of their own, and copy them back into `assets/music/` after each update.

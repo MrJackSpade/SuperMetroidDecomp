@@ -152,19 +152,45 @@ public sealed class TouchChecks
     [Check]
     public void WithTouchControlsAJumpSpinningTowardAWallJumpsOffIt()
     {
-        Expect.True(SpunAtWall(touch: true) is { State: WallJumpingState, Facing: Rebirth.Shared.Facing.Left },
-            "with the touch controls, she jumped off the wall, facing from it");
-        Expect.False(SpunAtWall(touch: false).State is WallJumpingState, "without them, she spun on");
+        using (GlitchPlay touched = SpunAtWall(touch: true))
+        {
+            Expect.True(touched.Samus is { State: WallJumpingState, Facing: Rebirth.Shared.Facing.Left },
+                "with the touch controls, she jumped off the wall, facing from it");
+        }
+
+        using GlitchPlay untouched = SpunAtWall(touch: false);
+        Expect.False(untouched.Samus.State is WallJumpingState, "without them, she spun on");
+    }
+
+    /// <summary>
+    /// For 300 ms (18 updates) after the touch controls' wall jump, the way away from the wall is held for her though the
+    /// way toward it is held (#4854): she goes on away from it. Then the player's own hold steers her again.
+    /// </summary>
+    [Check]
+    public void TheTouchWallJumpHoldsTheWayAwayFor300Ms()
+    {
+        using GlitchPlay play = SpunAtWall(touch: true);
+        int launched = play.Samus.Position.X.Whole;
+        for (int update = 0; update < 18; update++)
+        {
+            play.Step(GameAction.Right, GameAction.Jump);
+            Expect.True(play.Samus.Input.IsHeld(GameAction.Left) && !play.Samus.Input.IsHeld(GameAction.Right),
+                $"update {update + 1} after the launch, the way away is held for her");
+        }
+
+        Expect.True(play.Samus.Position.X.Whole < launched - 8, $"she went on away from the wall: from {launched} to {play.Samus.Position.X.Whole}");
+        play.Step(GameAction.Right, GameAction.Jump);
+        Expect.True(play.Samus.Input.IsHeld(GameAction.Right) && !play.Samus.Input.IsHeld(GameAction.Left), "after 300 ms, the player's hold steers her");
     }
 
     /// <summary>
     /// Samus run at a wall, spun into a jump toward it, and, once near it, her jump pressed again with the way toward it
-    /// held throughout: her state and the way she faces as the press is played, with the touch controls or without.
+    /// held throughout: the play as the press has been played, with the touch controls or without.
     /// </summary>
-    private static (PlayerState State, Rebirth.Shared.Facing Facing) SpunAtWall(bool touch)
+    private static GlitchPlay SpunAtWall(bool touch)
     {
         const int Wall = 24 * 16;
-        using var play = new GlitchPlay(GlitchRoom.Open("wall", 32, 16, (column, row) => row == 12 || column == 24), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right);
+        var play = new GlitchPlay(GlitchRoom.Open("wall", 32, 16, (column, row) => row == 12 || column == 24), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right);
         Game.Settings.PlayerSettings.TasSync.Set(play.Session.GameLayer, false);
         play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchControls.Name] = touch ? "true" : "false";
         play.Steps(5);
@@ -176,7 +202,7 @@ public sealed class TouchChecks
         play.Step(GameAction.Right);
         Expect.True(play.Samus.State is SpinJumpingState, $"she spins at the wall, in {play.Samus.State.GetType().Name} at {play.Samus.Position}");
         play.Step(GameAction.Right, GameAction.Jump);
-        return (play.Samus.State, play.Samus.Facing);
+        return play;
     }
 
     /// <summary>Until the player sets the scheme, the touch controls are MODERN (#4839).</summary>

@@ -349,8 +349,10 @@ it is remembered.
 - Play the player does not play, a demo, shows no controls on the screen (`PlayingMode.PlayerPlays`,
   `GameHud.ShowsControls`).
 - With the touch controls shown, a fresh jump as Samus spins toward a wall within reach jumps off it, turned from it,
-  with no press of the way away to ready the spin (#4853): too hard on a touch screen. Not while play is held to the
-  cartridge's, and with the touch controls off the wall jump is the cartridge's alone.
+  with no press of the way away to ready the spin (#4853): too hard on a touch screen. For 300 ms after, the
+  way away is held for her in place of whatever is held across (#4854), in the input she plays by
+  (`Samus.HeldAwayIn`, from `InputOfPlay`), so a thumb still toward the wall does not steer her back into it. Not
+  while play is held to the cartridge's, and with the touch controls off the wall jump is the cartridge's alone.
 - Turning to face a way without moving is an action of its own (`GameAction.FaceLeft`, `FaceRight`, read as
   `Player.FaceAsked`): standing or crouched, the player turns as a tap of that way turns them, and does not walk.
 - The system's arrow hides as a controller's button is pressed, and shows again as the mouse moves.

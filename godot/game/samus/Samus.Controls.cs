@@ -1,4 +1,5 @@
 using Engine.Input;
+using Engine.Shared;
 using Game.Data;
 using Game.Settings;
 
@@ -24,6 +25,33 @@ public partial class Samus
     /// game's run. The X-ray scope still goes by the run button itself.
     /// </summary>
     public override bool DashIsHeld => base.DashIsHeld || CartridgePlay.Allows(Room.Session, PlayerSettings.AutoRun);
+
+    /// <summary>For how many updates the touch controls' wall jump holds the way away from its wall for her: 300 ms (#4854).</summary>
+    private const int HeldAwayUpdates = 18;
+
+    /// <summary>The way away from the wall the touch controls' wall jump launched her from, and the played updates left that it is held for her.</summary>
+    private (Facing Away, int Updates) _heldAway;
+
+    /// <summary>
+    /// Holds the way she now faces, away from the wall the touch controls' wall jump launched her from, for her next
+    /// <see cref="HeldAwayUpdates"/> played updates (#4854): a hold toward the wall, which a thumb on the stick cannot let
+    /// go of in time, does not steer her back into it, and the player has that long to choose the way on.
+    /// </summary>
+    internal void HoldAwayFromWall() => _heldAway = (Facing, HeldAwayUpdates);
+
+    /// <summary>
+    /// The input of a played update as she plays it: while the way away from a wall is held for her
+    /// (<see cref="HoldAwayFromWall"/>), that way is held in place of whatever the player holds across. Asked once each
+    /// played update, which counts the hold down.
+    /// </summary>
+    internal GameInput HeldAwayIn(GameInput input)
+    {
+        if (_heldAway.Updates <= 0)
+            return input;
+        _heldAway.Updates--;
+        GameAction away = _heldAway.Away == Facing.Right ? GameAction.Right : GameAction.Left;
+        return input.Without(GameAction.Left).Without(GameAction.Right).With([away], []);
+    }
 
     /// <summary>What the HUD shows as selected: in the GBA style the item chosen, otherwise the one in her hand.</summary>
     public string ShownSelected => _style == ControlStyle.Kind.Gba ? _chosen : Selected;

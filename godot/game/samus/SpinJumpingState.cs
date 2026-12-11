@@ -331,7 +331,8 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// the spin ready from the next update, for as long as its ready picture lasts; ready, a fresh press of the jump
     /// with the wall still there jumps off it. With the touch controls shown, a fresh press of the jump as she spins
     /// toward a wall within reach jumps off it at once, turned from it, with no press of the way away to ready the spin
-    /// (#4853): too hard on a touch screen. Not while play is held to the cartridge's.
+    /// (#4853): too hard on a touch screen. The way away is then held for her a while (#4854). Not while play is held
+    /// to the cartridge's.
     /// </summary>
     private OffWall JumpsOffWall(Player owner)
     {
@@ -352,7 +353,11 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         {
             OffWall turned = Launch(owner, ahead);
             if (turned != OffWall.No)
+            {
                 owner.TurnAround();
+                samus.HoldAwayFromWall();
+            }
+
             return turned;
         }
 

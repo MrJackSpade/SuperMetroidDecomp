@@ -44,6 +44,10 @@ jobs:
       RELEASE_VERSION: ${{ needs.version.outputs.version }}
       RELEASE_CODE: ${{ needs.version.outputs.code }}
       GH_TOKEN: ${{ github.token }}
+      # The runner's Android SDK is hidden from Godot: given one, its editor starts an adb server, which holds the step's
+      # output open and never ends, so the step never ends either. Nothing here builds for Android.
+      ANDROID_HOME: ''
+      ANDROID_SDK_ROOT: ''
     defaults:
       run:
         shell: pwsh

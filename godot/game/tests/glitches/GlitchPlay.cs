@@ -156,6 +156,19 @@ public sealed class GlitchPlay : IDisposable
         _held = [];
     }
 
+    /// <summary>
+    /// Plays <paramref name="count"/> updates with nothing held and a finger on a touch screen at <paramref name="at"/>
+    /// in <paramref name="control"/>'s own coordinates, as the display shows it (#4814).
+    /// </summary>
+    public void TouchAt(Godot.Control control, Godot.Vector2 at, int count)
+    {
+        Godot.Vector2 shown = control.GetGlobalTransformWithCanvas() * at;
+        var finger = new Godot.Vector2I(Godot.Mathf.FloorToInt(shown.X), Godot.Mathf.FloorToInt(shown.Y));
+        for (int update = 0; update < count; update++)
+            Session.Step(new GameInput([], [], touches: [finger]));
+        _held = [];
+    }
+
     /// <summary>Plays <paramref name="count"/> updates with nothing held.</summary>
     public void Steps(int count)
     {

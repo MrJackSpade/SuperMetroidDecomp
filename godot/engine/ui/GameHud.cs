@@ -20,27 +20,35 @@ public abstract partial class GameHud : ScreenLayer
     public abstract void Refresh(GameSession session, Room room);
 
     /// <summary>
-    /// The HUD's controls (#4627): the places on it the pointer presses as buttons, each with the actions it presses, as
-    /// it now shows them. A control pressed by the pointer presses its actions in that update, as the buttons bound to
-    /// them would; touch controls are made of the same (#4814).
+    /// The controls on the screen over play (#4627, #4814): places on the HUD the pointer presses and fingers hold, as it
+    /// now shows them, each holding its actions (<see cref="ScreenControl"/>).
     /// </summary>
-    protected abstract IEnumerable<(Control Area, IReadOnlyList<GameAction> Presses)> Controls { get; }
+    protected abstract IEnumerable<ScreenControl> Controls { get; }
+
+    /// <summary>The actions the fingers held through the controls in the update before.</summary>
+    private IReadOnlySet<GameAction> _heldByFingers = new HashSet<GameAction>();
 
     /// <summary>
-    /// <paramref name="input"/> with the actions pressed of the control the pointer pressed on, if it pressed on one,
-    /// which play is then played with.
+    /// <paramref name="input"/> with the actions the controls shown hold, which play is then played with: held by the
+    /// fingers on them, newly pressed where the fingers did not hold them in the update before, as a button's are; and
+    /// held and pressed by the pointer for the update it is pressed on one, each press of it a press of its own.
     /// </summary>
-    public GameInput WithControlsPressed(GameInput input)
+    public GameInput WithControlsHeld(GameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (!input.Pointer.Pressed)
-            return input;
-        foreach ((Control area, IReadOnlyList<GameAction> presses) in Controls)
+        var byFingers = new HashSet<GameAction>();
+        var byPointer = new HashSet<GameAction>();
+        foreach (ScreenControl control in Controls)
         {
-            if (area.IsVisibleInTree() && input.Pointer.IsOver(area, new Rect2(Vector2.Zero, area.Size)))
-                return input.With([], presses);
+            if (!control.IsVisibleInTree())
+                continue;
+            byFingers.UnionWith(control.HeldBy([.. input.Touches.Select(finger => Pointer.OnItem(control, finger))]));
+            if (input.Pointer is { Pressed: true, At: { } pressedAt } && control.HeldBy([Pointer.OnItem(control, pressedAt)]) is { Count: > 0 } clicked)
+                byPointer.UnionWith(clicked);
         }
 
-        return input;
+        var pressed = byFingers.Where(action => !_heldByFingers.Contains(action)).Union(byPointer).ToList();
+        _heldByFingers = byFingers;
+        return byFingers.Count == 0 && byPointer.Count == 0 ? input : input.With(byFingers.Union(byPointer), pressed);
     }
 }

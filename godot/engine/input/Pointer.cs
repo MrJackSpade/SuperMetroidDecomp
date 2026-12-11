@@ -27,10 +27,17 @@ public sealed record Pointer(Vector2I? At, bool Moved, bool Pressed, bool Back, 
     /// the pixel it is in, carried through every transform between the display and the item. None while it has not
     /// been seen.
     /// </summary>
-    public Vector2? On(CanvasItem item)
+    public Vector2? On(CanvasItem item) => At is { } at ? OnItem(item, at) : null;
+
+    /// <summary>
+    /// Where the pixel <paramref name="pixel"/> of the display stands in the coordinates <paramref name="item"/> lays out
+    /// its own children in: its middle, carried through every transform between the display and the item. As a pointer
+    /// stands there, and a finger (<see cref="GameInput.Touches"/>).
+    /// </summary>
+    public static Vector2 OnItem(CanvasItem item, Vector2I pixel)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return At is { } at ? item.GetGlobalTransformWithCanvas().AffineInverse() * (at + new Vector2(0.5f, 0.5f)) : null;
+        return item.GetGlobalTransformWithCanvas().AffineInverse() * (pixel + new Vector2(0.5f, 0.5f));
     }
 
     /// <summary>

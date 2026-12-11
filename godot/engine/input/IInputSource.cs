@@ -23,4 +23,11 @@ public interface IInputSource
     /// never seen for a source that gives no pointer, as a demo or a scripted run gives none.
     /// </summary>
     Pointer TakePointer() => Pointer.None;
+
+    /// <summary>
+    /// Where each finger on a touch screen is now, in the game's pixels across the whole display, together with each that
+    /// went down since the last call and has come up again, where it came up, so that a tap between two updates is still
+    /// seen once (#4814); none for a source that gives no fingers.
+    /// </summary>
+    IReadOnlyList<Godot.Vector2I> TakeTouches() => [];
 }

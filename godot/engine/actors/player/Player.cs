@@ -485,6 +485,25 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
     }
 
     /// <summary>
+    /// Which way the player asks to face without moving (#4814): -1 left, 1 right, 0 neither. It is asked by
+    /// <see cref="GameAction.FaceLeft"/> or <see cref="GameAction.FaceRight"/> held alone, with no way across held; both
+    /// held ask neither.
+    /// </summary>
+    public int FaceAsked
+    {
+        get
+        {
+            if (_input.IsHeld(GameAction.Left) || _input.IsHeld(GameAction.Right))
+                return 0;
+            bool right = _input.IsHeld(GameAction.FaceRight), left = _input.IsHeld(GameAction.FaceLeft);
+            return right == left ? 0 : right ? 1 : -1;
+        }
+    }
+
+    /// <summary>Whether the player asks to face the way behind them without moving (<see cref="FaceAsked"/>).</summary>
+    public bool AsksToFaceBehind => FaceAsked != 0 && (FaceAsked > 0) != (Facing == Facing.Right);
+
+    /// <summary>
     /// How the player's body meets terrain: stopped by terrain and solids, held up by sloped ground under its middle
     /// column where the slope's tile says it holds things so, and climbing such ground as steeply as the player can,
     /// on the ground and in the air alike. Every move and test of the player's body uses it. The game's definition may

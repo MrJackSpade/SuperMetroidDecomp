@@ -330,8 +330,15 @@ it is remembered.
   with its cursor, its look and its sound; a press on a choice marks it and takes it, as confirming it does
   (`Pointer.Asks`). A pointer at rest asks nothing, so it never takes a choice back from the buttons. Asking to go back
   is cancel's (`GameInput.AsksBack`).
-- The HUD's controls are places on it the pointer presses as buttons, each pressing actions for the update, which play
-  is then played with (`GameHud.WithControlsPressed`); an action pressed only so is given by no button.
+- The fingers on a touch screen are part of an update's input too (`GameInput.Touches`, #4814): the pixel of the
+  display each stands in, and one that touched and let go between two updates is still given once. Recordings write
+  them as they change.
+- The controls on the screen over play are `ScreenControl`s laid out by the HUD: each holds actions while a finger is
+  on it, and for the update the pointer is pressed on it, each newly pressed as a button's are; play is then played
+  with them (`GameHud.WithControlsHeld`). An action held only so is given by no button. The HUD's own parts are the
+  simplest (`AreaControl`); the controls laid over play on a touch screen are this game's (`TouchOverlay`).
+- Turning to face a way without moving is an action of its own (`GameAction.FaceLeft`, `FaceRight`, read as
+  `Player.FaceAsked`): standing or crouched, the player turns as a tap of that way turns them, and does not walk.
 - The system's arrow hides as a controller's button is pressed, and shows again as the mouse moves.
 
 ## Audio

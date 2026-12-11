@@ -60,6 +60,12 @@ public sealed partial class RecordingLine
     /// <summary>The steps the pointer's wheel turned; with <see cref="Held"/>, in an update it turned in, none in one it did not.</summary>
     public int? Wheel { get; set; }
 
+    /// <summary>
+    /// Where the fingers on a touch screen are (#4814), each across and down; with <see cref="Held"/>, in an update they
+    /// are not as they were in the update before, and none in one they are.
+    /// </summary>
+    public List<List<int>>? Touches { get; set; }
+
     /// <summary>The scene of the room the player came into.</summary>
     public string? Room { get; set; }
 

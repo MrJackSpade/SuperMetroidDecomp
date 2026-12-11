@@ -34,8 +34,10 @@ public sealed class CrouchingState : PlayerState
         bool up = input.WasPressed(GameAction.Up);
         RefusedTaller = false;
 
-        // A turn is made aiming as the player aimed before it: what is held with the way behind aims nothing.
-        if (!up && input.WasPressed(owner.Facing == Facing.Right ? GameAction.Left : GameAction.Right))
+        // A turn is made aiming as the player aimed before it: what is held with the way behind aims nothing. Asked to
+        // face the way behind without moving (#4814), the player turns crouched, as for that way pressed.
+        if (!up && (input.WasPressed(owner.Facing == Facing.Right ? GameAction.Left : GameAction.Right)
+            || (owner.AsksToFaceBehind && input.WasPressed(owner.Facing == Facing.Right ? GameAction.FaceLeft : GameAction.FaceRight))))
             return new TurningState(crouched: true);
         owner.AimFromInput();
         if (up)

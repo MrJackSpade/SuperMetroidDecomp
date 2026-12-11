@@ -4,7 +4,8 @@ namespace Engine.Input;
 
 /// <summary>
 /// What the player is asking for in one update: the actions held, the actions newly pressed since the update before,
-/// the devices' buttons that went down since then, and the pointer (<see cref="Pointer"/>). Made once per update by the
+/// the devices' buttons that went down since then, the pointer (<see cref="Pointer"/>) and the fingers on a touch screen
+/// (<see cref="Touches"/>). Made once per update by the
 /// <see cref="InputSampler"/> and the same for everything that reads it.
 /// </summary>
 public sealed class GameInput
@@ -20,13 +21,24 @@ public sealed class GameInput
     /// <param name="pressed">The actions newly pressed.</param>
     /// <param name="buttonsPressed">The devices' buttons that went down, in the order they went down (<see cref="ButtonsPressed"/>); none when not given.</param>
     /// <param name="pointer">The pointer (<see cref="Pointer"/>); one never seen when not given.</param>
-    public GameInput(IEnumerable<GameAction> held, IEnumerable<GameAction> pressed, IEnumerable<string>? buttonsPressed = null, Pointer? pointer = null)
+    /// <param name="touches">The fingers on a touch screen (<see cref="Touches"/>); none when not given.</param>
+    public GameInput(
+        IEnumerable<GameAction> held, IEnumerable<GameAction> pressed, IEnumerable<string>? buttonsPressed = null, Pointer? pointer = null,
+        IEnumerable<Godot.Vector2I>? touches = null)
     {
         _held = [.. held];
         _pressed = [.. pressed];
         ButtonsPressed = [.. buttonsPressed ?? []];
         Pointer = pointer ?? Pointer.None;
+        Touches = [.. touches ?? []];
     }
+
+    /// <summary>
+    /// The fingers on a touch screen in this update (#4814): the pixel of the display each stands in, with each that
+    /// touched since the update before and has let go, where it let go. Controls on the screen are held by them
+    /// (<see cref="Ui.ScreenControl"/>).
+    /// </summary>
+    public IReadOnlyList<Godot.Vector2I> Touches { get; }
 
     /// <summary>The pointer in this update: where it stands and what was asked of it since the update before.</summary>
     public Pointer Pointer { get; }
@@ -63,11 +75,11 @@ public sealed class GameInput
     public bool AsksBack => WasPressed(GameAction.Cancel) || Pointer.Back;
 
     /// <summary>This input with <paramref name="action"/> neither held nor pressed, as for something that must not see it.</summary>
-    public GameInput Without(GameAction action) => new(_held.Remove(action), _pressed.Remove(action), ButtonsPressed, Pointer);
+    public GameInput Without(GameAction action) => new(_held.Remove(action), _pressed.Remove(action), ButtonsPressed, Pointer, Touches);
 
     /// <summary>This input with <paramref name="held"/> held as well, and <paramref name="pressed"/> pressed as well.</summary>
     public GameInput With(IEnumerable<GameAction> held, IEnumerable<GameAction> pressed) =>
-        new(_held.Union(held), _pressed.Union(pressed), ButtonsPressed, Pointer);
+        new(_held.Union(held), _pressed.Union(pressed), ButtonsPressed, Pointer, Touches);
 
     /// <summary>Whether exactly the same actions are held in this input as in <paramref name="other"/>.</summary>
     public bool HoldsSameAs(GameInput other)

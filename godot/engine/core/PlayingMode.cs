@@ -112,7 +112,7 @@ public partial class PlayingMode : GameMode, IRoomPlay
 
     /// <summary>
     /// The input the update being played, or the last one played, is played with: with what the pointer pressed of the
-    /// HUD's controls (<see cref="GameHud.WithControlsPressed"/>), as a pause made for the update reads it.
+    /// HUD's controls held (<see cref="GameHud.WithControlsHeld"/>), as a pause made for the update reads it.
     /// </summary>
     public GameInput UpdateInput => _input;
 
@@ -164,8 +164,8 @@ public partial class PlayingMode : GameMode, IRoomPlay
     {
         _handedToMessage = false;
 
-        // The HUD's controls the pointer pressed are pressed for the whole update (#4627).
-        input = _hud?.WithControlsPressed(input) ?? input;
+        // What the controls on the screen hold is held for the whole update (#4627, #4814).
+        input = _hud?.WithControlsHeld(input) ?? input;
         (_terms, _input) = (terms, input);
 
         // The player's state plays its part in the update's beginning first: what it gives way to is the state the

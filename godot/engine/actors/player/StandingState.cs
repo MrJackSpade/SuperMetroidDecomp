@@ -100,7 +100,19 @@ public sealed class StandingState : PlayerState
         if (owner.Values.CanCrouch && owner.Input.WasPressed(GameAction.Down))
             return owner.Crouch();
         if (owner.Intent == 0)
+        {
+            // Asked to face the way behind without moving (#4814), the player turns as for a press of that way let go:
+            // the turn ends standing.
+            if (owner.AsksToFaceBehind)
+            {
+                if (owner.Values.TurnPictures.Length > 0)
+                    return new TurningState();
+                owner.TurnAround();
+                return this;
+            }
+
             return owner.Aim == Aim.Forward ? null : this;
+        }
         if ((owner.Intent > 0) == (owner.Facing == Rebirth.Shared.Facing.Right))
             return new RunningState();
         if (owner.Values.TurnPictures.Length > 0)

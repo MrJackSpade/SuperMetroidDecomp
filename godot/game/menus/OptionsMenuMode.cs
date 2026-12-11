@@ -120,8 +120,8 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>Why the last import of a sprite sheet failed; null while none has.</summary>
     private string? _importFailure;
 
-    /// <summary>Whether a setting of the window was changed, which over play keeps the options as they are at home.</summary>
-    private bool _windowChanged;
+    /// <summary>Whether a setting of the machine's (the window, the touch controls) was changed, which over play keeps the options as they are at home.</summary>
+    private bool _machineChanged;
 
     private OptionsMenuMode(GameMode? over, GraphicsPreview? preview, string room, bool debugOnly = false)
     {
@@ -303,6 +303,7 @@ public partial class OptionsMenuMode : GameMode
 
                 // A layout of the player's own for a controller Godot reads wrongly, made on Windows alone (#4753).
                 .. (OptionsRow[])(Godot.OS.GetName() == "Windows" ? [new("ADVANCED", () => "", Opens: "ADVANCED")] : []),
+                .. TouchRows(),
             ], Values: ControlsValueX),
             new("GAMEPLAY",
             [
@@ -353,6 +354,7 @@ public partial class OptionsMenuMode : GameMode
                 .. GlitchBeams.All.Select(glitch => Toggle(glitch.Name, () => GlitchBeams.IsOn(Session.Player.Inventory, glitch.Beams),
                     on => GlitchBeams.Switch(Session.Player.Inventory, glitch.Beams, on))),
             ], Subheading: _room.Length > 0 ? _room : null),
+            .. TouchMappingPage(),
             new("MAPPING",
             [
                 .. ButtonMapping.Rows(PlayerSettings.ControlStyle.In(settings))
@@ -393,20 +395,77 @@ public partial class OptionsMenuMode : GameMode
         [
             // The shape holds in full screen too (#4645); the size there is the screen's own.
             new("ASPECT RATIO", () => PlayerSettings.AspectRatio.In(settings),
-                by => SetWindow(() => PlayerSettings.AspectRatio.Step(settings, Session.Options.Settings, by))),
+                by => SetMachine(() => PlayerSettings.AspectRatio.Step(settings, Session.Options.Settings, by))),
             new("RESOLUTION", () => PlayerSettings.ResolutionOf(settings).In(settings),
-                by => SetWindow(() => PlayerSettings.ResolutionOf(settings).Step(settings, Session.Options.Settings, by)),
+                by => SetMachine(() => PlayerSettings.ResolutionOf(settings).Step(settings, Session.Options.Settings, by)),
                 () => PlayerSettings.FullScreen.In(settings)),
             Toggle("FULL SCREEN", () => PlayerSettings.FullScreen.In(settings),
-                on => SetWindow(() => PlayerSettings.FullScreen.Set(Session.Options.Settings, on))),
+                on => SetMachine(() => PlayerSettings.FullScreen.Set(Session.Options.Settings, on))),
         ];
     }
 
-    /// <summary>Sets a setting of the window, noting that the options are to be kept.</summary>
-    private void SetWindow(Action set)
+    /// <summary>
+    /// On Android, the rows of the controls laid over play on a touch screen (#4814): TOUCH CONTROLS, on or off as they are
+    /// now, and under it their SCHEME and the MAPPING of CLASSIC's buttons. They are the machine's, as the window's rows are.
+    /// </summary>
+    private OptionsRow[] TouchRows()
+    {
+        if (!Godot.OS.HasFeature("android"))
+            return [];
+        LayeredSettings settings = Session.Settings;
+        return
+        [
+            Toggle("TOUCH CONTROLS", () => PlayerSettings.TouchControlsShown(settings),
+                on => SetMachine(() => PlayerSettings.TouchControls.Set(Session.Options.Settings, on))),
+            new("SCHEME", () => PlayerSettings.TouchScheme.In(settings),
+                by => SetMachine(() => PlayerSettings.TouchScheme.Step(settings, Session.Options.Settings, by)), Sub: true),
+            new("MAPPING", () => "", Opens: TouchMappingHeading, Sub: true),
+        ];
+    }
+
+    /// <summary>The heading of the page that maps CLASSIC's buttons laid over play.</summary>
+    private const string TouchMappingHeading = "TOUCH MAPPING";
+
+    /// <summary>CLASSIC's buttons laid over play that may be mapped, each by its words and the cartridge's control it stands for.</summary>
+    private static readonly (string Name, string Control)[] TouchButtons =
+        [("A", Controls.A), ("B", Controls.B), ("X", Controls.X), ("Y", Controls.Y), ("L", Controls.L), ("R", Controls.R), ("SELECT", Controls.Select)];
+
+    /// <summary>
+    /// On Android, the page that maps CLASSIC's buttons laid over play (#4814): each button's row steps through the actions
+    /// the Mapping page offers but the directions, and RESET TO DEFAULT puts each back on what the player has on its
+    /// control. The machine's, as the buttons are.
+    /// </summary>
+    private OptionsPage[] TouchMappingPage()
+    {
+        if (!Godot.OS.HasFeature("android"))
+            return [];
+        LayeredSettings settings = Session.Settings;
+        (string Name, GameAction Action)[] choices = [.. ButtonMapping.Rows(PlayerSettings.ControlStyle.Choices[0]).Where(row => !GameAction.Directions.Contains(row.Action))];
+        int At(string control) => Array.FindIndex(choices, choice => choice.Action == PlayerSettings.TouchActionOf(settings, Session.Options, control));
+        return
+        [
+            new(TouchMappingHeading,
+            [
+                .. TouchButtons.Select(button => new OptionsRow(button.Name, () => At(button.Control) is var at and >= 0 ? choices[at].Name : "NONE",
+                    by => SetMachine(() => Session.Options.Settings[PlayerSettings.TouchMappingName(button.Control)] =
+                        choices[(((Math.Max(0, At(button.Control)) + by) % choices.Length) + choices.Length) % choices.Length].Action.Name))),
+                new("RESET TO DEFAULT", () => "", OnConfirm: () => SetMachine(() =>
+                {
+                    foreach ((_, string control) in TouchButtons)
+                        Session.Options.Settings.Remove(PlayerSettings.TouchMappingName(control));
+                })),
+            ], Within: "CONTROLS", Values: TouchMappingValueX),
+        ];
+    }
+
+    /// <summary>Where the Touch Mapping page's list stands its actions across: clear of SELECT, the longest of them, SELECT SUPER, ending within the screen.</summary>
+    private const int TouchMappingValueX = 120;
+
+    /// <summary>Sets a setting of the machine's, as the window's are, noting that the options are to be kept.</summary>
+    private void SetMachine(Action set)
     {
         set();
-        _windowChanged = true;
+        _machineChanged = true;
     }
 
     /// <summary>The folders that hold presets, the filters folder itself first, whether or not it holds any.</summary>
@@ -836,7 +895,7 @@ public partial class OptionsMenuMode : GameMode
         assists.Save();
 
         // Buttons bound and the window set over play are kept as they are at home: they are the machine's, not the game's.
-        if (!AtHomeScreen && (_mapping is { Changed: true } || _windowChanged))
+        if (!AtHomeScreen && (_mapping is { Changed: true } || _machineChanged))
             Session.Options.Save();
 
         // The game's settings set over play are kept with its save as the menu is left, and only then: going back to

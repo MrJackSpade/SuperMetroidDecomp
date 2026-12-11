@@ -1,4 +1,5 @@
 using Engine.Core;
+using Engine.Input;
 
 namespace Game.Settings;
 
@@ -106,6 +107,44 @@ public static class PlayerSettings
     }
 
     private static int Whole(string number) => int.Parse(number, System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// TOUCH CONTROLS (#4814): the controls laid over play on a touch screen. The machine's, as the buttons are; until the
+    /// player sets it, they are laid over play where the game runs on Android and no controller is connected
+    /// (<see cref="TouchControlsShown"/>).
+    /// </summary>
+    public static readonly FlagSetting TouchControls = new("touch_controls", fallback: false);
+
+    /// <summary>The scheme of the controls laid over play (#4814): CLASSIC, the cartridge's controller, or MODERN, a stick, shoot and jump.</summary>
+    public static readonly ChoiceSetting TouchScheme = new("touch_scheme", ["CLASSIC", "MODERN"]);
+
+    /// <summary>
+    /// The action of play CLASSIC's button for the cartridge's control <paramref name="control"/> holds (#4814): the one
+    /// the player mapped it to on the TOUCH MAPPING page, the machine's as the buttons are, or, while it is not mapped, the
+    /// one the player has on that control; none where there is neither.
+    /// </summary>
+    public static GameAction? TouchActionOf(LayeredSettings settings, Options options, string control)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(options);
+        return settings.Find(TouchMappingName(control)) is { } mapped ? new GameAction(mapped)
+            : Data.Actions.Play.Where(action => options.ControlOf(action.Name) == control).Select(action => (GameAction?)action).FirstOrDefault();
+    }
+
+    /// <summary>The name in the layers of what CLASSIC's button for <paramref name="control"/> is mapped to.</summary>
+    public static string TouchMappingName(string control) => "touch_" + control;
+
+    /// <summary>
+    /// Whether the controls are laid over play now: as <see cref="TouchControls"/> is set, or, while the player has not
+    /// set it, on Android with no controller connected.
+    /// </summary>
+    public static bool TouchControlsShown(LayeredSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return settings.Find(TouchControls.Name) is null
+            ? Godot.OS.HasFeature("android") && Engine.Input.Controllers.Read().Count == 0
+            : TouchControls.In(settings);
+    }
 
     /// <summary>The RetroArch shader preset the picture is drawn through (#4288), by its place in the filters' folder (<see cref="Filters.FilterPresets"/>). Off by default.</summary>
     public static readonly PresetSetting Filter = new("filter");

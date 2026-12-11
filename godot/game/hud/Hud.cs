@@ -89,21 +89,17 @@ public partial class Hud : GameHud
     /// <summary>The strip's picture cut where its three parts begin, made the first time it is drawn.</summary>
     private (Texture2D Picture, int From)[]? _templateParts;
 
-    /// <summary>The controls the pointer presses (#4627): her energy's part of the strip, the map's, and each item's icon by the item.</summary>
-    private readonly Control _energyControl = ControlArea("EnergyControl"), _mapControl = ControlArea("MapControl");
-    private readonly Dictionary<string, Control> _iconControls = new(StringComparer.Ordinal);
+    /// <summary>The strip's controls (#4627): her energy's part of the strip, the map's, and each item's icon by the item.</summary>
+    private readonly AreaControl _energyControl = new() { Name = "EnergyControl", Holds = new HashSet<GameAction> { GameAction.Pause, Actions.PauseOnEquipment } };
+    private readonly AreaControl _mapControl = new() { Name = "MapControl", Holds = new HashSet<GameAction> { GameAction.Pause } };
+    private readonly Dictionary<string, AreaControl> _iconControls = new(StringComparer.Ordinal);
+
+    /// <summary>The controls laid over play on a touch screen (#4814).</summary>
+    private TouchOverlay? _overlay;
 
     /// <inheritdoc/>
-    protected override IEnumerable<(Control Area, IReadOnlyList<GameAction> Presses)> Controls =>
-    [
-        (_energyControl, [GameAction.Pause, Actions.PauseOnEquipment]),
-        (_mapControl, [GameAction.Pause]),
-        .. Actions.HudChoices.Where(choice => _iconControls.ContainsKey(choice.Item))
-            .Select(choice => (_iconControls[choice.Item], (IReadOnlyList<GameAction>)[choice.Action])),
-    ];
-
-    /// <summary>A control's place on the strip, which shows nothing of itself.</summary>
-    private static Control ControlArea(string name) => new() { Name = name, MouseFilter = Control.MouseFilterEnum.Ignore };
+    protected override IEnumerable<ScreenControl> Controls =>
+        [_energyControl, _mapControl, .. _iconControls.Values, .. _overlay?.Controls ?? []];
 
     /// <summary>
     /// How many digits a count of <paramref name="value"/> is shown in, where it has <paramref name="digits"/> and
@@ -213,12 +209,20 @@ public partial class Hud : GameHud
         AddChild(_mapControl);
         foreach (Icon icon in _icons)
         {
-            Control control = ControlArea($"{icon.Selects}Control");
-            control.Size = session.Content.LoadTexture(icon.Picture).GetSize();
-            control.Position = icon.At;
+            GameAction chooses = Actions.HudChoices.Single(choice => choice.Item == icon.Selects).Action;
+            var control = new AreaControl
+            {
+                Name = $"{icon.Selects}Control", Holds = new HashSet<GameAction> { chooses },
+                Size = session.Content.LoadTexture(icon.Picture).GetSize(), Position = icon.At,
+            };
             _iconControls[icon.Selects] = control;
             AddChild(control);
         }
+
+        // The controls over play on a touch screen lie under the screens laid over play, as play does: on the HUD's own
+        // layer, which they keep when the pause raises the strip over its screen.
+        _overlay = new TouchOverlay(session) { Name = "TouchOverlay", Layer = Layer };
+        AddChild(_overlay);
     }
 
     /// <inheritdoc/>
@@ -321,6 +325,7 @@ public partial class Hud : GameHud
             _timer.Visible = escape.IsShown;
 
         GetNode<HudCanvas>("Canvas").Show(pictures, marks);
+        (_overlay ?? throw new InvalidOperationException("The HUD has not been presented.")).Refresh(session);
         ShowWhiteOut(escape.Whitened);
 
         // A count is drawn in its digits, or in more, as far as its most, a digit further left for each it needs.

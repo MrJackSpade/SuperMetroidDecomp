@@ -1,0 +1,142 @@
+using Engine.Actors;
+using Engine.Core;
+using Engine.Input;
+using Engine.Shared;
+using Engine.Tests;
+using Engine.Ui;
+using Game.Data;
+using Godot;
+
+namespace Game.Tests.Glitches;
+
+/// <summary>
+/// The controls over play on a touch screen (#4814): MODERN's stick turns Samus without moving her in its inner zone,
+/// moves her in its middle and runs her in its outer, and its buttons and CLASSIC's are held by the fingers on them.
+/// </summary>
+public sealed class TouchChecks
+{
+    /// <summary>
+    /// Asked to face left, held, while standing facing right, she turns as a tap of left turns her, the turn's own drift
+    /// and nothing more, and stands: she does not walk.
+    /// </summary>
+    [Check]
+    public void FacingTheWayBehindTurnsHerAsATapDoes()
+    {
+        (int tapped, _) = Turned(crouched: false, faced: false);
+        (int faced, string state) = Turned(crouched: false, faced: true);
+        Expect.Equal(tapped, faced, "she stands where a tap of left leaves her");
+        Expect.Equal(nameof(StandingState), state, "she stands");
+    }
+
+    /// <summary>Asked to face left, held, while crouched facing right, she turns crouched as a tap of left turns her, and stays crouched.</summary>
+    [Check]
+    public void FacingTheWayBehindCrouchedTurnsHerAsATapDoes()
+    {
+        (int tapped, _) = Turned(crouched: true, faced: false);
+        (int faced, string state) = Turned(crouched: true, faced: true);
+        Expect.Equal(tapped, faced, "she crouches where a tap of left leaves her");
+        Expect.Equal(nameof(CrouchingState), state, "she crouches");
+    }
+
+    /// <summary>
+    /// Where Samus stands across, and in what state, after 30 updates turned left from facing right, standing or crouched:
+    /// by face left held throughout, or by left tapped on the first; checking she faces left.
+    /// </summary>
+    private static (int X, string State) Turned(bool crouched, bool faced)
+    {
+        using GlitchPlay play = Play();
+        play.Steps(10);
+        if (crouched)
+        {
+            play.Step(GameAction.Down);
+            play.Steps(10);
+        }
+
+        for (int update = 0; update < 30; update++)
+            play.Step(faced ? [GameAction.FaceLeft] : update == 0 ? [GameAction.Left] : []);
+        Expect.Equal(Rebirth.Shared.Facing.Left, play.Samus.Facing, "she faces left");
+        return (play.Samus.Position.X.Whole, play.Samus.State.GetType().Name);
+    }
+
+    /// <summary>The stick's zones hold, by how far it is pulled: the inner turns and aims, the middle moves, the outer runs.</summary>
+    [Check]
+    public void TheSticksZonesTurnMoveAndRun()
+    {
+        Expect.Equal("", Names(TouchStick.HeldPulled(new Vector2(1, 0))), "pulled hardly at all, nothing");
+        Expect.Equal("face_left", Names(TouchStick.HeldPulled(new Vector2(-8, 0))), "inner, left");
+        Expect.Equal("angle_up,face_right", Names(TouchStick.HeldPulled(new Vector2(6, -6))), "inner, up and right");
+        Expect.Equal("angle_down,face_left", Names(TouchStick.HeldPulled(new Vector2(-6, 6))), "inner, down and left");
+        Expect.Equal("up", Names(TouchStick.HeldPulled(new Vector2(0, -9))), "inner, up");
+        Expect.Equal("down", Names(TouchStick.HeldPulled(new Vector2(0, 9))), "inner, down");
+        Expect.Equal("left", Names(TouchStick.HeldPulled(new Vector2(-20, 0))), "middle, left");
+        Expect.Equal("right,up", Names(TouchStick.HeldPulled(new Vector2(15, -15))), "middle, up and right");
+        Expect.Equal("left,run", Names(TouchStick.HeldPulled(new Vector2(-38, 0))), "outer, left");
+    }
+
+    /// <summary>
+    /// On MODERN, a finger on the stick's middle zone moves her left, on its inner zone turns her, and on JUMP jumps; on
+    /// CLASSIC, the d-pad held left moves her.
+    /// </summary>
+    [Check]
+    public void FingersOnTheControlsHoldThem()
+    {
+        using GlitchPlay play = Play();
+        play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchControls.Name] = "true";
+        play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchScheme.Name] = "MODERN";
+        play.Steps(10);
+
+        Control stick = Overlay(play, "Stick");
+        Vector2 middle = stick.Size / 2;
+        play.TouchAt(stick, middle + new Vector2(-8, 0), 30);
+        Expect.Equal(Rebirth.Shared.Facing.Left, play.Samus.Facing, "the inner zone turned her left");
+        Expect.Equal(Turned(crouched: false, faced: false).X, play.Samus.Position.X.Whole, "the inner zone turned her as a tap of left does, and did not walk her");
+        Expect.True(play.Samus.State is StandingState, $"the inner zone left her standing, in {play.Samus.State.GetType().Name}");
+
+        int turned = play.Samus.Position.X.Whole;
+        play.TouchAt(stick, middle + new Vector2(-20, 0), 30);
+        Expect.True(play.Samus.Position.X.Whole < turned, "the middle zone moved her left");
+
+        play.Steps(20);
+        int y = play.Samus.Position.Y.Whole;
+        play.TouchAt(Overlay(play, "JUMP"), Overlay(play, "JUMP").Size / 2, 8);
+        Expect.True(play.Samus.Position.Y.Whole < y, $"JUMP jumped her, in {play.Samus.State.GetType().Name}");
+
+        play.Steps(120);
+        play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchScheme.Name] = "CLASSIC";
+        play.Step();
+        Control pad = Overlay(play, "Pad");
+        int before = play.Samus.Position.X.Whole;
+        play.TouchAt(pad, pad.Size / 2 + new Vector2(20, 0), 30);
+        Expect.True(play.Samus.Position.X.Whole > before, "the d-pad held right moved her right");
+    }
+
+    /// <summary>
+    /// CLASSIC's buttons hold what the player has on their controls of the cartridge's until mapped (#4814): A the jump,
+    /// and, mapped to DASH on the Touch Mapping page, A runs; B keeps the cartridge's.
+    /// </summary>
+    [Check]
+    public void ClassicsButtonsHoldWhatTheyAreMappedTo()
+    {
+        using GlitchPlay play = Play();
+        Engine.Core.LayeredSettings settings = play.Session.Settings;
+        Expect.Equal(GameAction.Jump, Game.Settings.PlayerSettings.TouchActionOf(settings, play.Session.Options, Controls.A), "A jumps until mapped");
+        play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchMappingName(Controls.A)] = Actions.Run.Name;
+        Expect.Equal(Actions.Run, Game.Settings.PlayerSettings.TouchActionOf(settings, play.Session.Options, Controls.A), "A runs, mapped to DASH");
+        Expect.Equal(Actions.Run, Game.Settings.PlayerSettings.TouchActionOf(settings, play.Session.Options, Controls.B), "B keeps the cartridge's dash");
+    }
+
+    /// <summary>Play on a floor, Samus standing on it facing right.</summary>
+    private static GlitchPlay Play() =>
+        new(GlitchRoom.Open("touch", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right);
+
+    /// <summary>The control over play named <paramref name="name"/>.</summary>
+    private static Control Overlay(GlitchPlay play, string name)
+    {
+        GameHud hud = (play.Session.Mode as PlayingMode ?? throw new CheckFailedException("The game is not in play.")).Hud
+            ?? throw new CheckFailedException("Play shows no HUD.");
+        return hud.GetNode<Control>($"TouchOverlay/{name}");
+    }
+
+    /// <summary>The names of <paramref name="actions"/>, in order of their names.</summary>
+    private static string Names(IEnumerable<GameAction> actions) => string.Join(",", actions.Select(action => action.Name).Order(StringComparer.Ordinal));
+}

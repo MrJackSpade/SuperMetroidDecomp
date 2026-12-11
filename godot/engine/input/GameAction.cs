@@ -50,7 +50,16 @@ public readonly record struct GameAction(string Name)
     /// <summary>Move right in a menu.</summary>
     public static GameAction MenuRight { get; } = new("menu_right");
 
-    /// <summary>The actions the engine itself names.</summary>
+    /// <summary>
+    /// Turn to face left without moving: the on-screen stick's inner zone (#4814). No button gives it; it is pressed by a
+    /// control on the screen, and so is not among <see cref="Standard"/>.
+    /// </summary>
+    public static GameAction FaceLeft { get; } = new("face_left");
+
+    /// <summary>Turn to face right without moving (<see cref="FaceLeft"/>).</summary>
+    public static GameAction FaceRight { get; } = new("face_right");
+
+    /// <summary>The actions the engine itself names that buttons give.</summary>
     public static IReadOnlyList<GameAction> Standard { get; } =
         [Left, Right, Up, Down, Jump, Attack, Pause, Confirm, Cancel, MenuUp, MenuDown, MenuLeft, MenuRight];
 

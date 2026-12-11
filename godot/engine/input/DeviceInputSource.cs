@@ -13,6 +13,8 @@ namespace Engine.Input;
 /// The mouse is the pointer (<see cref="Pointer"/>, #4627): where it stands in the game's pixels, its left button
 /// pressing, its right asking to go back and its wheel's steps; a tap on a touch screen comes as the mouse's left button,
 /// as Godot gives it. The system's arrow hides as a controller's button is pressed and shows again as the mouse moves.
+/// Each finger on a touch screen is read where it stands (#4814), and one that touched and let go between two updates is
+/// still given once.
 /// </summary>
 public partial class DeviceInputSource : Node, IInputSource
 {
@@ -43,6 +45,13 @@ public partial class DeviceInputSource : Node, IInputSource
     /// <summary>What was asked of the pointer since it was last taken: a press, going back, and the wheel's steps.</summary>
     private bool _pointerPressed, _pointerBack;
     private int _wheel;
+
+    /// <summary>The fingers down, by Godot's number for each, where they stand; and those let go since they were last taken that went down since, where they let go.</summary>
+    private readonly Dictionary<int, Vector2I> _fingers = [];
+    private readonly List<Vector2I> _tapsSinceTaken = [];
+
+    /// <summary>The fingers that went down since they were last taken.</summary>
+    private readonly HashSet<int> _downSinceTaken = [];
 
     /// <summary>
     /// Sets the actions to watch, each of which must be an action in Godot's input map, and the options whose bindings
@@ -90,6 +99,12 @@ public partial class DeviceInputSource : Node, IInputSource
         if (@event is InputEventMouse mouse)
         {
             ReadPointer(mouse);
+            return;
+        }
+
+        if (@event is InputEventScreenTouch or InputEventScreenDrag)
+        {
+            ReadFinger(@event);
             return;
         }
 
@@ -142,6 +157,41 @@ public partial class DeviceInputSource : Node, IInputSource
         _pointerTakenAt = _pointerAt;
         (_pointerPressed, _pointerBack, _wheel) = (false, false, 0);
         return pointer;
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<Vector2I> TakeTouches()
+    {
+        List<Vector2I> touches = [.. _fingers.Values, .. _tapsSinceTaken];
+        _tapsSinceTaken.Clear();
+        _downSinceTaken.Clear();
+        return touches;
+    }
+
+    /// <summary>
+    /// Reads a finger on a touch screen: where it stands, in the pixel of the game it is in, as the window gives it; as it
+    /// lets go it is gone, but one that went down since the fingers were last taken is kept for them once.
+    /// </summary>
+    private void ReadFinger(InputEvent finger)
+    {
+        (int index, Vector2 position, bool down) = finger switch
+        {
+            InputEventScreenTouch touch => (touch.Index, touch.Position, touch.Pressed),
+            InputEventScreenDrag drag => (drag.Index, drag.Position, true),
+            _ => throw new ArgumentException($"{finger.GetType().Name} is no finger's event.", nameof(finger)),
+        };
+        var at = new Vector2I(Mathf.FloorToInt(position.X), Mathf.FloorToInt(position.Y));
+        if (down)
+        {
+            if (!_fingers.ContainsKey(index))
+                _downSinceTaken.Add(index);
+            _fingers[index] = at;
+            return;
+        }
+
+        _fingers.Remove(index);
+        if (_downSinceTaken.Remove(index))
+            _tapsSinceTaken.Add(at);
     }
 
     /// <summary>

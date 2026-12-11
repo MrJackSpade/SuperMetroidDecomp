@@ -106,6 +106,34 @@ public sealed class RecordingChecks
     }
 
     [Check]
+    public void TheFingersAreWrittenAsTheyChangeAndPlayBackAsTheyStand()
+    {
+        using var folder = new Folder();
+        string player = System.IO.Path.Combine(folder.Path, "player");
+        Directory.CreateDirectory(player);
+        string file = System.IO.Path.Combine(folder.Path, "touches.jsonl");
+        Godot.Vector2I[] two = [new(40, 200), new(440, 210)];
+
+        using (InputRecording recording = InputRecording.Begin(file, player, "1.4.0"))
+        {
+            recording.Played(1, new GameInput([], [], touches: two));
+            recording.Played(2, new GameInput([], [], touches: two));
+            recording.Played(3, new GameInput([], []));
+        }
+
+        string[] lines = File.ReadAllLines(file);
+        Expect.Equal("{\"update\":1,\"held\":[],\"buttons\":[],\"touches\":[[40,200],[440,210]]}", lines[1]);
+        Expect.Equal("{\"update\":2,\"held\":[],\"buttons\":[]}", lines[2]);
+        Expect.Equal("{\"update\":3,\"held\":[],\"buttons\":[],\"touches\":[]}", lines[3]);
+        InputPlayback playback = InputPlayback.Read(file);
+        foreach (int count in new[] { 2, 2, 0 })
+        {
+            playback.TakeActionsDown();
+            Expect.Equal(count, playback.TakeTouches().Count);
+        }
+    }
+
+    [Check]
     public void ALineOfARecordingThatIsNoneIsNamed()
     {
         using var folder = new Folder();

@@ -32,12 +32,13 @@ public sealed class TapsInput(Dictionary<int, GameAction> taps) : IInputSource
 }
 
 /// <summary>
-/// The player's devices, read as the game reads them (#4627), with mouse events given to the window on the updates a row
-/// names ("_mouse<update>x<x>y<y>", where the display's pixel x, y is, and after it "p" for a press, "b" for the right
-/// button, "u" and "d" for the wheel up and down): each moved there, as the system gives a mouse's events, in the
-/// window's own pixels.
+/// The player's devices, read as the game reads them (#4627, #4814), with mouse events given to the window on the updates
+/// a row names ("_mouse<update>x<x>y<y>", where the display's pixel x, y is, and after it "p" for a press, "b" for the
+/// right button, "u" and "d" for the wheel up and down), and fingers on a touch screen ("_touch<from>to<until>x<x>y<y>",
+/// a finger down at x, y on the first update and up on the second), as the system gives them, in the window's own pixels.
 /// </summary>
-public sealed class MouseInput(DeviceInputSource devices, IReadOnlyList<(int Update, Vector2I At, string Does)> script) : IInputSource
+public sealed class MouseInput(DeviceInputSource devices, IReadOnlyList<(int Update, Vector2I At, string Does)> script,
+    IReadOnlyList<(int From, int Until, Vector2I At)> fingers) : IInputSource
 {
     private int _calls;
 
@@ -47,6 +48,14 @@ public sealed class MouseInput(DeviceInputSource devices, IReadOnlyList<(int Upd
         Window window = devices.GetWindow();
         float scale = (float)window.Size.X / window.ContentScaleSize.X;
         Vector2 offset = (window.Size - (Vector2)window.ContentScaleSize * scale) / 2;
+        for (int finger = 0; finger < fingers.Count; finger++)
+        {
+            (int from, int until, Vector2I at) = fingers[finger];
+            Vector2 place = offset + ((Vector2)at + new Vector2(0.5f, 0.5f)) * scale;
+            if (_calls == from || _calls == until)
+                Input.ParseInputEvent(new InputEventScreenTouch { Index = finger, Position = place, Pressed = _calls == from });
+        }
+
         foreach ((int update, Vector2I at, string does) in script.Where(step => step.Update == _calls))
         {
             Vector2 place = offset + ((Vector2)at + new Vector2(0.5f, 0.5f)) * scale;
@@ -65,6 +74,13 @@ public sealed class MouseInput(DeviceInputSource devices, IReadOnlyList<(int Upd
     public IReadOnlyList<string> TakeButtonsPressed() => devices.TakeButtonsPressed();
 
     public Engine.Input.Pointer TakePointer() => devices.TakePointer();
+
+    public IReadOnlyList<Vector2I> TakeTouches() => devices.TakeTouches();
+
+    /// <summary>The fingers a row's name gives.</summary>
+    public static IReadOnlyList<(int From, int Until, Vector2I At)> FingersOf(string name) =>
+        [.. System.Text.RegularExpressions.Regex.Matches(name, "_touch([0-9]+)to([0-9]+)x([0-9]+)y([0-9]+)")
+            .Select(step => (int.Parse(step.Groups[1].Value), int.Parse(step.Groups[2].Value), new Vector2I(int.Parse(step.Groups[3].Value), int.Parse(step.Groups[4].Value))))];
 
     /// <summary>The mouse's script a row's name gives.</summary>
     public static IReadOnlyList<(int Update, Vector2I At, string Does)> ScriptOf(string name) =>
@@ -238,6 +254,18 @@ public partial class FxShots : Node
         ("hud_t4627_equip_mouse20x20y10p_mouse150x302y109_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("hud_t4627_equip_mouse20x196y20p_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
         ("hud_t4627_reserve_equip_mouse20x20y10p_mouse150x302y109_mouse170x172y106_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
+        // #4814: the controls over play on a touch screen. MODERN's stick stands at 52, 218 of the 480 by 270 display, its
+        // inner zone to 13 from it, its middle to 28; SHOT at 380, 240 and JUMP at 446, 218. CLASSIC's d-pad at 42, 228.
+        ("touch_t4814_modern_set-touch_controls=true+touch_scheme=MODERN_at30", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 31),
+        ("touch_t4814_classic_set-touch_controls=true+touch_scheme=CLASSIC_at30", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 31),
+        ("touch_t4814_innerleft_touch20to80x44y218_set-touch_controls=true+touch_scheme=MODERN_at15.40.70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("touch_t4814_innerupright_touch20to80x58y212_set-touch_controls=true+touch_scheme=MODERN_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("touch_t4814_innerup_touch20to80x52y209_set-touch_controls=true+touch_scheme=MODERN_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("touch_t4814_innerdown_touch20to80x52y227_set-touch_controls=true+touch_scheme=MODERN_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("touch_t4814_middleleft_touch20to80x32y218_set-touch_controls=true+touch_scheme=MODERN_at15.40.70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("touch_t4814_outerleft_touch20to80x14y218_set-touch_controls=true+touch_scheme=MODERN_at15.40.70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("touch_t4814_jump_touch20to40x446y218_set-touch_controls=true+touch_scheme=MODERN_at15.30.45", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 46),
+        ("touch_t4814_classicleft_touch20to80x18y228_set-touch_controls=true+touch_scheme=CLASSIC_at40.70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
         ("savequestion_t4627_mouse80x272y159_at70.85.120", "res://game/rooms/crateria/crateria_save.tscn", "-", 96, 148, Facing.Right, false, 121),
         ("savequestion_t4627_click_mouse80x272y159p_at70.85.150", "res://game/rooms/crateria/crateria_save.tscn", "-", 96, 148, Facing.Right, false, 151),
         ("optionsmenuhome_t4627_audio_mouse30x192y131p_at80", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 81),
@@ -1098,9 +1126,10 @@ public partial class FxShots : Node
         // A row "titleupdate" plays a game built as version 1.0.0, which GitHub's full releases are newer than (#4586);
         // every other row a game built with no version, which asks GitHub nothing.
         ProjectSettings.SetSetting("application/config/version", room.Name.StartsWith("titleupdate", StringComparison.Ordinal) ? "1.0.0" : "");
-        // A row "_mouse..." reads the devices as the game does, the mouse moved and pressed as its name says (#4627).
+        // A row "_mouse..." or "_touch..." reads the devices as the game does, the mouse moved and pressed and the fingers
+        // put down as its name says (#4627, #4814).
         DeviceInputSource? devices = null;
-        if (room.Name.Contains("_mouse", StringComparison.Ordinal))
+        if (room.Name.Contains("_mouse", StringComparison.Ordinal) || room.Name.Contains("_touch", StringComparison.Ordinal))
         {
             devices = new DeviceInputSource { Name = "Devices" };
             AddChild(devices);
@@ -1108,7 +1137,7 @@ public partial class FxShots : Node
         }
 
         // A row "_confirmat<N>" presses confirm on its Nth update.
-        _loop.Start(probe, devices is not null ? new MouseInput(devices, MouseInput.ScriptOf(room.Name))
+        _loop.Start(probe, devices is not null ? new MouseInput(devices, MouseInput.ScriptOf(room.Name), MouseInput.FingersOf(room.Name))
             : System.Text.RegularExpressions.Regex.Match(room.Name, "_confirmat([0-9]+)") is { Success: true } confirmAt ? new TapsInput(new() { [int.Parse(confirmAt.Groups[1].Value)] = GameAction.Confirm })
             : System.Text.RegularExpressions.Regex.Match(room.Name, "_shootfrom([0-9]+)to([0-9]+)") is { Success: true } shootSpan ? new TapsInput(Enumerable.Range(0, (int.Parse(shootSpan.Groups[2].Value) - int.Parse(shootSpan.Groups[1].Value)) / 12).ToDictionary(i => int.Parse(shootSpan.Groups[1].Value) + i * 12, _ => GameAction.Attack)) : room.Name.Contains("_tapfire", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(0, 30).ToDictionary(i => 30 + i * 15, _ => GameAction.Attack)) : room.Name.StartsWith("titleupdatedown", StringComparison.Ordinal) ? new TapsInput(new() { [150] = GameAction.MenuDown, [160] = GameAction.MenuDown }) : room.Name.StartsWith("tubebreak", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(75, 125).ToDictionary(i => i * 2, _ => GameAction.Right)) : room.Name.StartsWith("savetap", StringComparison.Ordinal) ? new TapsInput(new() { [60] = GameAction.Confirm, [90] = GameAction.Confirm, [120] = GameAction.Confirm }) : room.Name.Contains("_shootwalk", StringComparison.Ordinal) ? new HoldsInput(10, GameAction.Right, GameAction.Attack) : room.Name.Contains("_xray", StringComparison.Ordinal) ? new HoldsInput(10, Game.Data.Actions.Run) : room.Name.StartsWith("spin", StringComparison.Ordinal) ? new SpinInput() : room.Name.Contains("_tapdown", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Down }) : room.Name.Contains("_tapright", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Right }) : room.Name.Contains("_tapconfirm", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Confirm }) : room.Name.StartsWith("titledown", StringComparison.Ordinal) ? new TapsInput(new() { [40] = GameAction.MenuDown }) : room.Name.StartsWith("fileselectpick", StringComparison.Ordinal) ? new TapsInput(new() { [70] = GameAction.Confirm }) : room.Name.StartsWith("pauseequip", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleUp))) { [20] = GameAction.Pause }) : room.Name.StartsWith("pauseselect", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Pause, [110] = Game.Data.Actions.ItemSelect }) : room.Name.StartsWith("pauseoptsquit", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown))) { [20] = GameAction.Pause, [200] = GameAction.MenuUp, [230] = GameAction.Confirm }) : room.Name.StartsWith("pauseoptsstart", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown))) { [20] = GameAction.Pause, [220] = GameAction.Pause }) : room.Name.StartsWith("pauseoptsgfx", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown))) { [20] = GameAction.Pause, [170] = GameAction.Confirm }) : room.Name.StartsWith("pauseoptsturn", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown))) { [20] = GameAction.Pause, [230] = Game.Data.Actions.AngleDown }) : room.Name.StartsWith("pauseoptsdown", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown))) { [20] = GameAction.Pause, [160] = GameAction.MenuDown, [164] = GameAction.MenuDown, [168] = GameAction.MenuDown }): room.Name.StartsWith("pauseoptsup", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown))) { [20] = GameAction.Pause, [180] = GameAction.MenuUp }) : room.Name.StartsWith("pauseoptsmap", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown)).Concat(Enumerable.Range(0, 8).Select(i => KeyValuePair.Create(150 + 4 * i, GameAction.MenuDown)))) { [20] = GameAction.Pause, [190] = GameAction.Confirm }) : room.Name.StartsWith("pauseopts", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown))) { [20] = GameAction.Pause }) : System.Text.RegularExpressions.Regex.Match(room.Name, "_holdfire([0-9]+)(?:from([0-9]+))?") is { Success: true } holdFire ? new TapsInput(Enumerable.Range(holdFire.Groups[2].Success ? int.Parse(holdFire.Groups[2].Value) : 10, int.Parse(holdFire.Groups[1].Value) - 1).ToDictionary(i => i, _ => GameAction.Attack)) : room.Name.StartsWith("endingstart", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(2400, 900).Select(i => KeyValuePair.Create(i, GameAction.Attack)).Concat(Enumerable.Range(0, 300).Select(i => KeyValuePair.Create(3600 + i * 30, GameAction.Pause))))) : room.Name.StartsWith("introhold", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 400).ToDictionary(i => i, _ => GameAction.Attack)) : room.Name.StartsWith("pausemap", StringComparison.Ordinal) ? new TapsInput(room.Name.Contains("_switch", StringComparison.Ordinal) ? new Dictionary<int, GameAction>(Enumerable.Range(110, 6).Select(i => KeyValuePair.Create(i, GameAction.Jump))) { [20] = GameAction.Pause } : new() { [20] = GameAction.Pause }) : room.Name.StartsWith("intro", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 200).ToDictionary(i => i * 50, _ => GameAction.Jump)) : room.Name.StartsWith("bomb_far", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(0, 90).Select(i => KeyValuePair.Create(44 + i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [150] = GameAction.Attack }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^rollright([0-9]+)") is { Success: true } roll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(roll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^bomb_roll([0-9]+)") is { Success: true } bombRoll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(bombRoll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [int.Parse(bombRoll.Groups[1].Value) + 4] = GameAction.Attack }) : room.Name.StartsWith("boost_", StringComparison.Ordinal) ? new HoldsInput(14, GameAction.Jump, GameAction.Left) : room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal), room.Name.Contains("_shootonce", StringComparison.Ordinal) ? 20 : room.Name.Contains("_release", StringComparison.Ordinal) ? 100 : int.MaxValue), new ContentLibrary(Assets), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);
         AddChild(_loop);

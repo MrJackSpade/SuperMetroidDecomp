@@ -6,7 +6,6 @@ using Game.Assists;
 using Game.Data;
 using Game.Filters;
 using Game.Settings;
-using Game.Sprites;
 
 namespace Game.Menus;
 
@@ -47,7 +46,7 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The pages of the kinds of setting, and the pages they open.</summary>
     private const string GraphicsPage = "menu_graphics", ControlsPage = "menu_controls", GameplayPage = "menu_gameplay",
         AudioPage = "menu_audio", TextPage = "menu_text", MappingPage = "menu_mapping", AdvancedPage = "menu_advanced",
-        ReduxPage = "menu_redux", FilterPage = "menu_filter", SpritesPage = "menu_sprites", TouchMappingPage = "menu_touch_mapping",
+        ReduxPage = "menu_redux", FilterPage = "menu_filter", TouchMappingPage = "menu_touch_mapping",
         GamepadPage = "menu_gamepad", TouchPage = "menu_touch";
 
     /// <summary>
@@ -101,12 +100,6 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The folder of presets the Filter page shows, "" for the filters folder itself; null until it is first shown.</summary>
     private string? _filterFolder;
     private bool _grantedAtEntry;
-
-    /// <summary>The import of a sprite sheet under way, and the name of the sprite it makes; null while none is (#4757).</summary>
-    private (System.Threading.Tasks.Task Making, string Name)? _import;
-
-    /// <summary>Why the last import of a sprite sheet failed; null while none has.</summary>
-    private string? _importFailure;
 
     /// <summary>Whether a setting of the machine's (the window, the touch controls) was changed, which over play keeps the options as they are at home.</summary>
     private bool _machineChanged;
@@ -172,7 +165,7 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The game's words named <paramref name="name"/>, in the language set.</summary>
     private string Words(string name) => Session.Text.Get(name);
 
-    /// <summary>What a Mapping row shows while it waits for its button, and the Sprites page's IMPORT while a sheet is made.</summary>
+    /// <summary>What a Mapping row shows while it waits for its button.</summary>
     private string Waiting => Words("menu_waiting");
 
     /// <summary>A page of the menu, headed by the words named <paramref name="name"/>.</summary>
@@ -284,7 +277,7 @@ public partial class OptionsMenuMode : GameMode
     {
         LayeredSettings settings = Session.Settings;
         AssistSettings assists = TesterAssists.Of(Session).Settings;
-        var presets = new Lazy<IReadOnlyList<string>>(FilterPresets.All);
+        var presets = new Lazy<IReadOnlyList<string>>(() => FilterPresets.All(Session.Content));
         return
         [
             Page(GraphicsPage,
@@ -299,7 +292,6 @@ public partial class OptionsMenuMode : GameMode
                 Toggle("menu_3d_effects", () => !LightsOff() && PlayerSettings.Effects3D.In(settings), on => PlayerSettings.Effects3D.Set(_writes, on)) with { Locked = LightsOff, Blasts = true, Sub = true },
                 new(Words(FilterPage), () => OnOff(PlayerSettings.Filter.In(settings) is not null), Opens: FilterPage),
                 .. WindowRows(),
-                Opener(SpritesPage),
             ], previews: true),
             Page(ControlsPage,
             [
@@ -400,7 +392,6 @@ public partial class OptionsMenuMode : GameMode
                     by => StepPreset(presets.Value, by)),
                 new(Words("menu_status"), FilterStatus),
             ], within: GraphicsPage, values: FilterValueX),
-            SpritesPageOf(),
         ];
     }
 
@@ -545,86 +536,6 @@ public partial class OptionsMenuMode : GameMode
         return Words(shown.FilterFailure is null ? "menu_off" : "menu_cant_use");
     }
 
-    /// <summary>
-    /// The Sprites page (#4757): the sprites imported, above the assets' own and the import of another, the one chosen
-    /// saying so after its name.
-    /// </summary>
-    private OptionsPage SpritesPageOf() => Page(SpritesPage,
-    [
-        .. SamusSprites.All().Select(sprite => SpriteRow(sprite.Replace('_', ' ').ToUpperInvariant(), sprite)),
-        SpriteRow(Words("menu_default"), null),
-        new(Words("menu_import"), () => _import is null ? "" : Waiting, OnConfirm: ChooseSheet),
-    ], within: GraphicsPage, valuesFollowNames: true, notice: _importFailure);
-
-    /// <summary>A row of the Sprites page that chooses <paramref name="sprite"/>, or the assets' own with none.</summary>
-    private OptionsRow SpriteRow(string name, string? sprite) =>
-        new(name, () => PlayerSettings.Sprite.In(Session.Settings) == sprite ? Words("menu_on") : "", OnConfirm: () =>
-        {
-            PlayerSettings.Sprite.Set(_writes, sprite);
-            ShownSettings.Apply(Session);
-        });
-
-    /// <summary>Opens the system's file chooser for a sprite sheet to import; one import at a time.</summary>
-    private void ChooseSheet()
-    {
-        if (_import is not null)
-            return;
-        Godot.Error shown = Godot.DisplayServer.FileDialogShow(
-            Words("menu_choose_sprite_sheet"), "", "", false, Godot.DisplayServer.FileDialogMode.OpenFile, ["*.png"], Godot.Callable.From<bool, string[], int>(SheetChosen));
-        if (shown != Godot.Error.Ok)
-            FailImport(Session.Text.Get("menu_chooser_failed", ("error", $"{shown}")));
-    }
-
-    /// <summary>Imports the sheet the player chose, apart from play, into the sprite named for it, which is not chosen while it is made anew.</summary>
-    private void SheetChosen(bool chose, string[] files, int filter)
-    {
-        if (!chose || files.Length == 0)
-            return;
-        byte[] sheet = Godot.FileAccess.GetFileAsBytes(files[0]);
-        if (sheet.Length == 0)
-        {
-            FailImport(Session.Text.Get("menu_sheet_unreadable", ("sheet", files[0]), ("error", $"{Godot.FileAccess.GetOpenError()}")));
-            return;
-        }
-
-        string name = SamusSprites.NameOf(files[0]);
-        if (PlayerSettings.Sprite.In(Session.Settings) == name)
-        {
-            PlayerSettings.Sprite.Set(_writes, null);
-            ShownSettings.Apply(Session);
-        }
-
-        _importFailure = null;
-        string folder = SamusSprites.FolderOf(name);
-        _import = (System.Threading.Tasks.Task.Run(() => SamusSpriteImport.Make(sheet, new ContentLibrary(ContentLibrary.ProjectFolder), folder)), name);
-        ShowPage(_page, _row);
-    }
-
-    /// <summary>Chooses the sprite an import made once it is made, or says why it was not.</summary>
-    private void StepImport()
-    {
-        if (_import is not { Making.IsCompleted: true } import)
-            return;
-        _import = null;
-        if (import.Making.Exception is { } failed)
-        {
-            FailImport(failed.InnerException?.Message ?? failed.Message);
-            Godot.GD.PushError($"The sprite sheet could not be imported: {failed}");
-            return;
-        }
-
-        PlayerSettings.Sprite.Set(_writes, import.Name);
-        ShownSettings.Apply(Session);
-        ShowPage(_page, _row);
-    }
-
-    /// <summary>Shows why a sprite sheet was not imported on the Sprites page.</summary>
-    private void FailImport(string why)
-    {
-        _importFailure = why.ToUpperInvariant();
-        ShowPage(_page, _row);
-    }
-
     /// <summary>As much of a name as fits on the Filter page.</summary>
     private static string Fitted(string name) => name.Length <= FilterValueLetters ? name : name[..FilterValueLetters];
 
@@ -740,7 +651,6 @@ public partial class OptionsMenuMode : GameMode
             Session.Player.NoteHeld(input);
         IOptionsLook look = _look ?? throw NotShown();
         look.Step(_row);
-        StepImport();
         if (_fade is { } fade && !fade.IsDone)
         {
             fade.Step();

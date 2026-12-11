@@ -32,7 +32,6 @@ public sealed partial class EngineAssetWriter
         ["menu_advanced"] = "ADVANCED",
         ["menu_redux"] = "REDUX",
         ["menu_filter"] = "FILTER",
-        ["menu_sprites"] = "SPRITES",
         ["menu_touch_mapping"] = "TOUCH MAPPING",
         ["menu_gamepad"] = "GAMEPAD",
         ["menu_touch"] = "TOUCH",
@@ -56,7 +55,7 @@ public sealed partial class EngineAssetWriter
         ["menu_reveal_public"] = "PUBLIC",
         ["menu_reveal_secret"] = "SECRET",
 
-        // Graphics, and the Filter and Sprites pages under it.
+        // Graphics, and the Filter page under it.
         ["menu_enable_lights"] = "ENABLE LIGHTS",
         ["menu_darkness"] = "DARKNESS",
         ["menu_visor_light"] = "VISOR LIGHT",
@@ -69,11 +68,7 @@ public sealed partial class EngineAssetWriter
         ["menu_status"] = "STATUS",
         ["menu_filters"] = "FILTERS",
         ["menu_cant_use"] = "CAN'T USE",
-        ["menu_default"] = "DEFAULT",
-        ["menu_import"] = "IMPORT",
-        ["menu_choose_sprite_sheet"] = "Choose a sprite sheet",
         ["menu_chooser_failed"] = "THE FILE CHOOSER COULD NOT BE SHOWN: {error}.",
-        ["menu_sheet_unreadable"] = "THE SHEET {sheet} COULD NOT BE READ: {error}.",
 
         // Controls, and the Mapping, Advanced and Touch Mapping pages under it.
         ["menu_style"] = "STYLE",
@@ -187,7 +182,30 @@ public sealed partial class EngineAssetWriter
         ["title_menu_play"] = "PLAY",
         ["title_menu_options"] = "OPTIONS",
         ["title_menu_update"] = "UPDATE",
+        ["title_menu_mods"] = "MODS",
         ["title_menu_quit"] = "QUIT",
+
+        // The page of mods (#4860).
+        ["mods_heading"] = "MODS",
+        ["mods_import"] = "IMPORT",
+        ["mods_from_github"] = "FROM GITHUB",
+        ["mods_enabled"] = "ENABLED",
+        ["mods_move_up"] = "MOVE UP",
+        ["mods_move_down"] = "MOVE DOWN",
+        ["mods_update"] = "UPDATE",
+        ["mods_uninstall"] = "UNINSTALL",
+        ["mods_version"] = "VERSION {version}",
+        ["mods_author"] = "BY {author}",
+        ["mods_changes_play"] = "CHANGES PLAY",
+        ["mods_none"] = "NO MODS INSTALLED",
+        ["mods_choose"] = "Choose a mod or a sprite sheet",
+        ["mods_repository"] = "REPOSITORY: OWNER/NAME",
+        ["mods_working"] = "WORKING...",
+        ["mods_installed"] = "INSTALLED {name} {version}",
+        ["mods_up_to_date"] = "UP TO DATE",
+        ["mods_uninstalled"] = "UNINSTALLED {name}",
+        ["mods_failed"] = "FAILED: {why}",
+        ["mods_file_unreadable"] = "THE FILE COULD NOT BE READ: {error}.",
 
         // The controls laid over play on a touch screen (#4814): the cartridge's buttons in CLASSIC, shoot and jump in MODERN.
         ["touch_a"] = "A",

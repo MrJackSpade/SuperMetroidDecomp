@@ -3,27 +3,36 @@
 **English** · [Español](custom-music.es.md)
 
 Any piece of the game's music can be replaced by a track of your own: an **MSU-1 track** (`.pcm`), as MSU-1 music packs
-for Super Metroid supply, or a **WAV file** (`.wav`). The game plays your track in place of its own.
+for Super Metroid supply, or a **WAV file** (`.wav`). The game plays your track in place of its own, from a music pack
+installed as a mod.
 
-## Where the tracks go
+## Making a music pack
 
-The game's music is in the `music` folder of its assets:
+A music pack is a [mod](mods.md): a zip with a `mod.json` at its top and your tracks in its `music` folder, named for the
+pieces they replace.
 
-| Platform | Folder |
-| --- | --- |
-| Windows, Linux | `assets/music/`, beside the game's executable |
-| Android | `Android/data/org.supermetroid.rebirth/files/Documents/assets/music/` on the device's storage |
+```
+my-music.zip
+├── mod.json
+└── music/
+    ├── crateria_arrival.pcm
+    ├── item_fanfare.pcm
+    └── samus_theme_upper_crateria/
+        └── samus_theme.pcm
+```
 
-The assets are made from your ROM the first time the game starts, so the folder is there once the game has been run.
+`mod.json` gives the pack's id, name and version (see [Mods](mods.md#making-a-mod)). Install it on the title screen's
+**MODS** page with **IMPORT**, or from GitHub with **FROM GITHUB**. It is kept in the game's own data, so updates of the
+game leave it as it is; uninstall it and the game's own music plays again.
 
 ## Naming
 
-Name each track exactly as the piece it replaces, with its own ending: to replace `crateria_arrival.ogg`, add
-`crateria_arrival.pcm` (or `crateria_arrival.wav`) beside it. Leave the `.ogg` file where it is.
+Name each track exactly as the piece it replaces, with its own ending: to replace `crateria_arrival`, give
+`music/crateria_arrival.pcm` (or `music/crateria_arrival.wav`).
 
-- A piece may have a `.pcm` or a `.wav` beside it, never both: the game refuses to play a piece with two.
+- A piece may have a `.pcm` or a `.wav`, never both: the game refuses to play a piece with two.
 - One version of the Samus theme is in a folder of its own: replace it with
-  `samus_theme_upper_crateria/samus_theme.pcm`.
+  `music/samus_theme_upper_crateria/samus_theme.pcm`.
 - MSU-1 packs number their tracks (`pack-1.pcm`, `pack-2.pcm`, ...). Use your pack's track list to find which number
   is which piece, and rename each copy to the name in the list below.
 
@@ -83,8 +92,3 @@ The game decides which pieces loop, as the original does; your file does not.
 - **`.pcm`:** a standard MSU-1 track: `MSU1`, the loop point as a 32-bit little-endian sample number, then 16-bit
   stereo samples at 44,100 Hz. The loop point must lie before the track's end.
 - **`.wav`:** 8- or 16-bit PCM WAV.
-
-## After an update
-
-When a new version makes its assets again, the whole `assets` folder is made afresh, and **your tracks in it are
-deleted**. Keep your tracks in a folder of their own, and copy them back into `assets/music/` after each update.

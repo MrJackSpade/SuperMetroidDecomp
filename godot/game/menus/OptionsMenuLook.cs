@@ -90,6 +90,30 @@ public static class OptionsMenuLook
         LabelSettings = new LabelSettings { Font = SmallLettering.Font, FontSize = SmallLettering.FontSize, FontColor = colour },
     };
 
+    /// <summary>
+    /// A line the player types into, in the small lettering, its first character's cell's corner at (<paramref name="x"/>,
+    /// <paramref name="y"/>) and <paramref name="width"/> wide: on a touch screen it brings up the system's keyboard. What is
+    /// typed is shown in capitals, as the lettering draws them; the page of mods asks for a GitHub repository so (#4860),
+    /// whose names GitHub reads in either case.
+    /// </summary>
+    public static LineEdit Entry(string name, int x, int y, int width)
+    {
+        var entry = new LineEdit { Name = name, Position = PlaceOf(Lettering.Small, x, y), Size = new Vector2(width, CellHeight(Lettering.Small) + 4), Flat = true };
+        entry.AddThemeFontOverride("font", SmallLettering.Font);
+        entry.AddThemeFontSizeOverride("font_size", SmallLettering.FontSize);
+        entry.AddThemeColorOverride("font_color", SmallLettering.FontColor);
+        entry.TextChanged += typed =>
+        {
+            string capitals = typed.ToUpperInvariant();
+            if (capitals == typed)
+                return;
+            int caret = entry.CaretColumn;
+            entry.Text = capitals;
+            entry.CaretColumn = caret;
+        };
+        return entry;
+    }
+
     /// <summary>Where words in <paramref name="lettering"/> stand, the corner of their first character's cell at (<paramref name="x"/>, <paramref name="y"/>).</summary>
     public static Vector2 PlaceOf(Lettering lettering, int x, int y) => new(x, y + (lettering == Lettering.Large ? 2 : 0));
 

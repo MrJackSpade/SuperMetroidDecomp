@@ -1,38 +1,32 @@
-using Engine.Core;
+using Engine.Content;
 
 namespace Game.Filters;
 
 /// <summary>
-/// The player's RetroArch shader presets (#4288): every <c>.glslp</c> and <c>.slangp</c> file in the filters folder
-/// of the player's files (<see cref="PlayerFiles"/>), or in a folder within it, each known by its place there, its folders parted by "/".
+/// The RetroArch shader presets (#4288) the mods switched on give (#4860): every <c>.glslp</c> and <c>.slangp</c> file
+/// in a mod's filters folder, or in a folder within it, each known by its place there, its folders parted by "/". A
+/// shader pack is installed as a mod, its presets and their shaders under <see cref="Folder"/>; the assets give none.
 /// </summary>
 public static class FilterPresets
 {
-    /// <summary>The full path of the folder, made if it is not there, so that the player finds it to put presets in.</summary>
-    public static string FolderPath()
-    {
-        string folder = PlayerFiles.PathOf("filters");
-        Directory.CreateDirectory(folder);
-        return folder;
-    }
+    /// <summary>The folder of a mod that holds its presets, by its place in the assets tree.</summary>
+    public const string Folder = "filters";
 
-    /// <summary>The file of the preset at <paramref name="place"/>.</summary>
-    public static string PathOf(string place)
+    /// <summary>The file of the preset at <paramref name="place"/>, in the mod that gives it.</summary>
+    /// <exception cref="ContentException">No mod switched on gives it.</exception>
+    public static string PathOf(ContentLibrary content, string place)
     {
+        ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(place);
-        return Path.Combine(FolderPath(), place.Replace('/', Path.DirectorySeparatorChar));
+        return content.FileOf($"{Folder}/{place}");
     }
 
     /// <summary>Every preset's place, in order of its folder and then its name.</summary>
-    public static IReadOnlyList<string> All() => Within(FolderPath());
-
-    /// <summary>The places of every preset under <paramref name="folder"/>, by their place below it.</summary>
-    public static IReadOnlyList<string> Within(string folder)
+    public static IReadOnlyList<string> All(ContentLibrary content)
     {
-        ArgumentNullException.ThrowIfNull(folder);
-        return [.. Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+        ArgumentNullException.ThrowIfNull(content);
+        return [.. content.FilesWithin(Folder)
             .Where(file => file.EndsWith(".glslp", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".slangp", StringComparison.OrdinalIgnoreCase))
-            .Select(file => Path.GetRelativePath(folder, file).Replace(Path.DirectorySeparatorChar, '/'))
             .OrderBy(FolderOf, StringComparer.OrdinalIgnoreCase)
             .ThenBy(place => place, StringComparer.OrdinalIgnoreCase)];
     }

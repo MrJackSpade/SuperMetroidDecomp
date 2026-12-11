@@ -22,6 +22,12 @@ public partial class StandInDefinition : GameDefinition
     /// <inheritdoc/>
     public override bool PlacesSounds(GameSession session) => Stereo;
 
+    /// <summary>Every file of a mod is only look or sound to the stand-in's game, which has no play a mod could change.</summary>
+    public override bool IsLookOrSound(string path) => true;
+
+    /// <summary>The stand-in's play is never held.</summary>
+    public override bool HoldsPlayToItsOwn(GameSession session) => false;
+
     /// <summary>The stand-in game is shown in a window of the standard screen's size.</summary>
     public override (Godot.Vector2I Size, bool FullScreen) DisplayWindow(GameSession session) => (GameSession.StandardScreen, false);
 

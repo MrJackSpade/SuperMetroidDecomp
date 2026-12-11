@@ -480,10 +480,22 @@ placed from the `ShownView` and fills the display, not the standard screen.
   build and the capture scenes read their assets from that folder in place of the project's or the installed one
   (`ContentLibrary.FolderArgument`, `ContentLibrary.ProjectFolder`), so assets made from another ROM, or edited, are
   tried without being copied over those; an exported game makes nothing into a folder named so, and a folder that is
-  not there fails the start. A folder of replacements may be laid over the assets while the game runs
-  (`ContentLibrary.ReplaceFrom`): a file in it is read in place of the assets' file or picture of the same name, and
-  one it lacks is read from the assets. The player's imported sprites are laid over them so (#4757).
-- The player's own files (saves, options, filter presets, the tester's assists) are kept in one folder, named in
+  not there fails the start.
+- Mods (#4860) are archives of files laid out as the assets are, with a manifest (`mod.json`), installed into the
+  player's files (`mods`, `Engine.Content.InstalledMods`), never into the assets, which updates make again; they are
+  installed, switched, ordered and uninstalled only through the title's MODS page (`Game.Menus.ModsMode`), from a file
+  or from a GitHub release whose one zip has the SHA-256 GitHub publishes (`Game.Menus.GitHub`, `ModRelease`). The
+  folders of the mods switched on are laid over the assets, the first over the rest (`ContentLibrary.LayOver`): a file
+  is read from the first that holds it; a data file key by key, the first to give a key giving its value, a key none
+  gives the assets', and a key given as `null` null (`Rebirth.Json.JsonLayers`, the owner's ruling: "a missing key
+  cascades. An explicit null is returned as null"). Every reader gets this through the library, with nothing of its
+  own. The session lays them before anything is read (`GameSession.LayMods`), and again whenever the mods or TAS SYNC
+  change (`ShownSettings.Apply`); while play is held to the game's own, a mod with any file the game does not name as
+  look or sound alone (`GameDefinition.IsLookOrSound`) is not laid. A check, a recording played and a capture play
+  with no mods (`InstalledMods.None`). Music packs (`music/<piece>.pcm`, `.wav`), RetroArch shader packs
+  (`filters/`), Samus's sprite sets and languages are mods, each reached that way and no other: a SpriteSomething
+  sheet imported on the MODS page is made into a sprite set's mod (`SamusSpriteImport`).
+- The player's own files (saves, options, mods, the tester's assists) are kept in one folder, named in
   one place (`Engine.Core.PlayerFiles`): Godot's user folder, or the data folder RecompLauncher names in
   `RECOMPLAUNCHER_DATA` when it starts the game, so that the launcher moves, backs up and uninstalls the game with
   them (#4669). A new kind of the player's file is put there through `PlayerFiles.PathOf`, never by `user://`.

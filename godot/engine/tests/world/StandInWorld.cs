@@ -31,6 +31,7 @@ public sealed class StandInWorld : IDisposable
             new StandInDefinition { UpdatesBeforeHandOver = 0 },
             new ScriptedInputSource(),
             Assets.Library,
+            Engine.Content.InstalledMods.None,
             new SaveFile(Path.Combine(Assets.Folder, "saves"), 3),
             new Options());
         Room = new Room { Name = "Room" };

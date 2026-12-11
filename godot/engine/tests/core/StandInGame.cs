@@ -32,7 +32,7 @@ public sealed class StandInGame : IDisposable
             FirstRoom = "a",
             FirstEntryPoint = "Start",
         };
-        _loop.Start(definition, Input, Assets.Library, Saves, new Options());
+        _loop.Start(definition, Input, Assets.Library, Engine.Content.InstalledMods.None, Saves, new Options());
     }
 
     /// <summary>The game's assets.</summary>

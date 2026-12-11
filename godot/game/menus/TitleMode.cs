@@ -12,11 +12,11 @@ namespace Game.Menus;
 /// <summary>
 /// The title. It opens with cards of words typed a letter at a time, each followed by a move across its backdrop
 /// seen from close to, the last by the backdrop drawing back to its own size; then the title fades in over it and the
-/// copyright under that, and it rests. A press during the opening cuts it short. At rest it offers PLAY, OPTIONS and
-/// QUIT (#4461), with UPDATE above QUIT once a newer full release is known, which opens its page in the web browser
-/// (#4586), in the white lettering of the Godot game's own menus with their cursor and sounds: up and down choose,
-/// confirm or Start takes the choice, to the choice of saved game, to the options (which come back to it at rest) or out
-/// of the game. Where play is held to the cartridge's (TAS SYNC) it offers nothing, as the cartridge's does: a press goes
+/// copyright under that, and it rests. A press during the opening cuts it short. At rest it offers PLAY, OPTIONS, MODS
+/// (#4860) and QUIT (#4461), with UPDATE above QUIT once a newer full release is known, which opens its page in the web
+/// browser (#4586), in the white lettering of the Godot game's own menus with their cursor and sounds: up and down
+/// choose, confirm or Start takes the choice, to the choice of saved game, to the options or the page of mods (each of
+/// which comes back to it at rest) or out of the game. Where play is held to the cartridge's (TAS SYNC) it offers nothing, as the cartridge's does: a press goes
 /// to the choice of saved game. Left alone for a while it shows its demos, a set of them at a time, and comes back from
 /// its opening once a set has played through, or straight to its rest when a demo is cut short. The larva in its tube
 /// on the backdrop pulses throughout. Not the cartridge's: the Wrecked Ship's low haze lies over the lab's floor (#4536)
@@ -71,6 +71,9 @@ public partial class TitleMode : GameMode
 
         /// <summary>Straight at its rest, OPTIONS chosen, as the options are left.</summary>
         FromOptions,
+
+        /// <summary>Straight at its rest, MODS chosen, as the page of mods is left (#4860).</summary>
+        FromMods,
     }
 
     /// <summary>What its menu offers, top to bottom.</summary>
@@ -81,6 +84,9 @@ public partial class TitleMode : GameMode
 
         /// <summary>The options menu.</summary>
         Options,
+
+        /// <summary>The page of mods (#4860).</summary>
+        Mods,
 
         /// <summary>The page of a full release newer than the game, offered only once there is one (#4586).</summary>
         Update,
@@ -125,6 +131,9 @@ public partial class TitleMode : GameMode
 
         /// <summary>Going dark on the way to the options.</summary>
         ToOptions,
+
+        /// <summary>Going dark on the way to the page of mods.</summary>
+        ToMods,
 
         /// <summary>Going dark on the way out of the game.</summary>
         ToQuit,
@@ -216,7 +225,7 @@ public partial class TitleMode : GameMode
         AddChild(_fade);
         if (!CartridgePlay.Holds(Session))
             LayMenu(layer);
-        if (_beginning is Beginning.AtRest or Beginning.FromOptions)
+        if (_beginning is Beginning.AtRest or Beginning.FromOptions or Beginning.FromMods)
         {
             Rest(rebuilt: true);
             _fade.FadeIn(opening.SkipFadeUpdates);
@@ -330,6 +339,9 @@ public partial class TitleMode : GameMode
             case Doing.ToOptions:
                 fade.Step();
                 return fade.IsDone ? OptionsMenuMode.AtHome() : this;
+            case Doing.ToMods:
+                fade.Step();
+                return fade.IsDone ? new ModsMode() : this;
             case Doing.ToQuit:
                 fade.Step();
                 if (fade.IsDone)
@@ -370,7 +382,7 @@ public partial class TitleMode : GameMode
     }
 
     /// <summary>Asks for the opening's music, with the set it is in.</summary>
-    /// <summary>Lays the menu, hidden until the title rests, its cursor on OPTIONS where the options were left for it.</summary>
+    /// <summary>Lays the menu, hidden until the title rests, its cursor on OPTIONS or MODS where that page was left for it.</summary>
     private void LayMenu(ScreenLayer layer)
     {
         OptionsMenuData data = _menuData = new OptionsMenuData();
@@ -379,7 +391,12 @@ public partial class TitleMode : GameMode
         _cursor = CinematicSprite.Of(Session.Content, ContentLibrary.Made(OptionsMenuLook.DataFile, () => TimelineSet.From(OptionsMenuLook.DataFile, data.Timelines)).Get("cursor"), PixelPosition.Origin);
         _cursor.Name = "Cursor";
         _cursor.Visible = false;
-        _choice = _beginning == Beginning.FromOptions ? Choice.Options : Choice.Play;
+        _choice = _beginning switch
+        {
+            Beginning.FromOptions => Choice.Options,
+            Beginning.FromMods => Choice.Mods,
+            _ => Choice.Play,
+        };
         ShowChoices();
         layer.AddChild(_cursor);
     }
@@ -391,7 +408,7 @@ public partial class TitleMode : GameMode
     private void ShowChoices()
     {
         ScreenLayer layer = _menuLayer ?? throw NotShown();
-        _offered = [Choice.Play, Choice.Options, .. Session.Service<ReleaseCheck>().NewerRelease is null ? Array.Empty<Choice>() : [Choice.Update], Choice.Quit];
+        _offered = [Choice.Play, Choice.Options, Choice.Mods, .. Session.Service<ReleaseCheck>().NewerRelease is null ? Array.Empty<Choice>() : [Choice.Update], Choice.Quit];
         bool visible = _menu?.Visible ?? false;
         int at = _menu?.GetIndex() ?? layer.GetChildCount();
         if (_menu is { } laid)
@@ -411,6 +428,7 @@ public partial class TitleMode : GameMode
     {
         Choice.Play => "title_menu_play",
         Choice.Options => "title_menu_options",
+        Choice.Mods => "title_menu_mods",
         Choice.Update => "title_menu_update",
         _ => "title_menu_quit",
     };
@@ -457,6 +475,7 @@ public partial class TitleMode : GameMode
         {
             Choice.Play => Doing.ToSavedGames,
             Choice.Options => Doing.ToOptions,
+            Choice.Mods => Doing.ToMods,
             _ => Doing.ToQuit,
         };
     }

@@ -70,7 +70,7 @@ public sealed class GlitchPlay : IDisposable
         Game.Settings.PlayerSettings.TasSync.Set(options.Settings, true);
         options.AddMissingControls(definition.StandardControls);
         _loop = new GameLoop { Name = "GlitchLoop" };
-        _loop.Start(definition, new NoInput(), content, new SaveFile(_saves, definition.SaveSlots), options);
+        _loop.Start(definition, new NoInput(), content, Engine.Content.InstalledMods.None, new SaveFile(_saves, definition.SaveSlots), options);
         TestRunner.Stage.AddChild(_loop);
         _loop.SetPhysicsProcess(false);
     }

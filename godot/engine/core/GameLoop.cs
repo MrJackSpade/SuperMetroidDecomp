@@ -46,9 +46,9 @@ public partial class GameLoop : Node
 
     /// <summary>
     /// Starts a session of <paramref name="definition"/>'s game, taking its input from <paramref name="source"/> and
-    /// its assets from <paramref name="content"/>.
+    /// its assets from <paramref name="content"/>, with <paramref name="mods"/> laid over them.
     /// </summary>
-    public void Start(GameDefinition definition, IInputSource source, ContentLibrary content, SaveFile saves, Options options)
+    public void Start(GameDefinition definition, IInputSource source, ContentLibrary content, InstalledMods mods, SaveFile saves, Options options)
     {
         if (_session is not null)
             throw new InvalidOperationException("The game loop has already been started.");
@@ -57,7 +57,7 @@ public partial class GameLoop : Node
         definition.CheckRememberedNames(content);
         GodotValuesLetGo.KeepUntilShutdown();
         _input = new InputSampler(source);
-        _session = new GameSession(definition, Picture, content, saves, options);
+        _session = new GameSession(definition, Picture, content, mods, saves, options);
     }
 
     /// <summary>The running game.</summary>
@@ -159,7 +159,10 @@ public partial class GameLoop : Node
             options.ApplyBindings(actions);
             IInputSource source = _playback is not null ? _playback : Devices(actions, options);
             var saves = new SaveFile(PlayerFiles.PathOf(InputRecording.SavesFolder), definition.SaveSlots);
-            Start(definition, source, ContentLibrary.ForProject(), saves, options);
+            // The player's mods are installed in the game's data, beside the saves (#4860); a recording played keeps to
+            // its own folder, which holds none.
+            var mods = new InstalledMods(PlayerFiles.PathOf(InstalledMods.Folder), definition.IsLookOrSound);
+            Start(definition, source, ContentLibrary.ForProject(), mods, saves, options);
             AddChild(new Engine.Audio.AudioDirector(Session));
             FitToWindow();
             _setsWindow = WindowIsSettable;

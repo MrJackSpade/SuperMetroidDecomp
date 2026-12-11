@@ -7,7 +7,9 @@ letterings by (extractor/SuperMetroid.AssetExtraction.Rebirth/LetteringCompletio
 lie clear above the letter within the font's height, else of one row, the letter made shorter to leave the mark and a
 row between clear; the cedilla below; a mark as wide a stroke as the font's letters. A font without an apostrophe gets the
 top two rows of its exclamation mark, and one without a colon its full stop and the full stop again half a capital
-higher. A character the font already has is left as it is, so the tool may be run again.
+higher. One without a slash gets a diagonal of its stroke across its capital E's height and width, rising to the right,
+and one without an underscore its E's bottom bar: a GitHub repository is typed and named with them on the page of mods
+(#4860). A character the font already has is left as it is, so the tool may be run again.
 
     python tools/fonts/add_accents.py        (from the root of the working tree)
 """
@@ -178,6 +180,16 @@ def main():
         if ord(':') not in cmap and ord('.') in cmap:
             stop = pixels(cmap[ord('.')])
             stops.append((':', '.', stop | {(x, row - (capital + 1) // 2) for x, row in stop}))
+        letter_e = pixels(cmap[ord('E')])
+        e_top, e_bottom = min(row for _, row in letter_e), max(row for _, row in letter_e)
+        e_left, e_right = min(x for x, _ in letter_e), max(x for x, _ in letter_e)
+        if ord('/') not in cmap:
+            span = max(1, e_bottom - e_top)
+            slash = {(e_left + (e_bottom - row) * (e_right - e_left - (stroke - 1)) // span + wide, row)
+                     for row in range(e_top, e_bottom + 1) for wide in range(stroke)}
+            stops.append(('/', 'E', slash))
+        if ord('_') not in cmap:
+            stops.append(('_', 'E', {(x, row) for x, row in letter_e if row == e_bottom}))
         for character, base, drawn in stops:
             pen = TTGlyphPen(glyphs)
             for x, row in sorted(drawn):

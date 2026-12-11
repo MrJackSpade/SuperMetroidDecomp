@@ -22,21 +22,25 @@ public sealed class GameSession
 
     /// <summary>
     /// Starts a session of <paramref name="definition"/>'s game, showing its modes in <paramref name="host"/> and
-    /// loading its assets through <paramref name="content"/>.
+    /// loading its assets through <paramref name="content"/>, the switched-on <paramref name="mods"/> laid over them before
+    /// anything is read (#4860).
     /// </summary>
-    public GameSession(GameDefinition definition, GamePicture host, ContentLibrary content, SaveFile saves, Options options)
+    public GameSession(GameDefinition definition, GamePicture host, ContentLibrary content, InstalledMods mods, SaveFile saves, Options options)
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(mods);
         ArgumentNullException.ThrowIfNull(saves);
         ArgumentNullException.ThrowIfNull(options);
         _host = host;
         Definition = definition;
         Content = content;
+        Mods = mods;
         Saves = saves;
         Options = options;
         Settings = new LayeredSettings(options.Settings, GameLayer);
+        LayMods();
         Random =new GameRandom(definition.CreateRandomSequence());
         Services = definition.CreateServices();
         ScrollCells = definition.CreateScrollCells(this);
@@ -75,6 +79,24 @@ public sealed class GameSession
 
     /// <summary>Where the game's assets are loaded from.</summary>
     public ContentLibrary Content { get; }
+
+    /// <summary>The mods installed, whose switched-on ones are laid over the assets (<see cref="LayMods"/>).</summary>
+    public InstalledMods Mods { get; }
+
+    /// <summary>
+    /// Lays the mods switched on over the assets, but for those that change play while play is held to the game's own
+    /// (<see cref="GameDefinition.HoldsPlayToItsOwn"/>): as the session begins, and again whenever the mods or the hold may
+    /// have changed. Where that changes what is laid, the words and their font are read again as next asked. Returns
+    /// whether it changed what is laid.
+    /// </summary>
+    public bool LayMods()
+    {
+        if (!Content.LayOver(Mods.Layers(Definition.HoldsPlayToItsOwn(this))))
+            return false;
+        _text = null;
+        _font = null;
+        return true;
+    }
 
     /// <summary>The save slots.</summary>
     public SaveFile Saves { get; }

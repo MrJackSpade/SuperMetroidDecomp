@@ -3,7 +3,7 @@
 **English** · [Español](retroarch-shaders.es.md)
 
 Rebirth can draw its picture through RetroArch's shader presets: CRT screens, scanlines, handheld LCDs, xBR smoothing
-and the rest. The game ships with none. You get them from RetroArch and put them in the game's `filters` folder.
+and the rest. The game ships with none. You get them from RetroArch and install them as a [mod](mods.md).
 
 ## 1. Get the shaders
 
@@ -18,40 +18,34 @@ The same shaders are on GitHub, in [libretro/slang-shaders](https://github.com/l
 [libretro/glsl-shaders](https://github.com/libretro/glsl-shaders). If RetroArch is installed, its `shaders` folder
 already holds `shaders_slang` and `shaders_glsl`, and you can copy those instead.
 
-## 2. Put them in the filters folder
+## 2. Make the pack a mod and install it
 
-The `filters` folder is in the game's own folder of files, beside `saves` and `options.json`:
-
-| Platform | Folder |
-| --- | --- |
-| Windows | `%APPDATA%\Godot\app_userdata\Engine\filters` |
-| Linux | `~/.local/share/godot/app_userdata/Engine/filters` |
-| Started from RecompLauncher | `filters` in the game's data folder |
-
-Opening the FILTER page in the options creates the folder if it is not there yet. On Windows, paste the path into
-File Explorer's address bar to go there.
-
-Unzip each pack into a folder of its own inside `filters`, keeping all its subfolders. Presets find their shaders and
-pictures by paths relative to themselves, so a preset moved out of its pack will not load:
+A shader pack is a [mod](mods.md): a zip with a `mod.json` at its top and the pack in its `filters` folder, each pack in
+a folder of its own, keeping all its subfolders. Presets find their shaders and pictures by paths relative to
+themselves, so a preset moved out of its pack will not load:
 
 ```
-filters/
-  shaders_slang/
-    crt/
-      crt-royale.slangp
-      ...
-    handheld/
-    include/
-    ...
-  shaders_glsl/
-    crt/
-    ...
+my-shaders.zip
+├── mod.json
+└── filters/
+    ├── shaders_slang/
+    │   ├── crt/
+    │   │   ├── crt-royale.slangp
+    │   │   └── ...
+    │   ├── handheld/
+    │   ├── include/
+    │   └── ...
+    └── shaders_glsl/
+        ├── crt/
+        └── ...
 ```
 
-You can install one pack or both. With both, folders with the same name (`crt`, for example) appear twice in the menu,
-the GLSL one first.
+`mod.json` gives the pack's id, name and version (see [Mods](mods.md#making-a-mod)). Install it on the title screen's
+**MODS** page with **IMPORT**, or from GitHub with **FROM GITHUB**. It works on every platform, Android included, and
+updates of the game leave it as it is.
 
-Android is not supported yet: the game's folder there is in the app's private storage, where you cannot copy files.
+You can install one pack or both, in one mod or in two. With both, folders with the same name (`crt`, for example)
+appear twice in the menu, the GLSL one first.
 
 ## 3. Choose a preset
 
@@ -60,8 +54,8 @@ Open **Options → GRAPHICS → FILTER**:
 - **FOLDER** steps through every folder that holds presets, shown by its own name (`CRT`, `HANDHELD`, ...).
 - **PRESET** steps through that folder's presets. `OFF` comes before the first and turns the filter off.
 - **STATUS** shows `ON` when the picture is drawn through the preset, `OFF` with none, and `CAN'T USE` when the preset
-  cannot be drawn. The reason is written to the game's log (`logs/godot.log`, beside the `filters` folder on Windows
-  and Linux).
+  cannot be drawn, or when the mod that gave it is switched off or uninstalled. The reason is written to the game's log
+  (`logs/godot.log`).
 
 The filter covers the whole picture, including the HUD and the menus. The game remembers the choice like any other
 option.

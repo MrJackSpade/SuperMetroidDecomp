@@ -52,9 +52,9 @@ public sealed class ShownSettings : ISessionService
             return null;
         try
         {
-            _filter = RetroArchFilter.Load(FilterPresets.PathOf(preset));
+            _filter = RetroArchFilter.Load(FilterPresets.PathOf(session.Content, preset));
         }
-        catch (Exception exception) when (exception is GlslException or FormatException or IOException)
+        catch (Exception exception) when (exception is GlslException or FormatException or IOException or Engine.Content.ContentException)
         {
             FilterFailure = exception.Message;
             GD.PushError($"The filter \"{preset}\" cannot be used: {exception}");
@@ -67,8 +67,9 @@ public sealed class ShownSettings : ISessionService
     /// Shows the session's looks as the settings have them, the lighting and the effects in depth each on or off and the
     /// darkness at its share, reads the controller while the window is not in focus only as BACKGROUND INPUT has it
     /// (#4720), reads the controllers by the DEADZONE and the DIAGONAL (#4747) as the options say (Options.Stick):
-    /// the sticks, and every axis read as a button, and lays the sprite chosen over the assets (#4757), Samus taking it
-    /// up at once where she is in play.
+    /// the sticks, and every axis read as a button, and lays the mods switched on over the assets (#4860), those that
+    /// change play set aside while it is held to the cartridge's. Where that changes what is laid, Samus takes up her
+    /// pictures again at once where she is in play, and the filter is made again from the mod that now gives its preset.
     /// </summary>
     public static void Apply(GameSession session)
     {
@@ -79,10 +80,20 @@ public sealed class ShownSettings : ISessionService
         session.Light.Darkness = PlayerSettings.DarknessShare(settings);
         Input.IgnoreJoypadOnUnfocusedApplication = !PlayerSettings.BackgroundInput.In(settings);
         session.Options.Stick = PlayerSettings.StickReading(settings);
-        string? sprite = PlayerSettings.Sprite.In(settings);
-        if (session.Content.ReplaceFrom(sprite is null ? null : Sprites.SamusSprites.FolderOf(sprite))
-            && session.RoomInPlay is not null && session.Player is Samus samus)
+        if (!session.LayMods())
+            return;
+        session.Service<ShownSettings>().ForgetFilter();
+        if (session.RoomInPlay is not null && session.Player is Samus samus)
             samus.TakeUpSprite();
+    }
+
+    /// <summary>Lets go of the filter made, so that it is made again as next asked for, from the mods laid now.</summary>
+    private void ForgetFilter()
+    {
+        _preset = null;
+        _filter?.QueueFree();
+        _filter = null;
+        FilterFailure = null;
     }
 
     /// <summary>The looks are shown as the game begun again has them set.</summary>

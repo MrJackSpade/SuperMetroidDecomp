@@ -9,3 +9,8 @@ Changes made to this font for Super Metroid Rebirth, as the Creative Commons Att
   cedilla below, in the font's own pixel grid, the capital made shorter where its height leaves no room for the mark;
   and a colon (U+003A), its full stop and the full stop again half a capital higher, which it had none of. The game's translations write them (#4834). They are made by
   tools/fonts/add_accents.py. The other files of the archive are as published.
+
+- 2026-12-11: super-metroid-large-snes.ttf has a slash (U+002F) added, a diagonal of its stroke across its capital E's height and width rising
+  to the right, and an underscore (U+005F), its E's bottom bar, which it had none of: the game's page of mods asks for a
+  GitHub repository, owner/repository, and names it so (#4860). They are made by tools/fonts/add_accents.py. The other
+  files of the archive are as published.

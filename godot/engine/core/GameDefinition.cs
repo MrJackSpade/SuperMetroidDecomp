@@ -182,6 +182,19 @@ public abstract partial class GameDefinition : Resource
     public abstract bool PlacesSounds(GameSession session);
 
     /// <summary>
+    /// Whether the file at <paramref name="path"/> in a mod, by its place in the assets tree, is only look or sound: a mod
+    /// of nothing else is laid over the assets even while play is held to the game's own (<see cref="HoldsPlayToItsOwn"/>,
+    /// #4860).
+    /// </summary>
+    public abstract bool IsLookOrSound(string path);
+
+    /// <summary>
+    /// Whether play is held to the game's own now: the mods that change play are not laid over the assets while it is
+    /// (#4860). Asked as the session begins, before its first mode, and whenever the mods are laid again.
+    /// </summary>
+    public abstract bool HoldsPlayToItsOwn(GameSession session);
+
+    /// <summary>
     /// The window the game is shown in on a computer: its size, and whether it fills the screen in place of it, the
     /// picture then the one a window of that size shows, at the largest whole scale the screen holds it. Asked
     /// each update by the game's own start alone (<see cref="GameLoop"/>), which sets the window as it changes; a

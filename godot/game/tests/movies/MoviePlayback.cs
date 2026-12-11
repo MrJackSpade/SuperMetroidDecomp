@@ -158,7 +158,7 @@ public sealed class MoviePlayback : IDisposable
         options.AddMissingControls(_definition.StandardControls);
         _controller = new MovieController(_definition, options);
         _loop = new GameLoop { Name = "MovieLoop" };
-        _loop.Start(_definition, _controller, Engine.Content.ContentLibrary.ForProject(), new SaveFile(_saves, _definition.SaveSlots), options);
+        _loop.Start(_definition, _controller, Engine.Content.ContentLibrary.ForProject(), Engine.Content.InstalledMods.None, new SaveFile(_saves, _definition.SaveSlots), options);
         _host.AddChild(_loop);
         _loop.SetPhysicsProcess(false);
         _director = _directorOf(_loop.Session);

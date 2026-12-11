@@ -41,6 +41,39 @@ public sealed class AssetsPreparationChecks
         Expect.Equal("progress 1 Already built", lines.Single());
     }
 
+    /// <summary>
+    /// The mods installed in the player's files are not the assets': making the assets again, as an update does, leaves
+    /// them installed and whole (#4860).
+    /// </summary>
+    [Check]
+    public void ModsInstalledSurviveTheAssetsBeingMadeAgain()
+    {
+        using var place = new Place();
+        string folder = Path.Combine(place.Root, "player", InstalledMods.Folder);
+        var mods = new InstalledMods(folder, _ => true);
+        using (var bytes = new MemoryStream())
+        {
+            using (var zip = new System.IO.Compression.ZipArchive(bytes, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+            {
+                using (var manifest = new StreamWriter(zip.CreateEntry(InstalledMods.ManifestFile).Open()))
+                    manifest.Write("{\"id\": \"pack\", \"name\": \"Pack\", \"version\": \"1\", \"author\": \"\", \"game_versions\": \"\"}");
+                using (var track = zip.CreateEntry("music/hum.pcm").Open())
+                    track.Write("MSU1"u8);
+            }
+
+            mods.Install(bytes.ToArray(), release: null);
+        }
+
+        place.Run("--prepare", $"--source={place.File("rom.bin", [1, 2, 3])}");
+        (int code, _) = place.Run("--prepare", $"--source={place.File("other.bin", [4, 5])}");
+
+        Expect.Equal(0, code);
+        Expect.Equal(2, place.Maker.Makings);
+        var again = new InstalledMods(folder, _ => true);
+        Expect.Equal("pack", again.All.Single().Id);
+        Expect.Equal("MSU1", File.ReadAllText(Path.Combine(again.Find("pack").Folder, "music", "hum.pcm")));
+    }
+
     [Check]
     public void AnotherFileIsMadeFromAgain()
     {
@@ -121,6 +154,9 @@ public sealed class AssetsPreparationChecks
     private sealed class Place : IDisposable
     {
         private readonly string _root = Path.Combine(Path.GetTempPath(), "engine-checks", Guid.NewGuid().ToString("N"));
+
+        /// <summary>The folder the assets, and what lies beside them, are in.</summary>
+        public string Root => _root;
 
         public Place()
         {

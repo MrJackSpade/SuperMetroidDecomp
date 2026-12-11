@@ -81,7 +81,8 @@ public sealed class SamusSpriteImport
     /// <summary>
     /// Makes the sprite drawn by the sprite sheet <paramref name="sheetPng"/>, a PNG file's bytes, into
     /// <paramref name="folder"/>, an absolute path, as files laid over <paramref name="assets"/>, the assets made from
-    /// the player's ROM, by their names there (<see cref="ContentLibrary.ReplaceFrom"/>). What was in the folder goes.
+    /// the player's ROM, by their names there: the folder of a sprite set's mod, laid over the assets while it is switched
+    /// on (<see cref="ContentLibrary.LayOver"/>, #4860). What was in the folder goes.
     /// </summary>
     public static void Make(byte[] sheetPng, ContentLibrary assets, string folder)
     {

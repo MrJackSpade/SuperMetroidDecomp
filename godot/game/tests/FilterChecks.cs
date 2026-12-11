@@ -337,26 +337,34 @@ public sealed class FilterChecks
         Expect.Equal(1, new PassScale(ScaleKind.Source, 0.1f, 0).Of(source: 2, viewport: 100, original: 50));
     }
 
+    /// <summary>
+    /// The presets are those the mods laid over the assets give in their filters folders, every folder within them
+    /// searched, each by its place there (#4860); a preset's file is found in the mod that gives it.
+    /// </summary>
     [Check]
-    public void PresetsAreListedFromEveryFolderByTheirPlaceInIt()
+    public void PresetsAreListedFromTheModsByTheirPlaceInTheirFolders()
     {
-        string folder = Path.Combine(Path.GetTempPath(), $"filter-checks-{Guid.NewGuid():N}");
+        using var assets = new Engine.Tests.Content.TempAssets();
+        string first = assets.Folder + ".zfast", second = assets.Folder + ".royale";
         try
         {
-            Directory.CreateDirectory(Path.Combine(folder, "crt", "shaders"));
-            File.WriteAllText(Path.Combine(folder, "zfast.glslp"), "");
-            File.WriteAllText(Path.Combine(folder, "crt", "royale.slangp"), "");
-            File.WriteAllText(Path.Combine(folder, "crt", "shaders", "royale.slang"), "");
-            File.WriteAllText(Path.Combine(folder, "notes.txt"), "");
-            IReadOnlyList<string> presets = FilterPresets.Within(folder);
-            Expect.Equal("zfast.glslp crt/royale.slangp", string.Join(" ", presets));
+            Directory.CreateDirectory(Path.Combine(first, "filters"));
+            File.WriteAllText(Path.Combine(first, "filters", "zfast.glslp"), "");
+            File.WriteAllText(Path.Combine(first, "filters", "notes.txt"), "");
+            Directory.CreateDirectory(Path.Combine(second, "filters", "crt", "shaders"));
+            File.WriteAllText(Path.Combine(second, "filters", "crt", "royale.slangp"), "");
+            File.WriteAllText(Path.Combine(second, "filters", "crt", "shaders", "royale.slang"), "");
+            assets.Library.LayOver([first, second]);
+            Expect.Equal("zfast.glslp crt/royale.slangp", string.Join(" ", FilterPresets.All(assets.Library)));
+            Expect.Equal(Path.GetFullPath(Path.Combine(second, "filters", "crt", "royale.slangp")), FilterPresets.PathOf(assets.Library, "crt/royale.slangp"));
             Expect.Equal("crt", FilterPresets.FolderOf("crt/royale.slangp"));
             Expect.Equal("", FilterPresets.FolderOf("zfast.glslp"));
             Expect.Equal("royale", FilterPresets.NameOf("crt/royale.slangp"));
         }
         finally
         {
-            Directory.Delete(folder, recursive: true);
+            Directory.Delete(first, recursive: true);
+            Directory.Delete(second, recursive: true);
         }
     }
 

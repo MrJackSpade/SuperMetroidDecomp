@@ -9,8 +9,9 @@ namespace Engine.Content;
 /// command line names after <see cref="FolderArgument"/> in place of either. A picture's path is its name: the picture
 /// is stored once, by what it shows, with every flip and rotation of it, and its name turned into its file and the turn
 /// that makes it from the file by the tree's list of names, read whole as the library is made
-/// (<see cref="PictureNames"/>, <see cref="PictureTurn"/>, #4749). A folder of replacements may be laid over the tree
-/// (<see cref="ReplaceFrom"/>): a file in it is read in place of the tree's file or picture of the same name.
+/// (<see cref="PictureNames"/>, <see cref="PictureTurn"/>, #4749). The mods switched on are laid over the tree, the
+/// first over the rest (<see cref="LayOver"/>, #4860): a file is read from the first that holds it, in place of the
+/// tree's file or picture of the same name, and a data file's values from the first that gives each key.
 /// </summary>
 public sealed class ContentLibrary
 {
@@ -100,8 +101,8 @@ public sealed class ContentLibrary
         /// <summary>Each picture's front part by the picture's name; null for one with none (<see cref="FrontOf"/>).</summary>
         public Dictionary<string, string?> Fronts { get; } = new(StringComparer.Ordinal);
 
-        /// <summary>The folder of replacements laid over the tree, as an absolute path; null while none is (<see cref="ReplaceFrom"/>).</summary>
-        public string? Replacements { get; set; }
+        /// <summary>The folders laid over the tree, first first, as absolute paths; none while none are (<see cref="LayOver"/>).</summary>
+        public IReadOnlyList<string> Layers { get; set; } = [];
     }
 
     /// <summary>
@@ -177,58 +178,60 @@ public sealed class ContentLibrary
     /// <summary>The library for the running program, reading <see cref="ProjectFolder"/>.</summary>
     public static ContentLibrary ForProject() => new(ProjectFolder);
 
-    /// <summary>Whether the assets tree holds a file at <paramref name="path"/>, or a picture by that name, or its replacements do.</summary>
+    /// <summary>Whether the assets tree holds a file at <paramref name="path"/>, or a picture by that name, or a folder laid over it does.</summary>
     public bool Has(string path) => Replacement(path) is not null || (IsPicture(path) ? _pictures.Has(ForSet(path)) : IsPresent(Resolve(path)));
 
     /// <summary>
-    /// Lays the folder at <paramref name="folder"/>, an absolute path, over the tree, in place of any laid over it before,
-    /// for this library and every one made from it or it from: a file in it is read in place of the tree's file of the
-    /// same name, a picture in it, unturned, in place of the tree's picture of that name. Null lays none. A player's own
-    /// pictures of a character are laid over the tree so. What was loaded from the folder laid over the tree before, or
-    /// from this one, is let go of, as its files may have been made anew; what is shown already is not loaded again:
-    /// whoever shows it loads it again. Returns whether it changed what is laid over the tree.
+    /// Lays the folders at <paramref name="folders"/>, absolute paths, over the tree, the first over the rest, in place of
+    /// any laid over it before, for this library and every one made from it or it from (#4860): a file is read from the
+    /// first of them that holds it, and from the tree where none does; a picture in one, unturned, in place of the tree's
+    /// picture of that name; and a data file's values key by key, the first that gives a key giving its value
+    /// (<see cref="ReadData"/>). The mods switched on are laid over the tree so. What was loaded from the folders laid over
+    /// it before, or from these, is let go of, as their files may be others now; what is shown already is not loaded
+    /// again: whoever shows it loads it again. Returns whether it changed what is laid over the tree.
     /// </summary>
-    /// <exception cref="DirectoryNotFoundException">There is no folder at <paramref name="folder"/>.</exception>
-    public bool ReplaceFrom(string? folder)
+    /// <exception cref="DirectoryNotFoundException">A folder is not there.</exception>
+    public bool LayOver(IReadOnlyList<string> folders)
     {
-        string? full = folder is null ? null : Path.GetFullPath(folder);
-        if (full == _textures.Replacements)
+        ArgumentNullException.ThrowIfNull(folders);
+        string[] full = [.. folders.Select(Path.GetFullPath)];
+        if (full.SequenceEqual(_textures.Layers, StringComparer.OrdinalIgnoreCase))
             return false;
-        if (full is not null && !Directory.Exists(full))
-            throw new DirectoryNotFoundException($"There is no folder of replacements at {full}.");
+        if (full.FirstOrDefault(folder => !Directory.Exists(folder)) is { } missing)
+            throw new DirectoryNotFoundException($"There is no folder to lay over the assets at {missing}.");
 
-        // What was read from either folder may be read again from files made anew there since.
-        foreach (string? folderWas in (string?[])[_textures.Replacements, full])
-        {
-            if (folderWas is null)
-                continue;
-            bool Within(string key) => key.StartsWith(folderWas + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
-            foreach (string key in _textures.ByPath.Keys.Where(Within).ToArray())
-                _textures.ByPath.Remove(key);
-            foreach (string key in _textures.Tiles.Keys.Where(Within).ToArray())
-                _textures.Tiles.Remove(key);
-            _textures.Kept.RemoveWhere(Within);
-            _textures.Present.RemoveWhere(Within);
-        }
-
-        _textures.Replacements = full;
-
-        // What a name was found to be may be another file now.
+        // Whatever was read, from the tree or a folder, may be another file's now: all of it is read again as asked.
+        _textures.ByPath.Clear();
+        _textures.Tiles.Clear();
+        _textures.Kept.Clear();
+        _textures.Present.Clear();
+        _textures.Layers = full;
         _textures.RegionMaps.Clear();
         _textures.Maps.Clear();
         _textures.Fronts.Clear();
         return true;
     }
 
-    /// <summary>The file laid over the tree for <paramref name="path"/>, as an absolute path, or null where none is.</summary>
+    /// <summary>The file the first folder laid over the tree that holds one holds for <paramref name="path"/>, as an absolute path, or null where none does.</summary>
     private string? Replacement(string path)
     {
-        if (_textures.Replacements is not { } folder)
-            return null;
+        foreach (string folder in _textures.Layers)
+        {
+            if (Within(folder, path) is { } file && IsPresent(file))
+                return file;
+        }
+
+        return null;
+    }
+
+    /// <summary>The place <paramref name="path"/> names in <paramref name="folder"/>, laid over the tree, as an absolute path.</summary>
+    /// <exception cref="ContentException">The path leads out of the folder.</exception>
+    private string Within(string folder, string path)
+    {
         string file = Path.GetFullPath(Path.Combine(folder, ForSet(path)));
         if (!file.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new ContentException(path, "is not a path inside the folder of replacements.");
-        return IsPresent(file) ? file : null;
+            throw new ContentException(path, "is not a path inside a folder laid over the assets.");
+        return file;
     }
 
     /// <summary>The turn the picture named <paramref name="path"/> is read by: none for one laid over the tree.</summary>
@@ -250,32 +253,58 @@ public sealed class ContentLibrary
 
     /// <summary>
     /// The names, without their ".json", of the data files directly in the folder at <paramref name="folder"/> of the
-    /// tree, in order of their names: the files of a kind the tree holds however many of, as the languages are.
+    /// tree and of the folders laid over it, in order of their names: the files of a kind the tree holds however many of,
+    /// as the languages are, a mod's among them.
     /// </summary>
-    /// <exception cref="ContentException">The tree has no such folder.</exception>
+    /// <exception cref="ContentException">Neither the tree nor a folder laid over it has such a folder.</exception>
     public IReadOnlyList<string> DataNamesIn(string folder)
     {
-        string full = Resolve(folder);
-        if (!Directory.Exists(full))
-            throw new ContentException(folder, "is not a folder of the assets folder.");
-        return [.. Directory.GetFiles(full, "*.json").Select(file => Path.GetFileNameWithoutExtension(file)).Order(StringComparer.Ordinal)];
+        string[] holding = [.. Places(folder).Where(Directory.Exists)];
+        if (holding.Length == 0)
+            throw new ContentException(folder, "is not a folder of the assets folder, nor of a mod laid over it.");
+        return [.. holding.SelectMany(full => Directory.GetFiles(full, "*.json")).Select(file => Path.GetFileNameWithoutExtension(file))
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
     }
 
-    /// <summary>The text of the file at <paramref name="path"/>.</summary>
-    public string ReadText(string path) => File.ReadAllText(RequireFile(path));
+    /// <summary>
+    /// Every file under the folder at <paramref name="folder"/>, in the folders laid over the tree and in the tree, by its
+    /// path below that folder, its folders parted by "/", in order: a file in several is named once, as it is read from
+    /// the first that holds it (<see cref="FileOf"/>). A folder none holds has no files.
+    /// </summary>
+    public IReadOnlyList<string> FilesWithin(string folder)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        return [.. Places(folder).Where(Directory.Exists)
+            .SelectMany(full => Directory.EnumerateFiles(full, "*", SearchOption.AllDirectories)
+                .Select(file => Path.GetRelativePath(full, file).Replace(Path.DirectorySeparatorChar, '/')))
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// The file read for <paramref name="path"/>, as an absolute path: the first folder laid over the tree that holds it,
+    /// or the tree's. What reads files beside it by their places, as a filter's shaders beside its preset, reads them so.
+    /// </summary>
+    /// <exception cref="ContentException">Neither holds it.</exception>
+    public string FileOf(string path) => RequireFile(path);
+
+    /// <summary>The places <paramref name="path"/> names, in the folders laid over the tree, first first, and last in the tree.</summary>
+    private IEnumerable<string> Places(string path) => [.. _textures.Layers.Select(layer => Within(layer, path)), Resolve(path)];
 
     /// <summary>
     /// Reads the data file at <paramref name="path"/> through <paramref name="deserialize"/>, the <c>Deserialize</c> of
-    /// the class it is written as.
+    /// the class it is written as. Where folders laid over the tree hold the file too, its values are theirs key by key,
+    /// the first that gives a key giving its value, and a key none gives the tree's (<see cref="Rebirth.Json.JsonLayers"/>).
     /// </summary>
-    /// <exception cref="ContentException">The file is not that class written as JSON.</exception>
+    /// <exception cref="ContentException">Neither the tree nor a folder laid over it holds the file, or the values are not that class written as JSON.</exception>
     public void ReadData(string path, Action<string> deserialize)
     {
         ArgumentNullException.ThrowIfNull(deserialize);
-        string text = ReadText(path);
+        string[] layers = [.. Places(path).Where(IsPresent).Select(File.ReadAllText)];
+        if (layers.Length == 0)
+            RequireFile(path);
         try
         {
-            deserialize(text);
+            deserialize(Rebirth.Json.JsonLayers.Merge(layers));
         }
         catch (Rebirth.Json.JsonReadException exception)
         {

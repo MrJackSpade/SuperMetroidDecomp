@@ -4,30 +4,35 @@
 
 Cualquier pieza de la música del juego se puede sustituir por una pista propia: una **pista MSU-1** (`.pcm`), como las
 que traen los packs de música MSU-1 para Super Metroid, o un **archivo WAV** (`.wav`). El juego reproduce tu pista en
-lugar de la suya.
+lugar de la suya, desde un pack de música instalado como mod.
 
-## Dónde van las pistas
+## Crear un pack de música
 
-La música del juego está en la carpeta `music` de sus recursos (`assets`):
+Un pack de música es un [mod](mods.es.md): un zip con un `mod.json` en la raíz y tus pistas en su carpeta `music`, con el
+nombre de las piezas que sustituyen.
 
-| Plataforma | Carpeta |
-| --- | --- |
-| Windows, Linux | `assets/music/`, junto al ejecutable del juego |
-| Android | `Android/data/org.supermetroid.rebirth/files/Documents/assets/music/` en el almacenamiento del dispositivo |
+```
+mi-musica.zip
+├── mod.json
+└── music/
+    ├── crateria_arrival.pcm
+    ├── item_fanfare.pcm
+    └── samus_theme_upper_crateria/
+        └── samus_theme.pcm
+```
 
-Los recursos se crean a partir de tu ROM la primera vez que se inicia el juego, así que la carpeta existe una vez que
-el juego se ha ejecutado.
+`mod.json` da el id, el nombre y la versión del pack (consulta [Mods](mods.es.md#crear-un-mod)). Instálalo en la página
+**MODS** de la pantalla de título con **IMPORT**, o desde GitHub con **FROM GITHUB**. Se guarda en los datos propios del
+juego, así que las actualizaciones lo dejan como está; desinstálalo y vuelve a sonar la música del propio juego.
 
 ## Nombres
 
 Pon a cada pista exactamente el mismo nombre que la pieza que sustituye, con su propia extensión: para sustituir
-`crateria_arrival.ogg`, añade `crateria_arrival.pcm` (o `crateria_arrival.wav`) junto a ella. Deja el archivo `.ogg`
-donde está.
+`crateria_arrival`, pon `music/crateria_arrival.pcm` (o `music/crateria_arrival.wav`).
 
-- Una pieza puede tener al lado un `.pcm` o un `.wav`, nunca los dos: el juego se niega a reproducir una pieza que
-  tenga ambos.
+- Una pieza puede tener un `.pcm` o un `.wav`, nunca los dos: el juego se niega a reproducir una pieza que tenga ambos.
 - Una versión del tema de Samus está en una carpeta propia: para sustituirla, usa
-  `samus_theme_upper_crateria/samus_theme.pcm`.
+  `music/samus_theme_upper_crateria/samus_theme.pcm`.
 - Los packs MSU-1 numeran sus pistas (`pack-1.pcm`, `pack-2.pcm`, ...). Usa la lista de pistas de tu pack para saber
   qué número corresponde a cada pieza, y renombra cada copia con el nombre de la lista de abajo.
 
@@ -88,9 +93,3 @@ El juego decide qué piezas se repiten en bucle, como en el original; tu archivo
 - **`.pcm`:** una pista MSU-1 estándar: `MSU1`, el punto de bucle como número de muestra de 32 bits en little-endian, y
   después muestras estéreo de 16 bits a 44.100 Hz. El punto de bucle debe estar antes del final de la pista.
 - **`.wav`:** WAV PCM de 8 o 16 bits.
-
-## Después de una actualización
-
-Cuando una versión nueva vuelve a crear sus recursos, toda la carpeta `assets` se crea de nuevo y **tus pistas que
-estén en ella se borran**. Guarda tus pistas en una carpeta aparte y vuelve a copiarlas en `assets/music/` después de
-cada actualización.

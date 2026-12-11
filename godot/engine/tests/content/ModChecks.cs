@@ -1,0 +1,250 @@
+using System.IO.Compression;
+using Engine.Content;
+using Godot;
+using Rebirth.Json;
+
+namespace Engine.Tests.Content;
+
+/// <summary>
+/// Checks of mods (#4860): data laid key by key (<see cref="JsonLayers"/>), the folders of the mods switched on laid over
+/// a library (<see cref="ContentLibrary.LayOver"/>), and the mods installed, switched, ordered and taken away
+/// (<see cref="InstalledMods"/>).
+/// </summary>
+public sealed class ModChecks
+{
+    [Check]
+    public void AKeyALayerLeavesOutIsTheNextLayersAndOneItGivesIsItsOwn()
+    {
+        string merged = JsonLayers.Merge(["{\"a\": 1}", "{\"a\": 0, \"b\": 2}"]);
+        Expect.Equal("{\"a\":1,\"b\":2}", merged);
+    }
+
+    [Check]
+    public void AnObjectIsLaidKeyByKeySoThatALayerChangesOnlyWhatItNames()
+    {
+        string merged = JsonLayers.Merge(["{\"mediums\": {\"air\": {\"gravity\": 5}}}", "{\"mediums\": {\"air\": {\"gravity\": 1, \"limit\": 9}, \"water\": {\"gravity\": 2}}}"]);
+        Expect.Equal("{\"mediums\":{\"air\":{\"gravity\":5,\"limit\":9},\"water\":{\"gravity\":2}}}", merged);
+    }
+
+    /// <summary>The owner's ruling: "a missing key cascades. An explicit null is returned as null."</summary>
+    [Check]
+    public void AKeyALayerGivesAsNullIsNullThoughALaterLayerGivesIt()
+    {
+        string merged = JsonLayers.Merge(["{\"a\": null}", "{\"a\": 5}", "{\"a\": 0, \"b\": 1}"]);
+        Expect.Equal("{\"a\":null,\"b\":1}", merged);
+    }
+
+    [Check]
+    public void TheFirstLayerToGiveAKeyGivesIt()
+    {
+        Expect.Equal("{\"a\":1}", JsonLayers.Merge(["{\"a\": 1}", "{\"a\": 2}", "{\"a\": 3}"]));
+        Expect.Equal("{\"a\":2}", JsonLayers.Merge(["{}", "{\"a\": 2}", "{\"a\": 3}"]));
+    }
+
+    [Check]
+    public void AnArrayOrAValueIsTakenWholeAndANumberKeepsItsText()
+    {
+        string merged = JsonLayers.Merge(["{\"list\": [1], \"speed\": 1.50}", "{\"list\": [1, 2], \"speed\": 3, \"name\": \"a \\\"b\\\"\"}"]);
+        Expect.Equal("{\"list\":[1],\"speed\":1.50,\"name\":\"a \\\"b\\\"\"}", merged);
+    }
+
+    [Check]
+    public void ALayerThatIsNotJsonIsAnError() =>
+        Expect.Throws<JsonReadException>(() => JsonLayers.Merge(["{\"a\": ", "{}"]));
+
+    /// <summary>A file is read from the first mod laid over the library that holds it, and from the assets where none does.</summary>
+    [Check]
+    public void AFileIsReadFromTheFirstModThatHoldsIt()
+    {
+        using var assets = new TempAssets().With("data/thing.txt", "assets").With("data/other.txt", "assets");
+        using var first = new ModFolder().With("data/thing.txt", "first");
+        using var second = new ModFolder().With("data/thing.txt", "second").With("data/other.txt", "second");
+        Expect.True(assets.Library.LayOver([first.Folder, second.Folder]));
+        Expect.Equal("first", File.ReadAllText(assets.Library.FileOf("data/thing.txt")));
+        Expect.Equal("second", File.ReadAllText(assets.Library.FileOf("data/other.txt")));
+        Expect.False(assets.Library.LayOver([first.Folder, second.Folder]), "the same folders laid again change nothing");
+        Expect.True(assets.Library.LayOver([]));
+        Expect.Equal("assets", File.ReadAllText(assets.Library.FileOf("data/thing.txt")));
+    }
+
+    /// <summary>A data file is read key by key from the mods that give it, in their order, and the assets.</summary>
+    [Check]
+    public void ADataFileIsReadKeyByKeyFromTheModsAndTheAssets()
+    {
+        using var assets = new TempAssets().With("data/values.json", "{\"a\": 0, \"b\": 0, \"c\": 0}");
+        using var first = new ModFolder().With("data/values.json", "{\"a\": 1}");
+        using var second = new ModFolder().With("data/values.json", "{\"a\": 2, \"b\": null}");
+        assets.Library.LayOver([first.Folder, second.Folder]);
+        string read = "";
+        assets.Library.ReadData("data/values.json", json => read = json);
+        Expect.Equal("{\"a\":1,\"b\":null,\"c\":0}", read);
+    }
+
+    /// <summary>A language a mod gives is listed with the assets' own.</summary>
+    [Check]
+    public void TheDataNamesInAFolderAreTheModsAndTheAssets()
+    {
+        using var assets = new TempAssets().With("languages/english.json", "{}");
+        using var mod = new ModFolder().With("languages/klingon.json", "{}").With("languages/english.json", "{}");
+        assets.Library.LayOver([mod.Folder]);
+        Expect.Equal("english klingon", string.Join(" ", assets.Library.DataNamesIn("languages")));
+    }
+
+    /// <summary>A music pack zipped as a mod, installed and laid, plays its track in place of the game's (#4860's acceptance).</summary>
+    [Check]
+    public void AMusicPackInstalledPlaysItsTrackInPlaceOfTheGames()
+    {
+        using var assets = new TempAssets().WithBytes("music/hum.ogg", LayeredSoundChecks.Fixture("tone.ogg"));
+        using var store = new ModStore();
+        var track = new byte[8 + 300 * 4];
+        "MSU1"u8.CopyTo(track);
+        store.Mods.Install(Archive(Manifest("pack"), ("music/hum.pcm", track)), release: null);
+        assets.Library.LayOver(store.Mods.Layers(playHeld: false));
+        Expect.True(assets.Library.LoadMusic("music/hum.ogg", loops: true) is AudioStreamWav, "the pack's MSU-1 track plays");
+        store.Mods.Uninstall("pack");
+        assets.Library.LayOver(store.Mods.Layers(playHeld: false));
+        Expect.True(assets.Library.LoadMusic("music/hum.ogg", loops: true) is AudioStreamOggVorbis, "uninstalled, the game's own plays again");
+    }
+
+    [Check]
+    public void AModIsInstalledSwitchedOrderedAndTakenAway()
+    {
+        using var store = new ModStore();
+        InstalledMod first = store.Mods.Install(Archive(Manifest("first"), ("data/a.txt", "1"u8.ToArray())), release: null);
+        store.Mods.Install(Archive(Manifest("second"), ("data/a.txt", "2"u8.ToArray())), release: "v2");
+        Expect.Equal("first second", Ids(store.Mods));
+        Expect.True(File.Exists(Path.Combine(first.Folder, "data", "a.txt")));
+        Expect.Equal(2, store.Mods.Layers(playHeld: false).Count);
+
+        store.Mods.Move("second", -1);
+        Expect.Equal("second first", Ids(store.Mods));
+        store.Mods.Switch("second", on: false);
+        Expect.Equal(1, store.Mods.Layers(playHeld: false).Count);
+
+        // The list is kept: another store over the same folder finds them as they were left.
+        var again = new InstalledMods(store.Folder, _ => true);
+        Expect.Equal("second first", Ids(again));
+        Expect.False(again.Find("second").On);
+        Expect.Equal("v2", again.Find("second").Release);
+
+        store.Mods.Uninstall("first");
+        Expect.Equal("second", Ids(store.Mods));
+        Expect.False(Directory.Exists(first.Folder));
+    }
+
+    /// <summary>A mod installed again takes the place of the one of its id: its place in the order and its switch are kept.</summary>
+    [Check]
+    public void AModInstalledAgainKeepsItsPlaceAndItsSwitch()
+    {
+        using var store = new ModStore();
+        store.Mods.Install(Archive(Manifest("a"), ("x.txt", "old"u8.ToArray())), release: "v1");
+        store.Mods.Install(Archive(Manifest("b")), release: null);
+        store.Mods.Switch("a", on: false);
+        InstalledMod updated = store.Mods.Install(Archive(Manifest("a", "2"), ("y.txt", "new"u8.ToArray())), release: "v2");
+        Expect.Equal("a b", Ids(store.Mods));
+        Expect.False(updated.On);
+        Expect.Equal("v2", updated.Release);
+        Expect.False(File.Exists(Path.Combine(updated.Folder, "x.txt")), "the old version's files are gone");
+        Expect.True(File.Exists(Path.Combine(updated.Folder, "y.txt")));
+    }
+
+    [Check]
+    public void AnArchiveWithItsModInOneFolderIsInstalled()
+    {
+        using var store = new ModStore();
+        InstalledMod mod = store.Mods.Install(Archive(("pack-1.0/" + InstalledMods.ManifestFile, Manifest("pack").Bytes), ("pack-1.0/music/a.pcm", [1])), release: null);
+        Expect.True(File.Exists(Path.Combine(mod.Folder, "music", "a.pcm")));
+    }
+
+    /// <summary>An archive that cannot be installed changes nothing: the mod installed under its id stays as it was.</summary>
+    [Check]
+    public void AnArchiveThatCannotBeInstalledChangesNothing()
+    {
+        using var store = new ModStore();
+        InstalledMod kept = store.Mods.Install(Archive(Manifest("a"), ("x.txt", "kept"u8.ToArray())), release: null);
+        Expect.Throws<InvalidDataException>(() => store.Mods.Install(Archive(("x.txt", "no manifest"u8.ToArray())), release: null));
+        Expect.Throws<InvalidDataException>(() => store.Mods.Install(Archive(Manifest("a"), ("../escaped.txt", [1])), release: null));
+        Expect.Throws<InvalidDataException>(() => store.Mods.Install(Archive(Manifest("Not An Id")), release: null));
+        Expect.Throws<InvalidDataException>(() => store.Mods.Install("not a zip"u8.ToArray(), release: null));
+        Expect.Equal("a", Ids(store.Mods));
+        Expect.Equal("kept", File.ReadAllText(Path.Combine(kept.Folder, "x.txt")));
+        Expect.False(File.Exists(Path.Combine(store.Folder, "escaped.txt")));
+    }
+
+    /// <summary>While play is held to the game's own, the mods that change play are not laid; those of look or sound alone are.</summary>
+    [Check]
+    public void AModThatChangesPlayIsNotLaidWhilePlayIsHeld()
+    {
+        using var store = new ModStore(path => path.EndsWith(".png", StringComparison.Ordinal));
+        store.Mods.Install(Archive(Manifest("look"), ("samus/a.png", [1])), release: null);
+        store.Mods.Install(Archive(Manifest("physics"), ("samus/samus.json", "{}"u8.ToArray()), ("samus/b.png", [1])), release: null);
+        Expect.False(store.Mods.Find("look").ChangesPlay);
+        Expect.True(store.Mods.Find("physics").ChangesPlay);
+        Expect.Equal(2, store.Mods.Layers(playHeld: false).Count);
+        Expect.Equal(store.Mods.Find("look").Folder, store.Mods.Layers(playHeld: true).Single());
+    }
+
+    [Check]
+    public void NoModsAreKeptWhereNoneCanBeInstalled()
+    {
+        Expect.Equal(0, InstalledMods.None.All.Count);
+        Expect.Equal(0, InstalledMods.None.Layers(playHeld: false).Count);
+        Expect.Throws<InvalidOperationException>(() => InstalledMods.None.Install(Archive(Manifest("a")), release: null));
+    }
+
+    private static string Ids(InstalledMods mods) => string.Join(" ", mods.All.Select(mod => mod.Id));
+
+    /// <summary>A manifest at the archive's top, of the mod <paramref name="id"/>.</summary>
+    private static (string Name, byte[] Bytes) Manifest(string id, string version = "1") =>
+        (InstalledMods.ManifestFile, System.Text.Encoding.UTF8.GetBytes($"{{\"id\": \"{id}\", \"name\": \"{id}\", \"version\": \"{version}\", \"author\": \"\", \"game_versions\": \"\"}}"));
+
+    /// <summary>A zip of <paramref name="files"/>, each by its name in it.</summary>
+    private static byte[] Archive(params (string Name, byte[] Bytes)[] files)
+    {
+        using var bytes = new MemoryStream();
+        using (var zip = new ZipArchive(bytes, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach ((string name, byte[] content) in files)
+            {
+                using Stream entry = zip.CreateEntry(name).Open();
+                entry.Write(content);
+            }
+        }
+
+        return bytes.ToArray();
+    }
+
+    /// <summary>A throwaway folder of a mod's files, as laid over a library.</summary>
+    private sealed class ModFolder : IDisposable
+    {
+        public string Folder { get; } = Path.Combine(Path.GetTempPath(), "engine-checks", "mod-" + Guid.NewGuid().ToString("N"));
+
+        public ModFolder() => Directory.CreateDirectory(Folder);
+
+        public ModFolder With(string path, string text)
+        {
+            string file = Path.Combine(Folder, path);
+            Directory.CreateDirectory(Path.GetDirectoryName(file) ?? Folder);
+            File.WriteAllText(file, text);
+            return this;
+        }
+
+        public void Dispose() => Directory.Delete(Folder, recursive: true);
+    }
+
+    /// <summary>A throwaway folder the mods are installed in, every file of a mod look or sound unless <paramref name="isLookOrSound"/> says otherwise.</summary>
+    private sealed class ModStore(Func<string, bool>? isLookOrSound = null) : IDisposable
+    {
+        public string Folder { get; } = Path.Combine(Path.GetTempPath(), "engine-checks", "mods-" + Guid.NewGuid().ToString("N"));
+
+        private InstalledMods? _mods;
+
+        public InstalledMods Mods => _mods ??= new InstalledMods(Folder, isLookOrSound ?? (_ => true));
+
+        public void Dispose()
+        {
+            if (Directory.Exists(Folder))
+                Directory.Delete(Folder, recursive: true);
+        }
+    }
+}

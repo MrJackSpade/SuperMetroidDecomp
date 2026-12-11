@@ -149,9 +149,6 @@ public static class PlayerSettings
     /// <summary>The RetroArch shader preset the picture is drawn through (#4288), by its place in the filters' folder (<see cref="Filters.FilterPresets"/>). Off by default.</summary>
     public static readonly PresetSetting Filter = new("filter");
 
-    /// <summary>The imported sprite Samus is drawn as (#4757), by its name (<see cref="Sprites.SamusSprites"/>); off, the default, draws her as the assets do.</summary>
-    public static readonly PresetSetting Sprite = new("sprite");
-
     /// <summary>
     /// Play held to the cartridge's frame for frame, for recorded movies (#4375): play goes by the cartridge's own view,
     /// and the options that change what happens in play are set aside (<see cref="CartridgePlay"/>). Off by default.

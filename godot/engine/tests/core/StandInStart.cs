@@ -13,6 +13,7 @@ public static class StandInStart
             definition,
             source,
             Nothing.Value,
+            Engine.Content.InstalledMods.None,
             new SaveFile(Path.Combine(Path.GetTempPath(), "engine-checks", "no-saves"), definition.SaveSlots),
             new Options());
 

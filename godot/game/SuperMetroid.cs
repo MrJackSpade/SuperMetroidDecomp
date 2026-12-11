@@ -98,6 +98,24 @@ public partial class SuperMetroid : GameDefinition
     public override bool PlacesSounds(GameSession session) => Settings.PlayerSettings.Stereo.In(session.Settings);
 
     /// <summary>
+    /// A mod's file is only look or sound (#4860) where it is a picture, a sound or a piece of music (the game's Ogg, or a
+    /// player's MSU-1 or WAV track), a sound's list of layers, a language's words, a RetroArch filter's file, or Samus's
+    /// colours, which a sprite set gives. Every other data file may change play.
+    /// </summary>
+    public override bool IsLookOrSound(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string[] endings = [".png", ".ogg", Engine.Content.Msu1Track.Ending, Engine.Content.ContentLibrary.WavEnding, Engine.Content.ContentLibrary.SoundLayersEnding];
+        return endings.Any(ending => path.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
+            || path.StartsWith(LanguagesFolder + "/", StringComparison.Ordinal)
+            || path.StartsWith(Filters.FilterPresets.Folder + "/", StringComparison.Ordinal)
+            || path == Sprites.SamusSpriteImport.ColoursFile;
+    }
+
+    /// <summary>Play is held to the game's own while it is held to the cartridge's (<see cref="Settings.CartridgePlay"/>): TAS SYNC, or a recording played.</summary>
+    public override bool HoldsPlayToItsOwn(GameSession session) => Settings.CartridgePlay.Holds(session);
+
+    /// <summary>
     /// The window is as the player's ASPECT RATIO, RESOLUTION and FULL SCREEN have it (#4446); filling the screen, it is
     /// as large as the screen it is on, in the shape ASPECT RATIO names (<see cref="Settings.PlayerSettings.FullScreenSize"/>).
     /// </summary>

@@ -44,7 +44,7 @@ public abstract class UnattendedPlay : IRecordedPlay
         options.ApplyBindings(definition.AllActions);
 
         _loop = new GameLoop { Name = "UnattendedLoop" };
-        _loop.Start(definition, input, ContentLibrary.ForProject(), new SaveFile(_saves, definition.SaveSlots), options);
+        _loop.Start(definition, input, ContentLibrary.ForProject(), Engine.Content.InstalledMods.None, new SaveFile(_saves, definition.SaveSlots), options);
         host.AddChild(_loop);
         // The recorder plays the game and its sound itself, so that it stops on the very update there is no more to record.
         _loop.SetPhysicsProcess(false);

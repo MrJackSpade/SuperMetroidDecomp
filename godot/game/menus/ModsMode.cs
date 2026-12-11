@@ -35,7 +35,7 @@ public partial class ModsMode : GameMode
     private const int ValueX = 200, RowsBottom = 184, LinesY = 192, LineStep = 10;
 
     /// <summary>Where a mod's details stand, how many lines of them, and where the rows under them begin.</summary>
-    private const int DetailsX = 16, DetailsY = MenuRows.PageFirstRowY, DetailLines = 6, DetailRowsY = DetailsY + DetailLines * LineStep + 4;
+    private const int DetailsX = 8, DetailsY = MenuRows.PageFirstRowY, DetailLines = 6, DetailRowsY = DetailsY + DetailLines * LineStep + 4;
 
     /// <summary>
     /// How many characters fit: of the small lettering across the screen, and of its details; of a row's name before its
@@ -611,7 +611,7 @@ public partial class ModsMode : GameMode
             lines.Add(About(manifest));
             lines.Add(Session.Text.Get("mods_game_versions", ("versions", manifest.GameVersions.ToUpperInvariant())));
             if (manifest.Source is { } source)
-                lines.Add(Session.Text.Get("mods_source", ("repository", source.ToUpperInvariant())));
+                lines.AddRange(OptionsMenuLook.Wrapped(Session.Text.Get("mods_source", ("repository", source.ToUpperInvariant())), DetailLetters));
             if (_page == Page.InstalledMod && Mods.Find(KeyShown()).ChangesPlay)
                 lines.Add(Session.Text.Get("mods_changes_play"));
             if (manifest.Description is { } description)
@@ -659,14 +659,14 @@ public partial class ModsMode : GameMode
         Act.Repositories => Session.Text.Get("mods_repositories"),
         Act.OpenOffered => Fitted(NameOf(OfferedOf(Key(row)).Manifest), NameLetters),
         Act.Install => Session.Text.Get("mods_install"),
-        Act.OpenRepository => Fitted(Key(row).ToUpperInvariant(), IsProject(row.Key) ? NameLetters : WideLetters),
+        Act.OpenRepository => Fitted(Key(row).ToUpperInvariant(), WideLetters),
         Act.AddRepository => Session.Text.Get("mods_add_repository"),
         _ => Session.Text.Get("mods_remove"),
     };
 
     /// <summary>
     /// What a row shows beside its name: whether a mod installed is switched on; what was searched for; of a mod offered,
-    /// that it is installed, or that a newer version is; that the project's repository is the default.
+    /// that it is installed, or that a newer version is.
     /// </summary>
     private string? ValueOf(Row row) => row.Act switch
     {
@@ -676,7 +676,6 @@ public partial class ModsMode : GameMode
         Act.OpenOffered => OfferedOf(Key(row)) is var offered && InstalledAs(offered.Id) is { } installed
             ? Session.Text.Get(NewerThan(offered, installed) ? "mods_update" : "mods_installed_list")
             : null,
-        Act.OpenRepository => IsProject(row.Key) ? Session.Text.Get("mods_default") : null,
         _ => null,
     };
 
@@ -716,7 +715,8 @@ public partial class ModsMode : GameMode
 
     /// <summary>
     /// Writes beneath the rows what was last said, or else what the cursor's row is: of a mod listed, its version and
-    /// maker; of a repository, its name whole; on a list with nothing in it, that it has nothing.
+    /// maker; of a repository, its name whole, and that the project's is the default; on a list with nothing in it, that it
+    /// has nothing.
     /// </summary>
     private void ShowLines()
     {
@@ -729,7 +729,7 @@ public partial class ModsMode : GameMode
         {
             Act.OpenInstalled => Described(Mods.Find(Key(row))),
             Act.OpenOffered => About(OfferedOf(Key(row)).Manifest),
-            Act.OpenRepository => Key(row).ToUpperInvariant(),
+            Act.OpenRepository => IsProject(row.Key) ? $"{Key(row).ToUpperInvariant()} {Session.Text.Get("mods_default")}" : Key(row).ToUpperInvariant(),
             _ when _page == Page.Installed && Mods.All.Count == 0 => Session.Text.Get("mods_none"),
             _ when _page == Page.Browse && _offered is not null && !Found().Any() => Session.Text.Get("mods_found_none"),
             _ => null,

@@ -78,6 +78,34 @@ public sealed class RecordingChecks
     }
 
     [Check]
+    public void ThePointerIsWrittenAsItChangesAndPlaysBackWhereItLastMoved()
+    {
+        using var folder = new Folder();
+        string player = System.IO.Path.Combine(folder.Path, "player");
+        Directory.CreateDirectory(player);
+        string file = System.IO.Path.Combine(folder.Path, "pointer.jsonl");
+
+        using (InputRecording recording = InputRecording.Begin(file, player, "1.4.0"))
+        {
+            recording.Played(1, new GameInput([], [], pointer: new Pointer(new Godot.Vector2I(120, 64), Moved: true, Pressed: true, Back: false, Wheel: 0)));
+            recording.Played(2, new GameInput([], [], pointer: new Pointer(new Godot.Vector2I(120, 64), Moved: false, Pressed: false, Back: true, Wheel: -2)));
+            recording.Played(3, new GameInput([], []));
+        }
+
+        string[] lines = File.ReadAllLines(file);
+        Expect.Equal("{\"update\":1,\"held\":[],\"buttons\":[],\"pointer\":[120,64],\"press\":true}", lines[1]);
+        Expect.Equal("{\"update\":2,\"held\":[],\"buttons\":[],\"back\":true,\"wheel\":-2}", lines[2]);
+        Expect.Equal("{\"update\":3,\"held\":[],\"buttons\":[]}", lines[3]);
+        InputPlayback playback = InputPlayback.Read(file);
+        playback.TakeActionsDown();
+        Expect.Equal(new Pointer(new Godot.Vector2I(120, 64), true, true, false, 0), playback.TakePointer());
+        playback.TakeActionsDown();
+        Expect.Equal(new Pointer(new Godot.Vector2I(120, 64), false, false, true, -2), playback.TakePointer());
+        playback.TakeActionsDown();
+        Expect.Equal(new Pointer(new Godot.Vector2I(120, 64), false, false, false, 0), playback.TakePointer());
+    }
+
+    [Check]
     public void ALineOfARecordingThatIsNoneIsNamed()
     {
         using var folder = new Folder();

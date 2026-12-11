@@ -18,7 +18,10 @@ namespace Game.Menus;
 /// game, where what is set is that game's own layer, which overrides the home layer for it alone and is kept with its save
 /// as the menu is left, so that going back to the save keeps it (<see cref="LayeredSettings"/>, #4506). Up and down move
 /// between the rows; left, right and confirm change a setting, confirm opens a page; cancel goes back a page, and from the
-/// first leaves, as confirm does on the row a page is left by. Over the paused game, pause and item select leave at once.
+/// first leaves, as confirm does on the row a page is left by. The pointer marks the row it moves onto and confirms the
+/// one it presses; its wheel steps the setting it is over, as left and right do, and elsewhere moves through a page with
+/// more rows than show, as up and down do; and it goes back as cancel does (#4627). Over the paused game, pause and item
+/// select leave at once.
 /// What a page holds and what the presses do are the menu's; how it shows is its look's (<see cref="IOptionsLook"/>). At
 /// home, and over play that is not the pause screen, its first page lists the others, drawn as lists in the look of the
 /// game's own menus (<see cref="ListedOptionsLook"/>), with a picture of the game kept beneath it at home
@@ -696,7 +699,7 @@ public partial class OptionsMenuMode : GameMode
         }
         // Cancel goes back a page; on the first, it leaves, but for a page of the pause screen, which cancel does not
         // leave while the game is paused (the owner's, 2026-12-08: "B doesn't leave menus when in the pause state", #4752).
-        if (input.WasPressed(GameAction.Cancel) && (_page != 0 || Ring is null))
+        if (input.AsksBack && (_page != 0 || Ring is null))
         {
             Sound(menu => menu.SelectSound);
             if (_page != 0)
@@ -708,19 +711,32 @@ public partial class OptionsMenuMode : GameMode
             return Leave();
         }
 
-        // Up wins when both are pressed, as in the options.
-        int move = input.WasPressed(GameAction.MenuUp) ? shown.Length - 1 : input.WasPressed(GameAction.MenuDown) ? 1 : 0;
-        if (move != 0)
+        // The pointer marks the row it moves onto, and the setting its wheel turns over; a press there confirms it too.
+        int? over = look.RowAt(input.Pointer);
+        bool wheelSteps = input.Pointer.Wheel != 0 && over is { } turned && shown[turned].Steps;
+        (int? pointed, bool taken) = input.Pointer.Asks(over);
+        if ((wheelSteps ? over : pointed) is { } marked && marked != _row)
         {
-            _row = (_row + move) % shown.Length;
-            Sound(menu => menu.MoveSound);
-            look.Choose(_row);
+            MoveTo(marked);
+            if (!taken && !wheelSteps)
+                return this;
+        }
+
+        // Up wins when both are pressed, as in the options. The wheel off a setting moves through a page with more rows
+        // than show, as they do.
+        int move = input.WasPressed(GameAction.MenuUp) ? shown.Length - 1 : input.WasPressed(GameAction.MenuDown) ? 1 : 0;
+        if (move == 0 && !wheelSteps && input.Pointer.Wheel != 0 && look.Scrolls)
+            move = input.Pointer.Wheel < 0 ? shown.Length - 1 : 1;
+        if (move != 0 && !taken && !wheelSteps)
+        {
+            MoveTo((_row + move) % shown.Length);
             return this;
         }
 
-        // At home, pause confirms, as on the cartridge's menus.
-        bool confirm = input.WasPressed(GameAction.Confirm) || (AtHomeScreen && input.WasPressed(GameAction.Pause));
-        int by = confirm || input.WasPressed(GameAction.MenuRight) ? 1 : input.WasPressed(GameAction.MenuLeft) ? -1 : 0;
+        // At home, pause confirms, as on the cartridge's menus. The wheel down steps a setting as right does, up as left.
+        bool confirm = taken || input.WasPressed(GameAction.Confirm) || (AtHomeScreen && input.WasPressed(GameAction.Pause));
+        int by = confirm || input.WasPressed(GameAction.MenuRight) ? 1 : input.WasPressed(GameAction.MenuLeft) ? -1
+            : wheelSteps ? Math.Sign(input.Pointer.Wheel) : 0;
         if (by == 0)
             return this;
         OptionsRow row = shown[_row];
@@ -830,6 +846,14 @@ public partial class OptionsMenuMode : GameMode
             Session.Saves.KeepSettings(Session.Slot, Session.GameLayer);
         if (!AtHomeScreen && assists.Settings.GrantsAllEquipment && !_grantedAtEntry)
             TesterAssists.GrantEquipment(Session);
+    }
+
+    /// <summary>Moves the cursor onto <paramref name="row"/>, with the sound of it moving.</summary>
+    private void MoveTo(int row)
+    {
+        _row = row;
+        Sound(menu => menu.MoveSound);
+        (_look ?? throw NotShown()).Choose(row);
     }
 
     private void Sound(Func<OptionsMenuData, string> sound) => Session.Sounds.Request(sound(_data ?? throw NotShown()), channel: "menu");

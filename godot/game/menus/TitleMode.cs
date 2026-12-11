@@ -262,7 +262,8 @@ public partial class TitleMode : GameMode
         ScreenFade fade = _fade ?? throw NotShown();
         (_baby ?? throw NotShown()).Step();
         _cursor?.Step();
-        bool pressed = input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause) || input.WasPressed(GameAction.Cancel);
+        // The pointer pressed anywhere, or asking to go back, cuts the opening short as the buttons do (#4627).
+        bool pressed = input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause) || input.AsksBack || input.Pointer.Pressed;
         switch (_doing)
         {
             case Doing.Card:
@@ -414,25 +415,31 @@ public partial class TitleMode : GameMode
     };
 
     /// <summary>
-    /// Plays one update of input on the menu at rest: up and down move the cursor round it, which counts as not being
-    /// left alone; confirm or Start takes the choice, and says what the title goes on to do.
+    /// Plays one update of input on the menu at rest: up and down move the cursor round it, and the pointer onto the
+    /// choice it moves onto (#4627), which counts as not being left alone; confirm or Start takes the choice, as the
+    /// pointer pressed on it does, and says what the title goes on to do.
     /// </summary>
     private Doing? StepMenu(GameInput input)
     {
         if (!_offered.Contains(Choice.Update) && Session.Service<ReleaseCheck>().NewerRelease is not null)
             ShowChoices();
+        (int? pointed, bool taken) = input.Pointer.Asks((_menu ?? throw NotShown()).RowAt(input.Pointer));
+        if (pointed is { } row && _offered[row] != _choice)
+        {
+            MoveTo(_offered[row]);
+            if (!taken)
+                return null;
+        }
+
         int choices = _offered.Count;
         int move = input.WasPressed(GameAction.MenuUp) ? choices - 1 : input.WasPressed(GameAction.MenuDown) ? 1 : 0;
-        if (move != 0)
+        if (move != 0 && !taken)
         {
-            _choice = _offered[(_offered.IndexOf(_choice) + move) % choices];
-            _idle = 0;
-            MenuSound(menu => menu.MoveSound);
-            PlaceCursor();
+            MoveTo(_offered[(_offered.IndexOf(_choice) + move) % choices]);
             return null;
         }
 
-        if (!input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause))
+        if (!taken && !input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause))
             return null;
         MenuSound(menu => menu.SelectSound);
         if (_choice == Choice.Update)
@@ -448,6 +455,15 @@ public partial class TitleMode : GameMode
             Choice.Options => Doing.ToOptions,
             _ => Doing.ToQuit,
         };
+    }
+
+    /// <summary>Moves the cursor onto <paramref name="choice"/>, with the sound of it moving, which counts as not being left alone.</summary>
+    private void MoveTo(Choice choice)
+    {
+        _choice = choice;
+        _idle = 0;
+        MenuSound(menu => menu.MoveSound);
+        PlaceCursor();
     }
 
     private void PlaceCursor()

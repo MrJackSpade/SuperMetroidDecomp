@@ -17,4 +17,10 @@ public interface IInputSource
     /// it (<see cref="Core.Options.ButtonOf"/>); none for a source that gives actions alone.
     /// </summary>
     IReadOnlyList<string> TakeButtonsPressed();
+
+    /// <summary>
+    /// The pointer as it stands now, with what was asked of it since the last call (<see cref="Pointer"/>); a pointer
+    /// never seen for a source that gives no pointer, as a demo or a scripted run gives none.
+    /// </summary>
+    Pointer TakePointer() => Pointer.None;
 }

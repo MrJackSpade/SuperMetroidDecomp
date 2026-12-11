@@ -45,9 +45,25 @@ public static class Actions
         (Xray, Equipment.XrayScope), (Grapple, Equipment.GrappleBeam),
     ];
 
-    /// <summary>Every one of them.</summary>
+    /// <summary>Every one of them that a button gives.</summary>
     public static IReadOnlyList<GameAction> All { get; } =
         [Run, ItemSelect, ItemCancel, AngleUp, AngleDown, Missile, SuperMissile, PowerBomb, Xray, Grapple, Arm];
+
+    /// <summary>
+    /// Pausing on the equipment page, not the map: what the pointer presses on the HUD's energy (#4627), with the pause.
+    /// No button gives it.
+    /// </summary>
+    public static GameAction PauseOnEquipment { get; } = new("pause_on_equipment");
+
+    /// <summary>
+    /// Choosing an item, each with the thing it chooses: what the pointer presses on the item's icon on the HUD (#4627).
+    /// The item goes into her hand, or, in her hand already, is put away for the beam. No button gives them.
+    /// </summary>
+    public static IReadOnlyList<(GameAction Action, string Item)> HudChoices { get; } =
+    [
+        .. new[] { Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs, Equipment.GrappleBeam, Equipment.XrayScope }
+            .Select(item => (new GameAction("choose_" + item), item)),
+    ];
 
     /// <summary>
     /// The seven actions of play, which the player puts on the controller's buttons, one on each, in the order the options

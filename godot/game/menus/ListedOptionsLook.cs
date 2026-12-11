@@ -1,6 +1,7 @@
 using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Core;
+using Engine.Input;
 using Engine.Ui;
 using Godot;
 
@@ -119,6 +120,12 @@ public sealed class ListedOptionsLook : IOptionsLook
         if (_previews && _preview is { } preview)
             preview.Play(blasts: _shown[row].Blasts);
     }
+
+    /// <inheritdoc/>
+    public int? RowAt(Pointer pointer) => (_rows ?? throw NotShown()).RowAt(pointer);
+
+    /// <inheritdoc/>
+    public bool Scrolls => (_rows ?? throw NotShown()).Scrolls;
 
     /// <summary>Small words centred across the standard screen, at <paramref name="y"/> down.</summary>
     private static Label Centred(string name, string words, int y) =>

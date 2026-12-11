@@ -54,7 +54,9 @@ public partial class SuperMetroid : GameDefinition
     public override GameMode CreateFirstMode() => new Menus.TitleMode();
 
     /// <summary>Pausing brings up the map and equipment screens.</summary>
-    public override GameMode CreatePauseMode(PlayingMode playing, PauseAsker askedBy) => new PauseScreen(playing, askedBy);
+    /// <remarks>The player's pause asked for by the HUD's energy opens on the equipment page (#4627).</remarks>
+    public override GameMode CreatePauseMode(PlayingMode playing, PauseAsker askedBy) =>
+        new PauseScreen(playing, askedBy, onEquipment: askedBy == PauseAsker.Player && playing.UpdateInput.WasPressed(Game.Data.Actions.PauseOnEquipment));
 
     /// <summary>
     /// The pause is not asked for while a power bomb's blast is under way, as on the cartridge. On Ceres the cartridge

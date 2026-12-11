@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Content;
 using Engine.Core;
+using Engine.Input;
 using Engine.Ui;
 using Engine.World;
 using Game.Data;
@@ -29,6 +30,8 @@ namespace Game;
 /// its "figures", and where each lies from the countdown's place ("label_at", "minutes_at", "seconds_at",
 /// "hundredths_at": the first of each pair of figures). Its child "Canvas" draws the pictures, its child "Timer" the
 /// countdown's words and figures (#4829); its child "Minimap" is the map.
+/// Its controls, which the pointer presses (#4627), are its parts: her energy's part of the strip pauses on the equipment
+/// page, the map's part pauses as the pause button does, and each of her items' icons chooses that item.
 /// </remarks>
 public partial class Hud : GameHud
 {
@@ -85,6 +88,22 @@ public partial class Hud : GameHud
 
     /// <summary>The strip's picture cut where its three parts begin, made the first time it is drawn.</summary>
     private (Texture2D Picture, int From)[]? _templateParts;
+
+    /// <summary>The controls the pointer presses (#4627): her energy's part of the strip, the map's, and each item's icon by the item.</summary>
+    private readonly Control _energyControl = ControlArea("EnergyControl"), _mapControl = ControlArea("MapControl");
+    private readonly Dictionary<string, Control> _iconControls = new(StringComparer.Ordinal);
+
+    /// <inheritdoc/>
+    protected override IEnumerable<(Control Area, IReadOnlyList<GameAction> Presses)> Controls =>
+    [
+        (_energyControl, [GameAction.Pause, Actions.PauseOnEquipment]),
+        (_mapControl, [GameAction.Pause]),
+        .. Actions.HudChoices.Where(choice => _iconControls.ContainsKey(choice.Item))
+            .Select(choice => (_iconControls[choice.Item], (IReadOnlyList<GameAction>)[choice.Action])),
+    ];
+
+    /// <summary>A control's place on the strip, which shows nothing of itself.</summary>
+    private static Control ControlArea(string name) => new() { Name = name, MouseFilter = Control.MouseFilterEnum.Ignore };
 
     /// <summary>
     /// How many digits a count of <paramref name="value"/> is shown in, where it has <paramref name="digits"/> and
@@ -189,6 +208,17 @@ public partial class Hud : GameHud
         var band = new ScreenCover { Name = "StripBand", Color = Colors.Black, RowsOnly = true, Size = new Vector2(0, StripHeight) };
         AddChild(band);
         MoveChild(band, 0);
+
+        AddChild(_energyControl);
+        AddChild(_mapControl);
+        foreach (Icon icon in _icons)
+        {
+            Control control = ControlArea($"{icon.Selects}Control");
+            control.Size = session.Content.LoadTexture(icon.Picture).GetSize();
+            control.Position = icon.At;
+            _iconControls[icon.Selects] = control;
+            AddChild(control);
+        }
     }
 
     /// <inheritdoc/>
@@ -216,6 +246,10 @@ public partial class Hud : GameHud
         for (int part = 0; part < parts.Length; part++)
             pictures.Add((parts[part].Picture, new Vector2I(parts[part].From, 0) + sides[part], Colors.White));
 
+        // Her energy's part of the strip and the map's are controls, where they lie on the display.
+        (_energyControl.Position, _energyControl.Size) = (new Vector2I(parts[0].From, 0) + sides[0], parts[0].Picture.GetSize());
+        (_mapControl.Position, _mapControl.Size) = (new Vector2I(parts[2].From, 0) + sides[2], parts[2].Picture.GetSize());
+
         // Her selectable things: each she has shows, and the one selected shows lit.
         string selected = (samus as Samus)?.ShownSelected ?? "";
         foreach (Icon icon in _icons)
@@ -223,6 +257,9 @@ public partial class Hud : GameHud
             bool has = Amounts.All.Contains(icon.Selects) ? inventory.Capacity(icon.Selects) > 0 : inventory.Owns(icon.Selects);
             if (has)
                 Draw(icon.Selects == selected ? icon.SelectedPicture : icon.Picture, icon.At);
+
+            // An icon is a control while it shows.
+            _iconControls[icon.Selects].Visible = has;
         }
 
 

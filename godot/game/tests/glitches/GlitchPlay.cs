@@ -144,6 +144,18 @@ public sealed class GlitchPlay : IDisposable
         _held = now;
     }
 
+    /// <summary>
+    /// Plays one update with nothing held and the pointer moved onto the middle of <paramref name="area"/> as the display
+    /// shows it, pressed there or not (#4627).
+    /// </summary>
+    public void PointAt(Godot.Control area, bool press)
+    {
+        Godot.Vector2 middle = area.GetGlobalTransformWithCanvas() * (area.Size / 2);
+        var at = new Godot.Vector2I(Godot.Mathf.FloorToInt(middle.X), Godot.Mathf.FloorToInt(middle.Y));
+        Session.Step(new GameInput([], [], pointer: new Pointer(at, Moved: true, Pressed: press, Back: false, Wheel: 0)));
+        _held = [];
+    }
+
     /// <summary>Plays <paramref name="count"/> updates with nothing held.</summary>
     public void Steps(int count)
     {

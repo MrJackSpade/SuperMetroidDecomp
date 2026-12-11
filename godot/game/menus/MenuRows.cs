@@ -1,3 +1,4 @@
+using Engine.Input;
 using Engine.Shared;
 using Godot;
 
@@ -8,7 +9,8 @@ namespace Game.Menus;
 /// (<see cref="OptionsMenuLook"/>): a page's main entries large, as the file select's SAMUS DATA, and an entry's sub-items
 /// small under it, a character in, as its DATA CLEAR; each with what it is set to beside it, where the page has a column
 /// for that. The rows stand a slot apart, as many as fit on the screen at once; a page with more shows the stretch of them
-/// that holds the row chosen, moved on only as far as that takes. It holds no settings and acts on nothing.
+/// that holds the row chosen, moved on only as far as that takes. It says which row the pointer stands on (#4627), from
+/// the same places it stands them in. It holds no settings and acts on nothing.
 /// </summary>
 public partial class MenuRows : Control
 {
@@ -76,6 +78,33 @@ public partial class MenuRows : Control
 
     /// <summary>How many rows stand on the screen at once.</summary>
     private int Fitting => (_bottom - SlotHeight - _firstRowY) / RowStep + 1;
+
+    /// <summary>Whether there are more rows than stand on the screen at once, so that the page moves through them.</summary>
+    public bool Scrolls => _rows.Length > Fitting;
+
+    /// <summary>
+    /// The row shown that <paramref name="pointer"/> stands on, if any: across, from where the cursor stands beside its
+    /// name to the end of its name or of what it is set to; down, its slot and half the room between it and the next
+    /// either way, so that the rows meet.
+    /// </summary>
+    public int? RowAt(Pointer pointer)
+    {
+        ArgumentNullException.ThrowIfNull(pointer);
+        if (!IsVisibleInTree() || pointer.On(this) is not { } at)
+            return null;
+        for (int row = _top; row < Math.Min(_rows.Length, _top + Fitting); row++)
+        {
+            float top = SlotY(row) - (RowStep - SlotHeight) / 2f;
+            float left = NameXOf(row) - CursorLeft - OptionsMenuLook.CellWidth;
+            float right = Math.Max(EndOf(_names[row]), _values[row] is { } value ? EndOf(value) : 0);
+            if (at.Y >= top && at.Y < top + RowStep && at.X >= left && at.X < right)
+                return row;
+        }
+
+        return null;
+
+        static float EndOf(Label words) => words.Position.X + words.GetMinimumSize().X;
+    }
 
     /// <summary>Shows what row <paramref name="row"/> is set to.</summary>
     public void Show(int row, string value) =>

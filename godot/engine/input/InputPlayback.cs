@@ -14,8 +14,8 @@ public sealed class InputPlayback : IInputSource
     /// <summary>The player's files the recording starts from, by their path within the player's folder, each its text.</summary>
     private readonly Dictionary<string, string> _files;
 
-    /// <summary>Each update's actions held and buttons pressed, the first update's first.</summary>
-    private readonly List<(GameAction[] Held, string[] Buttons)> _updates;
+    /// <summary>Each update's actions held, buttons pressed and pointer, the first update's first.</summary>
+    private readonly List<(GameAction[] Held, string[] Buttons, Pointer Pointer)> _updates;
 
     /// <summary>The picture's size as of each update it changed on, in order.</summary>
     private readonly List<(long Update, int Width, int Height)> _screens;
@@ -23,7 +23,7 @@ public sealed class InputPlayback : IInputSource
     /// <summary>The update whose input was last given, 0 before the first.</summary>
     private int _given;
 
-    private InputPlayback(string file, Dictionary<string, string> files, List<(GameAction[], string[])> updates, List<(long, int, int)> screens)
+    private InputPlayback(string file, Dictionary<string, string> files, List<(GameAction[], string[], Pointer)> updates, List<(long, int, int)> screens)
     {
         File = file;
         _files = files;
@@ -74,8 +74,11 @@ public sealed class InputPlayback : IInputSource
                 throw new InvalidDataException($"{file} is no recording of a form this game plays: its first line is {lines[0]}.");
         }
 
-        var updates = new List<(GameAction[], string[])>();
+        var updates = new List<(GameAction[], string[], Pointer)>();
         var screens = new List<(long, int, int)>();
+
+        // The pointer stays where it last moved to, as the recording writes where it stands only as it moves.
+        Godot.Vector2I? pointerAt = null;
         for (int index = 1; index < lines.Length; index++)
         {
             var line = new RecordingLine();
@@ -85,7 +88,15 @@ public sealed class InputPlayback : IInputSource
             {
                 if (update != updates.Count + 1)
                     throw new InvalidDataException($"{file}, line {index + 1}: the input of update {update} follows that of update {updates.Count}.");
-                updates.Add(([.. held.Select(action => new GameAction(action))], [.. Required(file, index, line.Buttons, "buttons")]));
+                if (line.Pointer is { } moved)
+                {
+                    if (moved.Count != 2)
+                        throw new InvalidDataException($"{file}, line {index + 1}: {lines[index]} gives the pointer a place that is not across and down.");
+                    pointerAt = new Godot.Vector2I(moved[0], moved[1]);
+                }
+
+                var pointer = new Pointer(pointerAt, line.Pointer is not null, line.Press == true, line.Back == true, line.Wheel ?? 0);
+                updates.Add(([.. held.Select(action => new GameAction(action))], [.. Required(file, index, line.Buttons, "buttons")], pointer));
             }
             else if (line.Screen is { } screen)
             {
@@ -150,6 +161,14 @@ public sealed class InputPlayback : IInputSource
     /// <inheritdoc/>
     /// <remarks>The buttons the recording has going down in the update whose actions were last given.</remarks>
     public IReadOnlyList<string> TakeButtonsPressed() => _given >= 1 && _given <= _updates.Count ? _updates[_given - 1].Buttons : [];
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The pointer the recording has in the update whose actions were last given; once the recording is over, where it
+    /// last stood, asked nothing.
+    /// </remarks>
+    public Pointer TakePointer() => _given >= 1 && _given <= _updates.Count ? _updates[_given - 1].Pointer
+        : _updates.Count > 0 ? _updates[^1].Pointer with { Moved = false, Pressed = false, Back = false, Wheel = 0 } : Pointer.None;
 
     /// <summary>Fills a line's class from line <paramref name="index"/> of the recording.</summary>
     /// <exception cref="InvalidDataException">The line is not one a recording writes.</exception>

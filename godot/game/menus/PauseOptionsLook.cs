@@ -1,5 +1,6 @@
 using Engine.Content;
 using Engine.Core;
+using Engine.Input;
 using Engine.Ui;
 using Godot;
 
@@ -174,6 +175,26 @@ public sealed class PauseOptionsLook : IOptionsLook
         if (Reach() != _reach)
             Lay();
     }
+
+    /// <inheritdoc/>
+    /// <remarks>A row stands where its selector would: its place among the boxes, as far as the view shows it.</remarks>
+    public int? RowAt(Pointer pointer)
+    {
+        ArgumentNullException.ThrowIfNull(pointer);
+        Control plane = _plane ?? throw NotShown();
+        if (!plane.IsVisibleInTree() || pointer.On(plane) is not { } at || at.Y < _scroll || at.Y >= _scroll + _viewHeight)
+            return null;
+        for (int row = 0; row < _rowPlaces.Count; row++)
+        {
+            if (((Rect2)_rowPlaces[row]).HasPoint(at))
+                return row;
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc/>
+    public bool Scrolls => _planeHeight > _viewHeight;
 
     /// <summary>How far either side of the middle the frame reaches on the display as it is: whole cells, within it.</summary>
     private int Reach() => Math.Max(Middle, (int)((Middle - ScreenLayer.WholeDisplayAround(_backdrop).Position.X) / Cell) * Cell);

@@ -14,7 +14,8 @@ namespace Game.Menus;
 /// game's own menus (<see cref="OptionsMenuLook"/>). Up and down move between the two; confirm, or Start, chooses one,
 /// and the opening follows, the game it begins kept on that difficulty with its file for the whole of it
 /// (<see cref="HardModeRules"/>). Beneath the choices, a few lines in the small lettering say what the difficulty the cursor
-/// is on is, and change as it moves (#4649). Cancel goes back to the options the game was started from. It fades in and out as the
+/// is on is, and change as it moves (#4649). Cancel goes back to the options the game was started from. The pointer
+/// marks the row it moves onto and chooses the one it presses (#4627). It fades in and out as the
 /// options do. Under TAS SYNC no new game opens on it, as none does on the cartridge
 /// (<see cref="SuperMetroid.CreateModeForNewGame"/>).
 /// </summary>
@@ -79,24 +80,31 @@ public partial class DifficultyMode : GameMode
         }
 
         // Cancel goes back to the choice of saved game, the cartridge's options not stopped at on the way (#4460).
-        if (input.WasPressed(GameAction.Cancel))
+        if (input.AsksBack)
         {
             Sound(menu => menu.SelectSound);
             FadeOutTo(static () => new FileSelectMode());
             return this;
         }
 
+        // The pointer marks the row it is on as it moves onto it, and a press there chooses it too.
+        (int? pointed, bool taken) = input.Pointer.Asks((_rows ?? throw NotShown()).RowAt(input.Pointer));
+        if (pointed is { } row && row != _row)
+        {
+            MoveTo(row);
+            if (!taken)
+                return this;
+        }
+
         // Up wins when both are pressed, as in the options.
         int move = input.WasPressed(GameAction.MenuUp) ? Choices.Length - 1 : input.WasPressed(GameAction.MenuDown) ? 1 : 0;
-        if (move != 0)
+        if (move != 0 && !taken)
         {
-            _row = (_row + move) % Choices.Length;
-            Sound(menu => menu.MoveSound);
-            PlaceCursor();
+            MoveTo((_row + move) % Choices.Length);
             return this;
         }
 
-        if (!input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause))
+        if (!taken && !input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause))
             return this;
         Sound(menu => menu.SelectSound);
         // The new game's layer begins as chosen for it on the file select, with the difficulty.
@@ -111,6 +119,14 @@ public partial class DifficultyMode : GameMode
         ScreenFade fade = _fade ?? throw NotShown();
         fade.FadeOut(fade.Levels);
         _afterFade = then;
+    }
+
+    /// <summary>Moves the cursor onto <paramref name="row"/>, with the sound of it moving.</summary>
+    private void MoveTo(int row)
+    {
+        _row = row;
+        Sound(menu => menu.MoveSound);
+        PlaceCursor();
     }
 
     private void PlaceCursor()

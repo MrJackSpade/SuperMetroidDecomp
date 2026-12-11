@@ -53,7 +53,7 @@ public partial class Samus
             _chosen = "";
         else if (Input.WasPressed(Actions.ItemSelect))
             _chosen = NextOnRing(_chosen);
-        else if (PressedItemButton() is { } item)
+        else if ((PressedItemButton() ?? ChosenOnHud()) is { } item)
             _chosen = _chosen == item ? "" : CanSelect(item) ? item : _chosen;
         Selected = Input.IsHeld(Actions.Arm) && CanSelect(_chosen) ? _chosen : "";
         _autoCancel = false;

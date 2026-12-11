@@ -2220,7 +2220,8 @@ public partial class Samus : Player
     }
 
     /// <summary>
-    /// Handles the item actions: cancel selects the beam alone; select moves on to the next thing she can use. An item
+    /// Handles the item actions: cancel selects the beam alone; select moves on to the next thing she can use; an item's
+    /// icon on the HUD pressed by the pointer chooses it or puts it away (#4627). An item
     /// chosen while cancel is held is put away again once it has been used. Either press forgets the charge, even one
     /// that leaves the choice as it was, unless it lands on the grapple beam while the line is out. Not the cartridge's:
     /// the X-ray scope holds the choice while it is out, where the cartridge's HUD goes on taking it while the X-ray holds
@@ -2253,7 +2254,7 @@ public partial class Samus : Player
             Selected = NextOnRing(Selected);
             _autoCancel = Selected.Length > 0 && Input.IsHeld(Actions.ItemCancel);
         }
-        else if (!UseItemButtons())
+        else if (!ChooseOnHud() && !UseItemButtons())
         {
             return;
         }
@@ -2275,6 +2276,29 @@ public partial class Samus : Player
         _selectedShown = ShownSelected;
         if (State is not (SpinJumpingState or WallJumpingState or XrayState) && Grapple is not { IsOut: true })
             Room.Session.Sounds.Request(Sounds.ItemSelect, channel: "hud");
+    }
+
+    /// <summary>
+    /// The item whose icon on the HUD the pointer pressed this update (#4627), the first of them; none when none was, or
+    /// play is held to the cartridge's, whose HUD is pressed by nothing.
+    /// </summary>
+    private string? ChosenOnHud() => CartridgePlay.Holds(Room.Session) ? null
+        : Actions.HudChoices.Where(choice => Input.WasPressed(choice.Action)).Select(choice => choice.Item).FirstOrDefault();
+
+    /// <summary>
+    /// The item chosen on the HUD, in any control style but the GBA's, which chooses apart from her hand: into her hand,
+    /// or, in her hand already, put away for the beam. Returns whether what is in her hand changed.
+    /// </summary>
+    private bool ChooseOnHud()
+    {
+        if (ChosenOnHud() is not { } item)
+            return false;
+        string before = Selected;
+        Selected = Selected == item ? "" : CanSelect(item) ? item : Selected;
+        if (Selected == before)
+            return false;
+        _autoCancel = false;
+        return true;
     }
 
     /// <summary>Whether she can select something: ammunition she has some of, or equipment that is switched on.</summary>

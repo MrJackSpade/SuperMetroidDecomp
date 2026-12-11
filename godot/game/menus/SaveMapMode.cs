@@ -505,12 +505,13 @@ public partial class SaveMapMode : GameMode
     /// <summary>
     /// Takes what the player newly presses. On the planet a direction or the choosing of an item wastes the update;
     /// otherwise cancel goes back to the options and confirm or pause opens the area's map. The window then opens
-    /// by itself. On the area's map cancel closes it and confirm or pause starts the game.
+    /// by itself. On the area's map cancel closes it and confirm or pause starts the game. The pointer pressed anywhere
+    /// confirms, and asking to go back cancels (#4627).
     /// </summary>
     private void Navigate(GameInput input)
     {
-        bool cancel = input.WasPressed(GameAction.Cancel);
-        bool confirm = input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause);
+        bool cancel = input.AsksBack;
+        bool confirm = input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause) || input.Pointer.Pressed;
         switch (_phase)
         {
             case Phase.Area:

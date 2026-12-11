@@ -4,8 +4,8 @@ namespace Engine.Input;
 
 /// <summary>
 /// What the player is asking for in one update: the actions held, the actions newly pressed since the update before,
-/// and the devices' buttons that went down since then. Made once per update by the <see cref="InputSampler"/> and the
-/// same for everything that reads it.
+/// the devices' buttons that went down since then, and the pointer (<see cref="Pointer"/>). Made once per update by the
+/// <see cref="InputSampler"/> and the same for everything that reads it.
 /// </summary>
 public sealed class GameInput
 {
@@ -15,16 +15,21 @@ public sealed class GameInput
     /// <summary>The actions pressed since the update before.</summary>
     private readonly ImmutableHashSet<GameAction> _pressed;
 
-    /// <summary>Input with the given actions held and newly pressed, and the devices' buttons that went down.</summary>
+    /// <summary>Input with the given actions held and newly pressed, the devices' buttons that went down, and the pointer.</summary>
     /// <param name="held">The actions held.</param>
     /// <param name="pressed">The actions newly pressed.</param>
     /// <param name="buttonsPressed">The devices' buttons that went down, in the order they went down (<see cref="ButtonsPressed"/>); none when not given.</param>
-    public GameInput(IEnumerable<GameAction> held, IEnumerable<GameAction> pressed, IEnumerable<string>? buttonsPressed = null)
+    /// <param name="pointer">The pointer (<see cref="Pointer"/>); one never seen when not given.</param>
+    public GameInput(IEnumerable<GameAction> held, IEnumerable<GameAction> pressed, IEnumerable<string>? buttonsPressed = null, Pointer? pointer = null)
     {
         _held = [.. held];
         _pressed = [.. pressed];
         ButtonsPressed = [.. buttonsPressed ?? []];
+        Pointer = pointer ?? Pointer.None;
     }
+
+    /// <summary>The pointer in this update: where it stands and what was asked of it since the update before.</summary>
+    public Pointer Pointer { get; }
 
     /// <summary>
     /// The devices' buttons that went down since the update before, in the order they went down, each as a binding
@@ -51,12 +56,18 @@ public sealed class GameInput
     /// <summary>Whether the action was pressed since the update before, even if it has been let go again.</summary>
     public bool WasPressed(GameAction action) => _pressed.Contains(action);
 
+    /// <summary>
+    /// Whether the player asks to go back, in a menu or a message: cancel was pressed, or the pointer asked to go back
+    /// (<see cref="Pointer.Back"/>), wherever it stands.
+    /// </summary>
+    public bool AsksBack => WasPressed(GameAction.Cancel) || Pointer.Back;
+
     /// <summary>This input with <paramref name="action"/> neither held nor pressed, as for something that must not see it.</summary>
-    public GameInput Without(GameAction action) => new(_held.Remove(action), _pressed.Remove(action), ButtonsPressed);
+    public GameInput Without(GameAction action) => new(_held.Remove(action), _pressed.Remove(action), ButtonsPressed, Pointer);
 
     /// <summary>This input with <paramref name="held"/> held as well, and <paramref name="pressed"/> pressed as well.</summary>
     public GameInput With(IEnumerable<GameAction> held, IEnumerable<GameAction> pressed) =>
-        new(_held.Union(held), _pressed.Union(pressed), ButtonsPressed);
+        new(_held.Union(held), _pressed.Union(pressed), ButtonsPressed, Pointer);
 
     /// <summary>Whether exactly the same actions are held in this input as in <paramref name="other"/>.</summary>
     public bool HoldsSameAs(GameInput other)

@@ -126,8 +126,8 @@ public partial class AttractDemoMode : PlayingMode
                 if (!ReferenceEquals(next, this) && next is not DoorTransitionMode)
                     return BackToTitle();
 
-                // Its first update of play listens for nothing; on the others anything pressed ends it.
-                if (_played > 1 && input.AnyPressed)
+                // Its first update of play listens for nothing; on the others anything pressed ends it, the pointer too.
+                if (_played > 1 && (input.AnyPressed || input.Pointer.Pressed))
                 {
                     Leave(cancelled: true);
                     return this;
@@ -140,7 +140,7 @@ public partial class AttractDemoMode : PlayingMode
 
             case Part.Holding:
                 // Its last picture is held, nothing of the room taking a turn.
-                if (input.AnyPressed)
+                if (input.AnyPressed || input.Pointer.Pressed)
                     Leave(cancelled: true);
                 else if (--_left == 0)
                     Leave(cancelled: false);

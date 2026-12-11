@@ -10,6 +10,9 @@ namespace Engine.Input;
 /// or axis bound to it is, an axis pushed the deadzone (<see cref="Options.Stick"/>), and a stick is read as one push for
 /// the actions bound to its axes. It remembers every press between two updates so that a quick tap is not lost, and
 /// reads only the controllers that are read (<see cref="Controllers"/>), worked out again as controllers come and go.
+/// The mouse is the pointer (<see cref="Pointer"/>, #4627): where it stands in the game's pixels, its left button
+/// pressing, its right asking to go back and its wheel's steps; a tap on a touch screen comes as the mouse's left button,
+/// as Godot gives it. The system's arrow hides as a controller's button is pressed and shows again as the mouse moves.
 /// </summary>
 public partial class DeviceInputSource : Node, IInputSource
 {
@@ -33,6 +36,13 @@ public partial class DeviceInputSource : Node, IInputSource
 
     /// <summary>The controllers read, by Godot's numbers for them, as they stood when they last came or went.</summary>
     private HashSet<int> _controllers = [];
+
+    /// <summary>The pixel the pointer was last seen in, and the one it stood in as it was last taken; none before it was.</summary>
+    private Vector2I? _pointerAt, _pointerTakenAt;
+
+    /// <summary>What was asked of the pointer since it was last taken: a press, going back, and the wheel's steps.</summary>
+    private bool _pointerPressed, _pointerBack;
+    private int _wheel;
 
     /// <summary>
     /// Sets the actions to watch, each of which must be an action in Godot's input map, and the options whose bindings
@@ -69,8 +79,17 @@ public partial class DeviceInputSource : Node, IInputSource
     {
         if (@event is InputEventJoypadButton or InputEventJoypadMotion)
         {
+            // The arrow is in the way of a game played on a controller, in a window or filling the screen.
+            if (@event is InputEventJoypadButton { Pressed: true })
+                Godot.Input.MouseMode = Godot.Input.MouseModeEnum.Hidden;
             if (_controllers.Contains(@event.Device))
                 Read(@event.Device);
+            return;
+        }
+
+        if (@event is InputEventMouse mouse)
+        {
+            ReadPointer(mouse);
             return;
         }
 
@@ -114,6 +133,48 @@ public partial class DeviceInputSource : Node, IInputSource
         down.UnionWith(OnSticks(_controllers));
         _pressedSinceTaken.Clear();
         return down;
+    }
+
+    /// <inheritdoc/>
+    public Pointer TakePointer()
+    {
+        var pointer = new Pointer(_pointerAt, _pointerAt != _pointerTakenAt, _pointerPressed, _pointerBack, _wheel);
+        _pointerTakenAt = _pointerAt;
+        (_pointerPressed, _pointerBack, _wheel) = (false, false, 0);
+        return pointer;
+    }
+
+    /// <summary>
+    /// Reads the mouse: where it stands, in the pixel of the game it is in, as every mouse event gives it in the window's
+    /// own coordinates, which are the game's pixels across the whole display; its left button pressed, its right, and
+    /// each step of its wheel. Moving it shows the arrow again.
+    /// </summary>
+    private void ReadPointer(InputEventMouse mouse)
+    {
+        _pointerAt = new Vector2I(Mathf.FloorToInt(mouse.Position.X), Mathf.FloorToInt(mouse.Position.Y));
+        if (mouse is InputEventMouseMotion)
+        {
+            Godot.Input.MouseMode = Godot.Input.MouseModeEnum.Visible;
+            return;
+        }
+
+        if (mouse is not InputEventMouseButton { Pressed: true } button)
+            return;
+        switch (button.ButtonIndex)
+        {
+            case MouseButton.Left:
+                _pointerPressed = true;
+                break;
+            case MouseButton.Right:
+                _pointerBack = true;
+                break;
+            case MouseButton.WheelUp:
+                _wheel--;
+                break;
+            case MouseButton.WheelDown:
+                _wheel++;
+                break;
+        }
     }
 
     /// <inheritdoc/>

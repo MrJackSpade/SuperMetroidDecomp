@@ -23,6 +23,9 @@ public partial class MessageBox : ScreenLayer
         };
     }
 
+    /// <summary>What the box shows, as last given it; none before it is first given something.</summary>
+    public Control? Shown => _shown;
+
     /// <summary>Has the box show <paramref name="content"/> in place of what it showed, across the middle of the screen.</summary>
     public void Show(Control content)
     {

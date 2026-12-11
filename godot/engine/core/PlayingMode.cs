@@ -110,6 +110,12 @@ public partial class PlayingMode : GameMode, IRoomPlay
     private PlayTerms _terms = PlayTerms.Usual;
     private GameInput _input = GameInput.None;
 
+    /// <summary>
+    /// The input the update being played, or the last one played, is played with: with what the pointer pressed of the
+    /// HUD's controls (<see cref="GameHud.WithControlsPressed"/>), as a pause made for the update reads it.
+    /// </summary>
+    public GameInput UpdateInput => _input;
+
     /// <summary>Whether, as the player's energy was settled, the update was already going to take play elsewhere.</summary>
     private bool _leadsElsewhere;
 
@@ -157,6 +163,9 @@ public partial class PlayingMode : GameMode, IRoomPlay
     private GameMode Play(GameInput input, PlayTerms terms)
     {
         _handedToMessage = false;
+
+        // The HUD's controls the pointer pressed are pressed for the whole update (#4627).
+        input = _hud?.WithControlsPressed(input) ?? input;
         (_terms, _input) = (terms, input);
 
         // The player's state plays its part in the update's beginning first: what it gives way to is the state the

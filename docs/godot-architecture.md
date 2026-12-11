@@ -318,6 +318,21 @@ it is remembered.
 - Held buttons and presses are kept until the update that samples them, so a tap between two updates is not lost.
 - Input is sampled once per update. A rendered frame may contain several updates or none; rendering never consumes
   or duplicates a press.
+- The pointer is part of an update's input (`GameInput.Pointer`, #4627): the pixel of the display it stands in, whether
+  it moved to another since the update before, whether it was pressed, whether it asked to go back, and its wheel's
+  steps. A mouse drives it first, and a touch screen's taps come to it as the mouse's (Godot's own turning of touches
+  into clicks); touch controls are built on it too (#4814). Nothing reads a mouse or a touch but the device source
+  (`DeviceInputSource`); everything else reads the pointer, so a recording plays it as a player does.
+- What the pointer is over is found from the layout that draws it: the item that lays a choice out says which choice
+  stands at the pointer, the pointer being carried into the item's own coordinates through every transform between
+  the display and it (`Pointer.On`). No layout is copied for the pointer.
+- A menu's choice the pointer moves onto is marked as moving onto it with the buttons marks it, through the same move,
+  with its cursor, its look and its sound; a press on a choice marks it and takes it, as confirming it does
+  (`Pointer.Asks`). A pointer at rest asks nothing, so it never takes a choice back from the buttons. Asking to go back
+  is cancel's (`GameInput.AsksBack`).
+- The HUD's controls are places on it the pointer presses as buttons, each pressing actions for the update, which play
+  is then played with (`GameHud.WithControlsPressed`); an action pressed only so is given by no button.
+- The system's arrow hides as a controller's button is pressed, and shows again as the mouse moves.
 
 ## Audio
 

@@ -20,6 +20,9 @@ public sealed record OptionsRow(
 
     /// <summary>The row's name as the menu shows it: with <see cref="OpensMark"/> after it where the row opens a page.</summary>
     public string ShownName => Opens is null ? Name : $"{Name} {OpensMark}";
+
+    /// <summary>Whether the row is a setting stepped one way or the other, as left and right step it, and the wheel (#4627).</summary>
+    public bool Steps => Changes is not null && Binds is null && !Leaves && Opens is null && OnConfirm is null;
 }
 
 /// <summary>
@@ -50,4 +53,10 @@ public interface IOptionsLook
 
     /// <summary>Plays one update of the look, with <paramref name="row"/> chosen.</summary>
     void Step(int row);
+
+    /// <summary>The row the pointer stands on, of those that show, if any (#4627).</summary>
+    int? RowAt(Pointer pointer);
+
+    /// <summary>Whether the page has more rows than show at once, so that it moves through them as the cursor does.</summary>
+    bool Scrolls { get; }
 }

@@ -13,7 +13,8 @@ namespace Game.Menus;
 /// or that it holds nothing, a helmet beside each, and under them copying, clearing and leaving; a missile points at
 /// the row chosen. Choosing a saved game turns its helmet to face out and goes on to the options, from where the game
 /// starts. Copying asks which saved game, then over which, then whether; clearing asks which, then whether; each says
-/// when it is done. Leaving goes back to the title.
+/// when it is done. Leaving goes back to the title. The pointer marks the row it moves onto, of those the cursor can be
+/// on, and chooses the one it presses; it goes back as cancel does (#4627).
 /// </summary>
 /// <remarks>
 /// Its data names its "backdrop" colour and "background" picture, with how many columns at each side of it show only
@@ -227,8 +228,8 @@ public partial class FileSelectMode : GameMode
                 break;
             case Asking.CopyDone:
             case Asking.ClearDone:
-                // Any button newly pressed leaves the page.
-                if (input.AnyPressed)
+                // Any button newly pressed leaves the page, and the pointer pressed or asking to go back.
+                if (input.AnyPressed || input.Pointer.Pressed || input.Pointer.Back)
                 {
                     MoveSound();
                     _row = Math.Clamp(Session.Slot, 1, SavedGames) - 1;
@@ -255,16 +256,17 @@ public partial class FileSelectMode : GameMode
         // With nothing saved there is nothing to copy or clear, and the cursor passes those rows by.
         int[] rows = AnySaved ? [0, 1, 2, CopyRow, ClearRow, ExitRow] : [0, 1, 2, ExitRow];
 
-        if (input.WasPressed(GameAction.MenuUp) || input.WasPressed(GameAction.MenuDown))
+        (int? pointed, bool taken) = Pointed(input, rows);
+        if (pointed is { } row && row != _row)
+            MoveTo(row);
+        else if (!taken && (input.WasPressed(GameAction.MenuUp) || input.WasPressed(GameAction.MenuDown)))
         {
             int at = Array.IndexOf(rows, _row);
             int step = input.WasPressed(GameAction.MenuUp) ? rows.Length - 1 : 1;
-            _row = at < 0 ? ExitRow : rows[(at + step) % rows.Length];
-            MoveSound();
-            PlaceCursor();
+            MoveTo(at < 0 ? ExitRow : rows[(at + step) % rows.Length]);
         }
 
-        if (input.WasPressed(GameAction.Cancel))
+        if (input.AsksBack)
         {
             // The old game asks for the cursor's sound twice as cancel leaves.
             MoveSound();
@@ -273,7 +275,7 @@ public partial class FileSelectMode : GameMode
             return;
         }
 
-        if (!Confirms(input))
+        if (!taken && !Confirms(input))
             return;
         if (_row < SavedGames)
         {
@@ -307,22 +309,25 @@ public partial class FileSelectMode : GameMode
     private void StepWhich(GameInput input)
     {
         bool up = input.WasPressed(GameAction.MenuUp);
-        if (up || input.WasPressed(GameAction.MenuDown))
+        (int? pointed, bool taken) = Pointed(input, [.. Enumerable.Range(0, DataExitRow + 1).Where(row => row == DataExitRow || Session.Saves.Has(row + 1))]);
+        if (pointed is { } marked && marked != _dataRow)
+        {
+            MoveTo(marked);
+        }
+        else if (!taken && (up || input.WasPressed(GameAction.MenuDown)))
         {
             // Up wins when both are pressed.
             for (int row = _dataRow + (up ? -1 : 1); row >= 0 && row <= DataExitRow; row += up ? -1 : 1)
             {
                 if (row != DataExitRow && !Session.Saves.Has(row + 1))
                     continue;
-                _dataRow = row;
-                MoveSound();
-                PlaceCursor();
+                MoveTo(row);
                 break;
             }
         }
 
-        bool confirmed = Confirms(input);
-        if (input.WasPressed(GameAction.Cancel) || (confirmed && _dataRow == DataExitRow))
+        bool confirmed = taken || Confirms(input);
+        if (input.AsksBack || (confirmed && _dataRow == DataExitRow))
         {
             MoveSound();
             FadeOutTo(BackToMain);
@@ -353,16 +358,16 @@ public partial class FileSelectMode : GameMode
     {
         int[] rows = CopyTargets;
         int at = Array.IndexOf(rows, _dataRow);
+        (int? pointed, bool taken) = Pointed(input, rows);
+
         // The cursor stops at the first row and at the last.
         int next = input.WasPressed(GameAction.MenuUp) ? Math.Max(0, at - 1) : input.WasPressed(GameAction.MenuDown) ? Math.Min(rows.Length - 1, at + 1) : at;
-        if (next != at)
-        {
-            _dataRow = rows[next];
-            MoveSound();
-            PlaceCursor();
-        }
+        if (pointed is { } marked && marked != _dataRow)
+            MoveTo(marked);
+        else if (next != at && !taken)
+            MoveTo(rows[next]);
 
-        if (input.WasPressed(GameAction.Cancel))
+        if (input.AsksBack)
         {
             MoveSound();
             _dataRow = _from;
@@ -370,7 +375,7 @@ public partial class FileSelectMode : GameMode
             return;
         }
 
-        if (!Confirms(input))
+        if (!taken && !Confirms(input))
             return;
         MoveSound();
         if (_dataRow == DataExitRow)
@@ -387,7 +392,17 @@ public partial class FileSelectMode : GameMode
     /// <summary>Moves on a page that asks whether: up and down change the answer, cancelling is no.</summary>
     private void StepConfirm(GameInput input)
     {
-        if (input.WasPressed(GameAction.MenuUp) || input.WasPressed(GameAction.MenuDown))
+        // The answers are rows of their own, yes above no.
+        (int? pointed, bool taken) = Pointed(input, [0, 1]);
+        if (pointed is { } answer && answer == 0 != _yes)
+        {
+            _yes = answer == 0;
+            MoveSound();
+            PlaceCursor();
+            if (!taken)
+                return;
+        }
+        else if (!taken && (input.WasPressed(GameAction.MenuUp) || input.WasPressed(GameAction.MenuDown)))
         {
             _yes = !_yes;
             MoveSound();
@@ -396,12 +411,12 @@ public partial class FileSelectMode : GameMode
         }
 
         bool declined;
-        if (input.WasPressed(GameAction.Cancel))
+        if (input.AsksBack)
         {
             MoveSound();
             declined = true;
         }
-        else if (Confirms(input))
+        else if (taken || Confirms(input))
         {
             Sound(screen => screen.ConfirmSound);
             declined = !_yes;
@@ -435,6 +450,45 @@ public partial class FileSelectMode : GameMode
 
     /// <summary>Whether a choice is confirmed: by confirm or by the pause button, the cartridge's A or Start.</summary>
     private static bool Confirms(GameInput input) => input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause);
+
+    /// <summary>
+    /// The row the pointer asks for on the page shown, of <paramref name="rows"/>, those the cursor can be on: the row it
+    /// marks, as it moves onto it or presses it, and whether it takes it (<see cref="Pointer.Asks"/>).
+    /// </summary>
+    private (int? Marks, bool Takes) Pointed(GameInput input, IReadOnlyCollection<int> rows)
+    {
+        int? over = CursorRows.At(input.Pointer.Beside(_cursor ?? throw NotShown()), RowsDown());
+        return input.Pointer.Asks(over is { } row && rows.Contains(row) ? row : null);
+    }
+
+    /// <summary>
+    /// Where the cursor stands down the page shown beside each of its rows, top to bottom: on the first page the saved
+    /// games, copying, clearing and leaving; on a page that asks whether, yes and no; on the others the saved games and
+    /// the way out.
+    /// </summary>
+    private int[] RowsDown()
+    {
+        FileSelectData data = ScreenData();
+        return _asking switch
+        {
+            Asking.Main => [.. data.MainSlots.Take(SavedGames).Select(slot => slot.Cursor.Y), .. new[] { "cursor_copy", "cursor_clear", "cursor_exit" }.Select(Down)],
+            Asking.CopyConfirm or Asking.ClearConfirm => [Down("cursor_yes"), Down("cursor_no")],
+            _ => [.. data.DataSlots.Take(SavedGames).Select(slot => slot.Cursor.Y), Down("cursor_data_exit")],
+        };
+
+        int Down(string place) => data.Places[place].Y;
+    }
+
+    /// <summary>Moves the cursor onto <paramref name="row"/> of the page shown, with the sound of it moving.</summary>
+    private void MoveTo(int row)
+    {
+        if (_asking == Asking.Main)
+            _row = row;
+        else
+            _dataRow = row;
+        MoveSound();
+        PlaceCursor();
+    }
 
     /// <summary>Whether any saved game holds anything.</summary>
     private bool AnySaved => Enumerable.Range(1, SavedGames).Any(Session.Saves.Has);

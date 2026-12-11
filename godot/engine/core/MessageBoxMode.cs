@@ -17,7 +17,9 @@ namespace Engine.Core;
 /// is held, a new press or not. A question looks at the player's presses only every so many updates, and a press
 /// is new if it was not held at the look before (at first, on the update the message was asked for): confirm
 /// answers with the choice showing, cancel answers no whatever shows, and otherwise one of the style's move actions
-/// shows the other choice, whose sound is heard on the next update, which looks at nothing. The window then closes
+/// shows the other choice, whose sound is heard on the next update, which looks at nothing. The pointer (#4627) closes a
+/// plain message pressed or asking to go back; on a question, from its first look on and on any update, it marks the
+/// answer it moves onto as a move action shows it, gives the one it presses, and asking to go back answers no. The window then closes
 /// from fully open, beginning on the update the message was dismissed, to nothing; and after the style's updates
 /// after closing, the mode beneath comes back. A question that names what follows a yes (<see cref="AfterYes"/>)
 /// and is answered yes sounds its sound on the update its window shows nothing, waits, and brings up its second
@@ -105,6 +107,9 @@ public partial class MessageBoxMode : GameMode
     private bool _choiceMoved;
     private bool _answer;
     private HashSet<GameAction> _heldAtLastLook = [];
+
+    /// <summary>Whether the buttons have first been looked at, from which on the pointer answers too (#4627).</summary>
+    private bool _looked;
 
     /// <summary>The pause running while nothing shows, an entry for each of its updates, and how many of them have been played.</summary>
     private IReadOnlyList<MessagePauseUpdate> _pause = [];
@@ -234,7 +239,7 @@ public partial class MessageBoxMode : GameMode
 
             case Phase.Waiting:
                 if (!_asks)
-                    return input.AnyHeld ? BeginClosing(style) : this;
+                    return input.AnyHeld || input.Pointer.Pressed || input.Pointer.Back ? BeginClosing(style) : this;
                 if (_choiceMoved)
                 {
                     // The update that shows the moved choice asks for its sound and gives neither music nor sounds a turn.
@@ -245,6 +250,11 @@ public partial class MessageBoxMode : GameMode
                     return this;
                 }
 
+                // Once the buttons have been looked at, the pointer marks the answer it moves onto, a press on one
+                // gives it, and asking to go back answers no, on any update (#4627).
+                if (_looked && AskedOfPointer(input.Pointer, style) is { } given)
+                    return given;
+
                 if (_wait > 0)
                 {
                     _wait--;
@@ -252,6 +262,7 @@ public partial class MessageBoxMode : GameMode
                 }
 
                 _wait = style.UpdatesBetweenReads;
+                _looked = true;
                 HashSet<GameAction> held = HeldOf(input, style);
                 var pressed = new HashSet<GameAction>(held.Where(action => !_heldAtLastLook.Contains(action)));
                 _heldAtLastLook = held;
@@ -291,6 +302,40 @@ public partial class MessageBoxMode : GameMode
             default:
                 throw new InvalidOperationException($"A message is doing {_phase}, which is nothing it can do.");
         }
+    }
+
+    /// <summary>
+    /// What the pointer asks of the question this update: an answer it moved onto marked, as the buttons move the
+    /// choice; an answer it pressed given; going back answered no. Says the mode in control after it, or none where it
+    /// asked nothing.
+    /// </summary>
+    private GameMode? AskedOfPointer(Pointer pointer, MessageBoxStyle style)
+    {
+        if (pointer.Back)
+        {
+            _answer = false;
+            return BeginClosing(style);
+        }
+
+        // A pointer at rest asks nothing.
+        if (!pointer.Moved && !pointer.Pressed)
+            return null;
+        Godot.Control shown = (_box ?? throw NotShown()).Shown ?? throw NotShown();
+        (int? pointed, bool taken) = pointer.Asks(style.AnswerAt(pointer, _shown, shown) is { } yes ? (yes ? 0 : 1) : null);
+        if (pointed is not { } answer)
+            return null;
+        if (taken)
+        {
+            _answer = _yes = answer == 0;
+            return BeginClosing(style);
+        }
+
+        if (answer == 0 == _yes)
+            return null;
+        _yes = answer == 0;
+        _choiceMoved = true;
+        ShowMessage();
+        return this;
     }
 
     /// <summary>The actions a question looks at that <paramref name="input"/> holds.</summary>

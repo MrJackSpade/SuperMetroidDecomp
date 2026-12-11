@@ -147,15 +147,18 @@ public partial class GameOverMode : GameMode
             return this;
         }
 
-        if (input.WasPressed(Actions.ItemSelect) || input.WasPressed(GameAction.MenuUp) || input.WasPressed(GameAction.MenuDown))
-        {
-            _yes = !_yes;
-            CinematicSprite cursor = _cursor ?? throw NotShown();
-            cursor.Place = Place(_yes ? "cursor_yes" : "cursor_no");
-            cursor.ShowPlace();
-            Session.Sounds.Request(Data().MoveSound, channel: "menu");
-        }
-        else if (input.WasPressed(GameAction.Confirm))
+        // The pointer marks the answer it moves onto, yes above no, and a press there gives it (#4627).
+        CinematicSprite cursor = _cursor ?? throw NotShown();
+        (int? pointed, bool taken) = input.Pointer.Asks(CursorRows.At(input.Pointer.Beside(cursor), [Place("cursor_yes").Y.Whole, Place("cursor_no").Y.Whole]));
+        // An update the cursor moves in gives no answer but the pointer's press.
+        bool moved = true;
+        if (pointed is { } answer && answer == 0 != _yes)
+            Choose(yes: answer == 0);
+        else if (!taken && (input.WasPressed(Actions.ItemSelect) || input.WasPressed(GameAction.MenuUp) || input.WasPressed(GameAction.MenuDown)))
+            Choose(yes: !_yes);
+        else
+            moved = false;
+        if (taken || (!moved && input.WasPressed(GameAction.Confirm)))
         {
             if (_yes)
             {
@@ -200,6 +203,16 @@ public partial class GameOverMode : GameMode
                 throw new InvalidOperationException($"The larva's timeline gives the cue \"{cue}\", which the game over screen does not know.");
             Session.Sounds.Request(cue[SoundCue.Length..], channel: "menu");
         }
+    }
+
+    /// <summary>Moves the cursor onto yes, or onto no, with the sound of it moving.</summary>
+    private void Choose(bool yes)
+    {
+        _yes = yes;
+        CinematicSprite cursor = _cursor ?? throw NotShown();
+        cursor.Place = Place(_yes ? "cursor_yes" : "cursor_no");
+        cursor.ShowPlace();
+        Session.Sounds.Request(Data().MoveSound, channel: "menu");
     }
 
     private PixelPosition Place(string name)

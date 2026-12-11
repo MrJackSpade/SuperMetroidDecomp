@@ -28,8 +28,9 @@ public sealed partial class RecordingStart
 }
 
 /// <summary>
-/// A line of a recording after its first (<see cref="InputRecording"/>), in an update: the actions held in it and the
-/// buttons that went down; the size of the picture, as it changes; or a room the player comes into, and by what.
+/// A line of a recording after its first (<see cref="InputRecording"/>), in an update: the actions held in it, the
+/// buttons that went down and what of the pointer changed; the size of the picture, as it changes; or a room the player
+/// comes into, and by what.
 /// </summary>
 [Rebirth.Json.JsonSerializable]
 [Rebirth.Json.JsonLine]
@@ -43,6 +44,21 @@ public sealed partial class RecordingLine
 
     /// <summary>The devices' buttons that went down, in the order they went down; with <see cref="Held"/>.</summary>
     public List<string>? Buttons { get; set; }
+
+    /// <summary>
+    /// Where the pointer came to stand, in the game's pixels: across and down; with <see cref="Held"/>, in an update it
+    /// moved in, and none in one it did not (<see cref="Pointer.Moved"/>).
+    /// </summary>
+    public List<int>? Pointer { get; set; }
+
+    /// <summary>Whether the pointer was pressed; with <see cref="Held"/>, true in an update it was, none in one it was not.</summary>
+    public bool? Press { get; set; }
+
+    /// <summary>Whether the pointer asked to go back; with <see cref="Held"/>, true in an update it did, none in one it did not.</summary>
+    public bool? Back { get; set; }
+
+    /// <summary>The steps the pointer's wheel turned; with <see cref="Held"/>, in an update it turned in, none in one it did not.</summary>
+    public int? Wheel { get; set; }
 
     /// <summary>The scene of the room the player came into.</summary>
     public string? Room { get; set; }

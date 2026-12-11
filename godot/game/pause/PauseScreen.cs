@@ -25,6 +25,9 @@ namespace Game;
 /// refill by themselves, and, when they do not, a line on which confirm starts them pouring into her energy, which
 /// then goes on by itself until she is full or they are empty and leaves them empty either way. Angle up turns from
 /// the map to the equipment, angle down back, and pause leaves, each once it has been held a while.
+/// The pointer (#4627) marks the thing on the equipment page it moves onto, as the directions move the selector there,
+/// and switches the one it presses, as confirm does; and pressed on a side of the bar it turns to the page that side
+/// names, as L and R do.
 /// </summary>
 /// <remarks>
 /// Its data gives its "backdrop" colour; the picture behind everything for each area ("backdrops"); the pictures
@@ -168,6 +171,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     private CinematicSprite? _indicator;
     private Sprite2D? _selector;
     private Sprite2D? _reserveArrow;
+
+    /// <summary>The sides of the bar the pointer turns the pages by (#4627): the bar's on this screen's pages, and the options page's.</summary>
+    private (Control Left, Control Right)? _sides, _optionsSides;
     private int _hudLayer;
 
     /// <summary>What the pause is doing: play goes on beneath it while it darkens and while it brightens.</summary>
@@ -202,11 +208,17 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <summary>Who asked for this pause: the player, or something of the room, a map station.</summary>
     private readonly PauseAsker _askedBy;
 
-    /// <summary>The pause screen, laid over <paramref name="playing"/>, for a pause <paramref name="askedBy"/> asked for.</summary>
-    public PauseScreen(PlayingMode playing, PauseAsker askedBy)
+    /// <summary>Whether the screen opens on the equipment page where it would open on the map, as the HUD's energy asks (#4627).</summary>
+    private readonly bool _onEquipment;
+
+    /// <summary>
+    /// The pause screen, laid over <paramref name="playing"/>, for a pause <paramref name="askedBy"/> asked for, opening on
+    /// the equipment page if <paramref name="onEquipment"/>, and otherwise on the map where the area has one.
+    /// </summary>
+    public PauseScreen(PlayingMode playing, PauseAsker askedBy, bool onEquipment = false)
     {
         ArgumentNullException.ThrowIfNull(playing);
-        (_playing, _askedBy) = (playing, askedBy);
+        (_playing, _askedBy, _onEquipment) = (playing, askedBy, onEquipment);
     }
 
     /// <inheritdoc/>
@@ -536,10 +548,11 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         _marks.AddChild(_indicator);
         _indicator.Step();
 
-        _lit = hasMap ? Lit.OnMapPage : Lit.OnEquipmentPage;
+        bool onMap = hasMap && !_onEquipment;
+        _lit = onMap ? Lit.OnMapPage : Lit.OnEquipmentPage;
         ShowFrame();
         ChooseFirst();
-        ShowPage(hasMap);
+        ShowPage(onMap);
     }
 
     /// <summary>
@@ -641,7 +654,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             return turning;
         if (input.WasPressed(Actions.ItemSelect))
             return InUse.OpensDebug;
-        bool forward = _repeating.Contains(OnButton(Controls.R)), back = _repeating.Contains(OnButton(Controls.L));
+        bool forward = _repeating.Contains(OnButton(Controls.R)) || PressedOn(input, _sides?.Right);
+        bool back = _repeating.Contains(OnButton(Controls.L)) || PressedOn(input, _sides?.Left);
         if (_showsMap)
         {
             if (forward)
@@ -679,8 +693,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     public bool? TurnsFromOptions(GameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        bool forward = input.WasPressed(OnButton(Controls.R));
-        if (!forward && !input.WasPressed(OnButton(Controls.L)))
+        bool forward = input.WasPressed(OnButton(Controls.R)) || PressedOn(input, _optionsSides?.Right);
+        if (!forward && !input.WasPressed(OnButton(Controls.L)) && !PressedOn(input, _optionsSides?.Left))
             return null;
         Sound(sounds => sounds.Page);
         return forward;
@@ -898,9 +912,15 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     {
         if (_controls.Count == 0)
             return;
-        Line chosen = Chosen();
-        bool confirm = input.WasPressed(GameAction.Confirm);
         string before = _chosen;
+
+        // The pointer marks the thing it moves onto, as the directions move the selector there, and a press switches it
+        // too, by the rules of its own column (#4627).
+        (int? pointed, bool taken) = input.Pointer.Asks(LineAt(input.Pointer));
+        if (pointed is { } line && _controls[line].Equipment != _chosen)
+            Select(_controls[line].Equipment);
+        Line chosen = Chosen();
+        bool confirm = input.WasPressed(GameAction.Confirm) || taken;
         bool changed = false;
         if (chosen.Group == ReserveGroup)
         {
@@ -1089,6 +1109,61 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>
+    /// The line the pointer stands on, by its place among the lines shown, if it is one the selector can be moved onto:
+    /// within what the selector draws about it, in the first look of its column's selector, and for a line of her
+    /// reserves, whose selector is a mark beside it, the line's own words as well; where two such places meet, the one
+    /// whose middle it is nearest.
+    /// </summary>
+    private int? LineAt(Pointer pointer)
+    {
+        if (_selector?.GetParent() is not Node2D equipment || pointer.On(equipment) is not { } at)
+            return null;
+        int? nearest = null;
+        float nearestFar = float.MaxValue;
+        for (int line = 0; line < _controls.Count; line++)
+        {
+            Line shown = _controls[line];
+            if (!CanSelect(shown) || !Data().Equipment.Selector.Looks.TryGetValue(shown.Group, out List<PlacedPictureData>? looks))
+                continue;
+            PlacedPictureData look = looks[0];
+            Rect2I drawn = ContentLibrary.PixelsOf(Session.Content.LoadTexture(look.Picture)).GetUsedRect();
+            var area = new Rect2(new Vector2(shown.Selector.X + look.X, shown.Selector.Y + look.Y) + drawn.Position, drawn.Size);
+            if (shown.Group == ReserveGroup)
+                area = area.Merge(PlaceOf(ReserveWords(shown)));
+            float far = at.DistanceSquaredTo(area.GetCenter());
+            if (area.HasPoint(at) && far < nearestFar)
+                (nearest, nearestFar) = (line, far);
+        }
+
+        return nearest;
+    }
+
+    /// <summary>The words of a line of her reserves: how they refill, as they now do, or the pouring line's.</summary>
+    private PlacedPictureData ReserveWords(Line line)
+    {
+        ReserveData reserve = Data().Equipment.Reserve;
+        return line.Equipment == ReserveTransfer ? reserve.Tank : Samus.Inventory.IsOn(Equipment.ReserveTank) ? reserve.Auto : reserve.Manual;
+    }
+
+    /// <summary>Where a picture the data places lies: its corner and its size.</summary>
+    private Rect2 PlaceOf(PlacedPictureData placed) => new(At(placed), Session.Content.LoadTexture(placed.Picture).GetSize());
+
+    /// <summary>
+    /// Whether the selector can be moved onto <paramref name="line"/>, as the directions move it: not onto the beams while
+    /// the hyper beam closes them, nor onto the pouring line with nothing to pour.
+    /// </summary>
+    private bool CanSelect(Line line) => line.Group switch
+    {
+        "beams" => !_beamsClosed,
+        ReserveGroup => line.Equipment != ReserveTransfer || Samus.Inventory.Amount(Amounts.ReserveEnergy) > 0,
+        _ => true,
+    };
+
+    /// <summary>Whether the pointer was pressed on <paramref name="side"/> of the bar, where it shows one.</summary>
+    private static bool PressedOn(GameInput input, Control? side) =>
+        input.Pointer.Pressed && side is { } shown && shown.IsVisibleInTree() && input.Pointer.IsOver(shown, new Rect2(Vector2.Zero, shown.Size));
+
+    /// <summary>
     /// Puts the selector on the first thing she has in a column, looking from a place in it up or down, and says
     /// whether there was one. The beams are closed while she has the hyper beam. Looking down the suits past one she
     /// has not got never finds the last of them, as the old game's search does not.
@@ -1175,6 +1250,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             Show(BackdropOf(_shownArea), parent: frame);
 
         // As the screen is left only the way out is lit; until then each side names the page its button turns to.
+        _sides = null;
         if (_lit == Lit.Leaving)
         {
             foreach (PlacedPictureData picture in data.Frame)
@@ -1189,7 +1265,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         }
 
         (Named left, Named right) = Sides(_lit);
-        ShowBar(frame, Vector2.Zero, left, right);
+        _sides = ShowBar(frame, Vector2.Zero, left, right);
     }
 
     /// <summary>
@@ -1212,7 +1288,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         int top = Data().Frame.Min(picture => picture.Y);
         var bar = new Node2D { Name = "Bar", Position = new Vector2(0, top) };
         (Named left, Named right) = Sides(Lit.OnOptionsPage);
-        ShowBar(bar, new Vector2(0, -top), left, right);
+        _optionsSides = ShowBar(bar, new Vector2(0, -top), left, right);
         return bar;
     }
 
@@ -1224,39 +1300,45 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
     /// <summary>
     /// Shows the bar in <paramref name="parent"/>, moved by <paramref name="offset"/>: the way out lit, and at the
-    /// side of L and of R the page each turns to, lit.
+    /// side of L and of R the page each turns to, lit; and says where the two sides lie, which the pointer turns by.
     /// </summary>
-    private void ShowBar(Node2D parent, Vector2 offset, Named left, Named right)
+    private (Control Left, Control Right) ShowBar(Node2D parent, Vector2 offset, Named left, Named right)
     {
         PauseData data = Data();
         foreach (PlacedPictureData picture in data.Frame)
             Place(parent, picture.Picture, At(picture) + offset);
         Place(parent, Button("exit").Lit, At(Button("exit")) + offset);
         ShowWords(parent, At(Button("exit")) + offset, Button("exit").LitWords);
-        ShowSide(parent, At(Button("map")) + offset, left);
-        ShowSide(parent, At(Button("samus")) + offset, right);
+        return (ShowSide(parent, At(Button("map")) + offset, left), ShowSide(parent, At(Button("samus")) + offset, right));
     }
 
     /// <summary>
     /// Shows at <paramref name="at"/>, a side of the bar, the lit button of the page <paramref name="named"/>: the map's,
-    /// the equipment's, or the options page's CONFIG (<see cref="OptionsButton"/>).
+    /// the equipment's, or the options page's CONFIG (<see cref="OptionsButton"/>); and says where it lies, the button's
+    /// picture, which the pointer presses (#4627).
     /// </summary>
-    private void ShowSide(Node2D parent, Vector2 at, Named named)
+    private Control ShowSide(Node2D parent, Vector2 at, Named named)
     {
+        Texture2D picture;
         if (named == Named.Options)
         {
-            Place(parent, OptionsButton, at);
+            Place(parent, picture = OptionsButton, at);
             parent.AddChild(new Label
             {
                 Name = "Config", Text = Session.Text.Get("pause_config"), LabelSettings = OptionsButtonLetters, Position = at + OptionsButtonWords,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
             });
-            return;
+        }
+        else
+        {
+            PauseButtonData button = Button(named == Named.Map ? "map" : "samus");
+            Place(parent, picture = Session.Content.LoadTexture(button.Lit), at);
+            ShowWords(parent, at, button.LitWords);
         }
 
-        PauseButtonData button = Button(named == Named.Map ? "map" : "samus");
-        Place(parent, button.Lit, at);
-        ShowWords(parent, at, button.LitWords);
+        var side = new Control { Name = $"{named}Side", Position = at, Size = picture.GetSize(), MouseFilter = Control.MouseFilterEnum.Ignore };
+        parent.AddChild(side);
+        return side;
     }
 
     private static Vector2 At(PlaceData placed) => new(placed.X, placed.Y);

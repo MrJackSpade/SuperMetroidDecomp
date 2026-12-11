@@ -17,7 +17,7 @@ namespace Engine.Ui;
 /// <c>_yes</c> or <c>_no</c> after it for the answer a question shows chosen. Each gives its box without its words
 /// (<c>picture</c>), its words by name (<c>words</c>, a line for each of <c>lines</c>, where each begins in the box) and
 /// their lettering (<c>lettering</c>, a font's data file), and a question its <c>answers</c>, each words by name, where
-/// they lie and their lettering with that answer chosen.</item>
+/// they lie and their lettering with that answer chosen: yes first, then no.</item>
 /// <item><c>centre_y</c>: how far down the screen the window's middle line is, which the picture's own middle lies
 /// on.</item>
 /// <item><c>full_radius</c>, <c>radius_step</c>: how many lines above and below its middle the open window shows,
@@ -146,5 +146,29 @@ public sealed class MessageBoxStyle
         PlacedWords.Lay(shown, notice.Answers, content, text);
 
         return shown;
+    }
+
+    /// <summary>
+    /// The answer of the question <paramref name="message"/> that <paramref name="pointer"/> stands on, in
+    /// <paramref name="shown"/> as <see cref="Notice"/> laid it out (#4627): yes, no, or none where it stands on neither.
+    /// An answer stands where its words are written.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The box shows no such question, or its notice has not two answers.</exception>
+    public bool? AnswerAt(Input.Pointer pointer, string message, Control shown)
+    {
+        ArgumentNullException.ThrowIfNull(pointer);
+        ArgumentNullException.ThrowIfNull(shown);
+        NoticeData notice = Notices.TryGetValue(message + "_yes", out NoticeData? found) ? found
+            : throw new InvalidOperationException($"The message box shows no question \"{message}\".");
+        if (notice.Answers.Count != 2)
+            throw new InvalidOperationException($"The question \"{message}\" has {notice.Answers.Count} answers, where it is yes and no.");
+        for (int answer = 0; answer < 2; answer++)
+        {
+            if (shown.GetNodeOrNull<PixelText>(notice.Answers[answer].Words) is { } words
+                && pointer.IsOver(shown, new Rect2(words.Position, words.GetMinimumSize())))
+                return answer == 0;
+        }
+
+        return null;
     }
 }

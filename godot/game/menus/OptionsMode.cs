@@ -17,7 +17,9 @@ namespace Game.Menus;
 /// action's, by the <see cref="ButtonMapping"/>; its last two rows leave the page and put the standard buttons back.
 /// The page of special settings shows ICON CANCEL and MOONWALK, and confirming one changes it. The language and the
 /// special settings are set in the game's own layer of settings, chosen for the file, which it starts with. Cancelling
-/// on the first page goes back to the choice of saved game. Leaving saves the buttons.
+/// on the first page goes back to the choice of saved game. Leaving saves the buttons. The pointer marks the row it moves
+/// onto and confirms the one it presses, but for an action's row, whose button it cannot be; its wheel changes a special
+/// setting it is over; and it goes back as cancel does (#4627).
 /// </summary>
 /// <remarks>
 /// Its data names its "backdrop" colour and "background" picture, with how many columns at each side of it show only
@@ -214,16 +216,19 @@ public partial class OptionsMode : GameMode
     /// <summary>Moves on the first page.</summary>
     private void StepPrimary(GameInput input)
     {
-        if (MovesRow(input, PrimaryRows.Length))
+        (int? pointed, bool taken) = Pointed(input);
+        if (pointed is { } row && row != _row)
+            MoveTo(row);
+        else if (!taken && MovesRow(input, PrimaryRows.Length))
             PlaceCursor();
-        if (input.WasPressed(GameAction.Cancel))
+        if (input.AsksBack)
         {
             // The cursor stays on going back to the choice of saved game, as in the old game.
             FadeOutTo(Leave, cursorShows: true);
             return;
         }
 
-        if (!Confirms(input))
+        if (!taken && !Confirms(input))
             return;
         Sound(menu => menu.SelectSound);
         switch (PrimaryRows[_row])
@@ -270,11 +275,28 @@ public partial class OptionsMode : GameMode
             return;
         }
 
-        if (MovesRow(input, PlayActions.Count + 2))
+        // The pointer marks a row, and pressed on the last two leaves or puts the standard buttons back; an action's
+        // row takes a button, which the pointer is not.
+        (int? pointed, bool taken) = Pointed(input);
+        if (pointed is { } row && row != _row)
         {
-            // The last two rows lie below the screen until the page is scrolled up to them.
-            _buttonsScrollTo = _row >= PlayActions.Count ? ScreenData().ButtonsScroll : 0;
+            MoveTo(row);
+            if (!taken)
+                return;
+        }
+        else if (!taken && MovesRow(input, PlayActions.Count + 2))
+        {
+            ScrollToRow();
             PlaceCursor();
+            return;
+        }
+
+        if (taken)
+        {
+            if (_row < PlayActions.Count)
+                return;
+            Sound(menu => menu.SelectSound);
+            LeaveOrReset();
             return;
         }
 
@@ -290,6 +312,15 @@ public partial class OptionsMode : GameMode
 
         if (!input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause))
             return;
+        LeaveOrReset();
+    }
+
+    /// <summary>The page of buttons scrolls to show the row the cursor is on: the last two lie below the screen until it is scrolled up to them.</summary>
+    private void ScrollToRow() => _buttonsScrollTo = _row >= PlayActions.Count ? ScreenData().ButtonsScroll : 0;
+
+    /// <summary>Confirmed on the last two rows of the page of buttons: the first leaves the page, the second puts the standard buttons back.</summary>
+    private void LeaveOrReset()
+    {
         if (_row == PlayActions.Count)
         {
             FadeOutTo(() => Turn(Page.Primary));
@@ -305,16 +336,22 @@ public partial class OptionsMode : GameMode
     /// <summary>Moves on the page of special settings.</summary>
     private void StepSpecial(GameInput input)
     {
-        if (MovesRow(input, _specialRows.Count + 1))
+        // The wheel over a special setting changes it, as left and right do, whether the pointer moved or not.
+        int? over = RowOver(input.Pointer);
+        bool wheelChanges = input.Pointer.Wheel != 0 && over is { } turned && turned < _specialRows.Count;
+        (int? pointed, bool taken) = input.Pointer.Asks(over);
+        if ((wheelChanges ? over : pointed) is { } marked && marked != _row)
+            MoveTo(marked);
+        else if (!taken && !wheelChanges && MovesRow(input, _specialRows.Count + 1))
             PlaceCursor();
-        if (input.WasPressed(GameAction.Cancel))
+        if (input.AsksBack)
         {
             Sound(menu => menu.SelectSound);
             FadeOutTo(() => Turn(Page.Primary));
             return;
         }
 
-        if (!Confirms(input) && !input.WasPressed(GameAction.MenuLeft) && !input.WasPressed(GameAction.MenuRight))
+        if (!taken && !wheelChanges && !Confirms(input) && !input.WasPressed(GameAction.MenuLeft) && !input.WasPressed(GameAction.MenuRight))
             return;
         Sound(menu => menu.SelectSound);
         if (_row >= _specialRows.Count)
@@ -338,6 +375,38 @@ public partial class OptionsMode : GameMode
 
     /// <summary>Whether a choice is confirmed: by confirm or by the pause button, the cartridge's A or Start.</summary>
     private static bool Confirms(GameInput input) => input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause);
+
+    /// <summary>
+    /// The row the pointer asks for on the page shown: the row it marks, as it moves onto it or presses it, and whether
+    /// it takes it (<see cref="Pointer.Asks"/>). Rows are found where the cursor stands beside them; the page of buttons's
+    /// in its own picture, which moves up as it scrolls, its last two rows below the rest by as far as it scrolls.
+    /// </summary>
+    private (int? Marks, bool Takes) Pointed(GameInput input) => input.Pointer.Asks(RowOver(input.Pointer));
+
+    /// <summary>The row of the page shown that <paramref name="pointer"/> stands on, if any.</summary>
+    private int? RowOver(Pointer pointer)
+    {
+        var data = ScreenData();
+        CinematicSprite cursor = _cursor ?? throw NotShown();
+        return _page switch
+        {
+            // The page of buttons's rows stand in its own picture, which moves up as it scrolls.
+            Page.Buttons => CursorRows.At(pointer.On(_pagePicture ?? throw NotShown()),
+                [.. data.ButtonRows.Select((at, row) => at.Y + (row >= PlayActions.Count ? data.ButtonsScroll : 0))]),
+            Page.Primary => CursorRows.At(pointer.Beside(cursor), [.. PrimaryRows.Select(row => data.Places["cursor_" + row].Y)]),
+            _ => CursorRows.At(pointer.Beside(cursor), [.. _specialRows.Select(row => data.Places["cursor_special_" + row].Y), data.Places["cursor_special_exit"].Y]),
+        };
+    }
+
+    /// <summary>Moves the cursor onto <paramref name="row"/> of the page shown, with the sound of it moving; the page of buttons scrolls to show it.</summary>
+    private void MoveTo(int row)
+    {
+        _row = row;
+        Sound(menu => menu.MoveSound);
+        if (_page == Page.Buttons)
+            ScrollToRow();
+        PlaceCursor();
+    }
 
     /// <summary>Moves the cursor up or down a page of <paramref name="rows"/> rows, round from one end to the other, and says whether it moved.</summary>
     private bool MovesRow(GameInput input, int rows)

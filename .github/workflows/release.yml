@@ -253,7 +253,8 @@ jobs:
           mv "$RUNNER_TEMP/templates/templates" ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"
           # Gradle builds offline, from the dependencies and the distribution of our pinned release, unpacked into its home:
           # the build never asks Maven Central, whose rate limit (429) failed v1.4.0's first build. See docs/releases.md.
-          python tools/release.py install-android-gradle ~/.gradle
+          # The step has moved into the download folder: the repository's script is named from the workspace.
+          python "$GITHUB_WORKSPACE/tools/release.py" install-android-gradle ~/.gradle
           # Gradle logs at info, which the export below follows live.
           printf 'org.gradle.logging.level=info\n' >> ~/.gradle/gradle.properties
           # The editor is told where Java and the Android SDK are, as its settings screen would be.

@@ -1,5 +1,6 @@
 using Engine.Core;
 using Engine.Input;
+using Engine.Shared;
 
 namespace Game.Menus;
 
@@ -13,20 +14,20 @@ namespace Game.Menus;
 /// </summary>
 public sealed class ControllerSetup
 {
-    /// <summary>What the page says while the controller is picked, the owner's words.</summary>
-    private const string Picking = "PRESS ANY BUTTON ON THE CONTROLLER YOU WANT TO MAP TO BEGIN";
-
-    /// <summary>What the page says for each control asked for, by the binding of the standard controller it is.</summary>
+    /// <summary>
+    /// The name of the words the page says for each control asked for, by the binding of the standard controller it is;
+    /// what it says while the controller is picked, the owner's words, is named <c>setup_picking</c>.
+    /// </summary>
     private static readonly Dictionary<string, string> Asking = new()
     {
-        ["pad:9"] = "PRESS L1", ["axis:4"] = "PRESS L2", ["pad:7"] = "PRESS L3",
-        ["pad:10"] = "PRESS R1", ["axis:5"] = "PRESS R2", ["pad:8"] = "PRESS R3",
-        ["pad:11"] = "PRESS D-PAD UP", ["pad:12"] = "PRESS D-PAD DOWN", ["pad:13"] = "PRESS D-PAD LEFT", ["pad:14"] = "PRESS D-PAD RIGHT",
-        ["axis:0"] = "PUSH LEFT STICK RIGHT", ["axis:1"] = "PUSH LEFT STICK DOWN",
-        ["axis:2"] = "PUSH RIGHT STICK RIGHT", ["axis:3"] = "PUSH RIGHT STICK DOWN",
-        ["pad:6"] = "PRESS START", ["pad:4"] = "PRESS SELECT",
-        ["pad:0"] = "PRESS BOTTOM FACE BUTTON", ["pad:1"] = "PRESS RIGHT FACE BUTTON",
-        ["pad:2"] = "PRESS LEFT FACE BUTTON", ["pad:3"] = "PRESS TOP FACE BUTTON",
+        ["pad:9"] = "setup_l1", ["axis:4"] = "setup_l2", ["pad:7"] = "setup_l3",
+        ["pad:10"] = "setup_r1", ["axis:5"] = "setup_r2", ["pad:8"] = "setup_r3",
+        ["pad:11"] = "setup_dpad_up", ["pad:12"] = "setup_dpad_down", ["pad:13"] = "setup_dpad_left", ["pad:14"] = "setup_dpad_right",
+        ["axis:0"] = "setup_left_stick_right", ["axis:1"] = "setup_left_stick_down",
+        ["axis:2"] = "setup_right_stick_right", ["axis:3"] = "setup_right_stick_down",
+        ["pad:6"] = "setup_start", ["pad:4"] = "setup_select",
+        ["pad:0"] = "setup_bottom_face", ["pad:1"] = "setup_right_face",
+        ["pad:2"] = "setup_left_face", ["pad:3"] = "setup_top_face",
     };
 
     private readonly Options _options;
@@ -48,10 +49,19 @@ public sealed class ControllerSetup
     /// <summary>The updates in a second, by which the seconds left for a control are counted down.</summary>
     private const int UpdatesPerSecond = 60;
 
-    /// <summary>What the page says now: to pick the controller, or the control asked for and the seconds left for it, counting down.</summary>
-    public string Saying => _capture is { Current: { } control } capture
-        ? $"{Asking[control]} {(capture.UpdatesLeft + UpdatesPerSecond - 1) / UpdatesPerSecond}"
-        : Picking;
+    /// <summary>What the page says now, in <paramref name="text"/>: to pick the controller, or the control asked for and the seconds left for it, counting down.</summary>
+    public string Saying(GameText text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return _capture is { Current: { } control } capture
+            ? text.Get(Asking[control], ("seconds", $"{(capture.UpdatesLeft + UpdatesPerSecond - 1) / UpdatesPerSecond}"))
+            : text.Get("setup_picking");
+    }
+
+    /// <summary>Which control is asked for, and how many seconds are left for it; null while the controller is picked.</summary>
+    private (string Control, int Seconds)? Asked => _capture is { Current: { } control } capture
+        ? (control, (capture.UpdatesLeft + UpdatesPerSecond - 1) / UpdatesPerSecond)
+        : null;
 
     /// <summary>Whether the layout is made and kept, or there is no controller to pick.</summary>
     public bool IsDone => _held.Count == 0 || _capture is { IsDone: true };
@@ -61,9 +71,9 @@ public sealed class ControllerSetup
     {
         if (_capture is not { } capture)
             return Pick();
-        string before = Saying;
+        (string, int)? before = Asked;
         if (!capture.Step())
-            return Saying != before;
+            return Asked != before;
         if (capture.IsDone)
         {
             string id = _id ?? throw new InvalidOperationException("A controller is picked before its controls are asked for.");

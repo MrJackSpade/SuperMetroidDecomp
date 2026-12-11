@@ -45,4 +45,23 @@ public sealed class GameText
     /// <exception cref="ContentException">The file has no words under that name.</exception>
     public string Get(string name) =>
         _texts.TryGetValue(name, out string? text) ? text : throw new ContentException(_file, $"has no words named \"{name}\".");
+
+    /// <summary>
+    /// The words under <paramref name="name"/> with each of <paramref name="fills"/> written in place of its placeholder, the
+    /// placeholder's name in braces (<c>"PRESS L1 {seconds}"</c>): a language puts each where its words have it.
+    /// </summary>
+    /// <exception cref="ContentException">The file has no words under that name, or they have no place for one of the fills.</exception>
+    public string Get(string name, params ReadOnlySpan<(string Placeholder, string Words)> fills)
+    {
+        string text = Get(name);
+        foreach ((string placeholder, string words) in fills)
+        {
+            string mark = "{" + placeholder + "}";
+            if (!text.Contains(mark, StringComparison.Ordinal))
+                throw new ContentException(_file, $"has no {mark} in the words named \"{name}\".");
+            text = text.Replace(mark, words, StringComparison.Ordinal);
+        }
+
+        return text;
+    }
 }

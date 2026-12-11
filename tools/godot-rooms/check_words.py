@@ -1,7 +1,9 @@
 """Checks that every word and message the Godot project asks for by name is one the asset extractor writes.
 
-The game's words are asked for from GameText by name, in code (`Text.Get("name")`) and by the scenes of things that
-type a warning (`Message = "name"`). The extractor's writers give words with `Words("name", ...)`. A message shown
+The game's words are asked for from GameText by name, in code (`Text.Get("name")`, and any name of the Godot game's own
+words written as a string in its code, which its screens hand to helpers that ask for them) and by the scenes of things that
+type a warning (`Message = "name"`). The extractor's writers give words with `Words("name", ...)`, and the Godot game's
+own in a table of them (`["name"] = "..."`). A message shown
 in a box is a picture named for one of the old game's messages. This reads the sources as text and lists every
 name asked for that nothing writes.
 
@@ -60,6 +62,18 @@ BUILT = {
     'options_action_': constants(os.path.join(GODOT, 'engine', 'input', 'GameAction.cs')) + constants(os.path.join(GODOT, 'game', 'data', 'Actions.cs')),
 }
 
+# The screens of the Godot game's own that name their words as strings, and what those names begin with
+# (EngineAssetWriter.OwnWords.cs); a name built from a list is not seen.
+OWN_WORDS = {
+    os.path.join('game', 'menus', 'OptionsMenuMode.cs'): 'menu_',
+    os.path.join('game', 'menus', 'ButtonMapping.cs'): 'mapping_',
+    os.path.join('game', 'menus', 'ControllerSetup.cs'): 'setup_',
+    os.path.join('game', 'menus', 'DifficultyMode.cs'): 'difficulty_',
+    os.path.join('game', 'menus', 'TitleMode.cs'): 'title_menu_',
+    os.path.join('game', 'hud', 'TouchOverlay.cs'): 'touch_',
+    os.path.join('game', 'assists', 'GlitchBeams.cs'): 'glitch_',
+}
+
 problems: list[str] = []
 asked_words: dict[str, str] = {}
 asked_messages: dict[str, str] = {}
@@ -80,7 +94,18 @@ for path in glob.glob(os.path.join(GODOT, '**', '*.cs'), recursive=True):
                 continue
             for name in BUILT[built]:
                 asked_words[built + name] = where
-        for name in re.findall(r'(?<![$\w])"([a-z0-9_]+)"', argument):
+        # Only the first argument names the words; the others fill their placeholders.
+        depth = 0
+        for at, character in enumerate(argument):
+            depth += character in '([{'
+            depth -= character in ')]}'
+            if character == ',' and depth == 0:
+                argument = argument[:at]
+                break
+        for name in re.findall(r'(?<![$\w])"([a-z][a-z0-9_]*)"', argument):
+            asked_words[name] = where
+    if (prefix := OWN_WORDS.get(os.path.relpath(path, GODOT))) is not None:
+        for name in re.findall(r'(?<![$\w])"(' + prefix + r'[a-z0-9_]+)"', text):
             asked_words[name] = where
 
 for path in glob.glob(os.path.join(GODOT, 'game', '**', '*.tscn'), recursive=True):
@@ -95,6 +120,7 @@ written_words: set[str] = set()
 for path in glob.glob(os.path.join(ENGINE, '*.cs')):
     text = read(path)
     written_words.update(re.findall(r'\bWords\("([a-z0-9_{}]+)"', text))
+    written_words.update(re.findall(r'^\s*\["([a-z0-9_]+)"\] = "', text, re.M))
     # Names the writers build from the old game's own lists.
     for prefix, kind in re.findall(r'Words\("([a-z0-9_]+)" \+ Named\((\w+)(?:\.\w+)?\)', text):
         declared = re.search(r'\b(\w+) ' + kind + r'\b', text)

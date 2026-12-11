@@ -21,17 +21,10 @@ namespace Game.Menus;
 /// </summary>
 public partial class DifficultyMode : GameMode
 {
-    /// <summary>The rows, top to bottom.</summary>
-    private static readonly string[] Choices = ["NORMAL", "HARD"];
+    /// <summary>The rows, top to bottom, each by the name of its words; what each difficulty is, a line at a time, is named for it with "_description".</summary>
+    private static readonly string[] Choices = ["difficulty_normal", "difficulty_hard"];
 
     private const int HardRow = 1;
-
-    /// <summary>What each difficulty is, row by row, a line at a time.</summary>
-    private static readonly string[][] Descriptions =
-    [
-        ["THE ORIGINAL DIFFICULTY"],
-        ["DOUBLE DAMAGE TO SAMUS", "LAVA AND ACID HURT MORE", "HALF DAMAGE FROM HER WEAPONS", "NO ENERGY DROPS", "HALF MISSILE DROPS", "SAVE STATIONS REFILL ALL"],
-    ];
 
     /// <summary>Where the description's first line stands, and how far apart its lines are.</summary>
     private const int DescriptionY = 104, DescriptionStep = 12;
@@ -55,8 +48,8 @@ public partial class DifficultyMode : GameMode
         _cursor = cursor;
         _layer = layer;
         // Its heading wrapped in the cartridge's frame over its choices in the large white lettering, as the options' (#4458).
-        layer.AddChild(OptionsMenuLook.Heading(Session, data, "DIFFICULTY", 0, OptionsMenuLook.ScreenWidth));
-        _rows = new MenuRows([.. Choices.Select(choice => new MenuRows.Row(choice))], OptionsMenuLook.NameX, values: null);
+        layer.AddChild(OptionsMenuLook.Heading(Session, data, Session.Text.Get("difficulty_heading"), 0, OptionsMenuLook.ScreenWidth));
+        _rows = new MenuRows([.. Choices.Select(choice => new MenuRows.Row(Session.Text.Get(choice)))], OptionsMenuLook.NameX, values: null);
         layer.AddChild(_rows);
 
         PlaceCursor();
@@ -144,7 +137,7 @@ public partial class DifficultyMode : GameMode
         foreach (Label line in _description)
             line.QueueFree();
         _description.Clear();
-        string[] lines = Descriptions[_row];
+        string[] lines = Session.Text.Get(Choices[_row] + "_description").Split('\n');
         for (int at = 0; at < lines.Length; at++)
         {
             int x = (OptionsMenuLook.ScreenWidth - lines[at].Length * OptionsMenuLook.CellWidth) / 2;

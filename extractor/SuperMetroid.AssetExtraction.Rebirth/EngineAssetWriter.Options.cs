@@ -29,7 +29,7 @@ public sealed partial class EngineAssetWriter
     /// <summary>Writes the data file of the options and the pictures it names.</summary>
     private void WriteOptions()
     {
-        GiveOptionsMenuWords();
+        GiveOwnWords();
         const string folder = "menus/options";
         ScreenContent screens = _cartridge.Maps.Game;
         GameOptionsPresentation placed = screens.GameOptions;

@@ -32,36 +32,28 @@ namespace Game.Menus;
 /// </summary>
 public partial class OptionsMenuMode : GameMode
 {
-    /// <summary>The first page's heading where it lists the others.</summary>
-    private const string OptionsHeading = "OPTIONS";
+    // Every word the menu shows is the game's, in its text, asked for by name (#4834); a page is known by the name of
+    // its heading's words, which is the same in every language.
 
-    /// <summary>The first page's heading as a page of the pause screen, which holds every setting.</summary>
-    private const string ConfigurationHeading = "CONFIGURATION";
+    /// <summary>The first page where it lists the others.</summary>
+    private const string ListingPage = "menu_options";
 
-    /// <summary>The heading of the tester's debug page, which is shown alone or not at all.</summary>
-    private const string DebugPage = "DEBUG";
+    /// <summary>The first page as a page of the pause screen, which holds every setting.</summary>
+    private const string ConfigurationPage = "menu_configuration";
+
+    /// <summary>The tester's debug page, which is shown alone or not at all.</summary>
+    private const string DebugPage = "menu_debug";
+
+    /// <summary>The pages of the kinds of setting, and the pages they open.</summary>
+    private const string GraphicsPage = "menu_graphics", ControlsPage = "menu_controls", GameplayPage = "menu_gameplay",
+        AudioPage = "menu_audio", TextPage = "menu_text", MappingPage = "menu_mapping", AdvancedPage = "menu_advanced",
+        ReduxPage = "menu_redux", FilterPage = "menu_filter", SpritesPage = "menu_sprites", TouchMappingPage = "menu_touch_mapping";
 
     /// <summary>
     /// The groups of the first page as a page of the pause screen, in order: the tall GAMEPLAY last, so that on a wide
     /// screen the others stand in one column and it in the next.
     /// </summary>
-    private static readonly string[] ConfigurationGroups = ["GRAPHICS", "CONTROLS", "AUDIO", "TEXT", "GAMEPLAY"];
-
-    /// <summary>
-    /// The warning at the foot of the first page at home (#4646): what is set there is the home layer, which every new
-    /// game starts from.
-    /// </summary>
-    private const string HomeWarning = "DEFAULTS FOR ALL NEW SAVE FILES";
-
-    /// <summary>The first page's row over play that leaves the game for the title.</summary>
-    private const string QuitToTitle = "QUIT TO TITLE";
-
-    /// <summary>
-    /// The names, in the game's words, of the REDUX page's heading, which its row on the Gameplay page opens, and of its
-    /// rows: Super Metroid Redux's physics (#4291), its Heavy Physics (#4820) and its cooldowns (#4819).
-    /// </summary>
-    private const string ReduxWords = "options_redux", ReduxPhysicsWords = "options_redux_physics",
-        ReduxWeightWords = "options_redux_weight", ReduxCooldownWords = "options_redux_cooldown";
+    private static readonly string[] ConfigurationGroups = [GraphicsPage, ControlsPage, AudioPage, TextPage, GameplayPage];
 
     /// <summary>Where a list of the Mapping page's rows stands its buttons across, clear of its longest row.</summary>
     private const int MappingValueX = 200;
@@ -98,14 +90,9 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The button mapping the Mapping page binds by, made as the menu is come to.</summary>
     private ButtonMapping? _mapping;
 
-    /// <summary>What a Mapping row shows while it waits for its button.</summary>
-    private const string Waiting = "...";
 
     /// <summary>The action of the Mapping row confirmed, whose button is the next pressed; null while no row waits for one.</summary>
     private GameAction? _binding;
-
-    /// <summary>What the Advanced page says until CONTINUE is chosen, the owner's (#4753).</summary>
-    private const string AdvancedNotice = "CONTINUING WILL CREATE A CUSTOM CONTROLLER MAPPING FOR CONTROLLERS THAT REPORT INCORRECTLY.";
 
     /// <summary>The layout being made for a controller from the Advanced page; null while none is.</summary>
     private ControllerSetup? _setup;
@@ -178,6 +165,21 @@ public partial class OptionsMenuMode : GameMode
 
     private bool AtHomeScreen => _over is null;
 
+    /// <summary>The game's words named <paramref name="name"/>, in the language set.</summary>
+    private string Words(string name) => Session.Text.Get(name);
+
+    /// <summary>What a Mapping row shows while it waits for its button, and the Sprites page's IMPORT while a sheet is made.</summary>
+    private string Waiting => Words("menu_waiting");
+
+    /// <summary>A page of the menu, headed by the words named <paramref name="name"/>.</summary>
+    private OptionsPage Page(
+        string name, OptionsRow[] rows, string? within = null, int? values = null, bool previews = false, string? subheading = null,
+        string? notice = null, string? leftBy = null, bool valuesFollowNames = false) =>
+        new(name, Words(name), rows, within, values, previews, subheading, Notice: notice, LeftBy: leftBy, ValuesFollowNames: valuesFollowNames);
+
+    /// <summary>A row named by the words named <paramref name="name"/> that opens the page <paramref name="page"/>, that page's own words where none are given.</summary>
+    private OptionsRow Opener(string page, string? name = null, bool sub = false) => new(Words(name ?? page), () => "", Opens: page, Sub: sub);
+
     /// <inheritdoc/>
     protected override void Enter()
     {
@@ -244,22 +246,25 @@ public partial class OptionsMenuMode : GameMode
     {
         OptionsPage[] made = [.. MakePages().Where(page => page.Rows.Length > 0)];
         if (_debugOnly)
-            return [made.Single(page => page.Heading == DebugPage)];
+            return [made.Single(page => page.Name == DebugPage)];
 
-        OptionsPage[] kinds = [.. made.Where(page => page.Within is null && page.Heading != DebugPage)];
+        OptionsPage[] kinds = [.. made.Where(page => page.Within is null && page.Name != DebugPage)];
         OptionsPage[] under = [.. made.Where(page => page.Within is not null)];
-        OptionsRow[] quit = AtHomeScreen ? [] : [new OptionsRow(QuitToTitle, () => "", OnConfirm: LeaveForTitle)];
+        OptionsRow[] quit = AtHomeScreen ? [] : [new OptionsRow(Words("menu_quit_to_title"), () => "", OnConfirm: LeaveForTitle)];
         if (Ring is not null)
         {
-            OptionsRow[] grouped = [.. ConfigurationGroups.SelectMany(group => kinds.Single(kind => kind.Heading == group).Rows.Select(row => row with { Group = group }))];
-            return [new OptionsPage(ConfigurationHeading, [.. grouped, .. quit]), .. under.Select(page => page with { Within = ConfigurationHeading })];
+            OptionsRow[] grouped = [.. ConfigurationGroups.Select(group => kinds.Single(kind => kind.Name == group))
+                .SelectMany(kind => kind.Rows.Select(row => row with { Group = kind.Heading }))];
+            return [Page(ConfigurationPage, [.. grouped, .. quit]), .. under.Select(page => page with { Within = ConfigurationPage })];
         }
 
-        OptionsRow[] listing = [.. kinds.Select(kind => new OptionsRow(kind.Heading, () => "", Opens: kind.Heading))];
+        // The warning at the foot of the first page at home (#4646): what is set there is the home layer, which every
+        // new game starts from.
+        OptionsRow[] listing = [.. kinds.Select(kind => new OptionsRow(kind.Heading, () => "", Opens: kind.Name))];
         return
         [
-            new OptionsPage(OptionsHeading, [.. listing, .. quit], Footnote: AtHomeScreen ? HomeWarning : null),
-            .. kinds.Select(kind => kind with { Within = OptionsHeading }),
+            Page(ListingPage, [.. listing, .. quit]) with { Footnote = AtHomeScreen ? Words("menu_home_warning") : null },
+            .. kinds.Select(kind => kind with { Within = ListingPage }),
             .. under,
         ];
     }
@@ -275,110 +280,113 @@ public partial class OptionsMenuMode : GameMode
         var presets = new Lazy<IReadOnlyList<string>>(FilterPresets.All);
         return
         [
-            new("GRAPHICS",
+            Page(GraphicsPage,
             [
-                Flag("ENABLE LIGHTS", PlayerSettings.Lights),
+                Flag("menu_enable_lights", PlayerSettings.Lights),
                 // The darkness, the visor's light and the effects in depth are the lighting's sub-items: with it off they
                 // are held, the darkness at none and the effects off, the effects being lit by the lighting (#4517).
-                new("DARKNESS", () => LightsOff() ? "0" : $"{PlayerSettings.Darkness.In(settings)}",
+                new(Words("menu_darkness"), () => LightsOff() ? "0" : $"{PlayerSettings.Darkness.In(settings)}",
                     by => PlayerSettings.Darkness.Set(_writes, PlayerSettings.Darkness.In(settings) + by * PlayerSettings.Darkness.Step), LightsOff,
                     Sub: true, Level: () => LightsOff() ? 0 : PlayerSettings.Darkness.Share(settings)),
-                Level("VISOR LIGHT", PlayerSettings.VisorLight) with { Locked = LightsOff, Sub = true },
-                Toggle("3D EFFECTS", () => !LightsOff() && PlayerSettings.Effects3D.In(settings), on => PlayerSettings.Effects3D.Set(_writes, on)) with { Locked = LightsOff, Blasts = true, Sub = true },
-                new("FILTER", () => PlayerSettings.Filter.In(settings) is null ? "OFF" : "ON", Opens: "FILTER"),
+                Level("menu_visor_light", PlayerSettings.VisorLight) with { Locked = LightsOff, Sub = true },
+                Toggle("menu_3d_effects", () => !LightsOff() && PlayerSettings.Effects3D.In(settings), on => PlayerSettings.Effects3D.Set(_writes, on)) with { Locked = LightsOff, Blasts = true, Sub = true },
+                new(Words(FilterPage), () => OnOff(PlayerSettings.Filter.In(settings) is not null), Opens: FilterPage),
                 .. WindowRows(),
-                new("SPRITES", () => "", Opens: "SPRITES"),
-            ], Previews: true),
-            new("CONTROLS",
+                Opener(SpritesPage),
+            ], previews: true),
+            Page(ControlsPage,
             [
                 // The Mapping page's rows go by the style, so MAPPING is the style's sub-item (#4454).
                 // Under TAS SYNC the style is the cartridge's, CLASSIC, whatever is set (#4825).
-                new("STYLE", () => HeldToCartridge() ? PlayerSettings.ControlStyle.Choices[0] : PlayerSettings.ControlStyle.In(settings),
+                new(Words("menu_style"), () => ChoiceWords(PlayerSettings.ControlStyle, HeldToCartridge() ? PlayerSettings.ControlStyle.Choices[0] : PlayerSettings.ControlStyle.In(settings)),
                     by => PlayerSettings.ControlStyle.Step(settings, _writes, by), Locked: HeldToCartridge),
-                new("MAPPING", () => "", Opens: "MAPPING", Sub: true),
-                PlayFlag("AUTO RUN", PlayerSettings.AutoRun),
-                Level("DEADZONE", PlayerSettings.Deadzone),
-                Level("DIAGONAL", PlayerSettings.Diagonal),
-                Flag("BACKGROUND INPUT", PlayerSettings.BackgroundInput),
+                Opener(MappingPage, sub: true),
+                PlayFlag("menu_auto_run", PlayerSettings.AutoRun),
+                Level("menu_deadzone", PlayerSettings.Deadzone),
+                Level("menu_diagonal", PlayerSettings.Diagonal),
+                Flag("menu_background_input", PlayerSettings.BackgroundInput),
 
                 // A layout of the player's own for a controller Godot reads wrongly, made on Windows alone (#4753).
-                .. (OptionsRow[])(Godot.OS.GetName() == "Windows" ? [new("ADVANCED", () => "", Opens: "ADVANCED")] : []),
+                .. (OptionsRow[])(Godot.OS.GetName() == "Windows" ? [Opener(AdvancedPage)] : []),
                 .. TouchRows(),
-            ], Values: ControlsValueX),
-            new("GAMEPLAY",
+            ], values: ControlsValueX),
+            Page(GameplayPage,
             [
                 // The cartridge's special settings, which it keeps with each file (#4460).
-                Flag("ICON CANCEL", PlayerSettings.IconCancel),
-                Flag("MOONWALK", PlayerSettings.Moonwalk),
-                Flag("TAS SYNC", PlayerSettings.TasSync),
-                Flag("ACCURATE TIME", PlayerSettings.AccurateTime),
-                PlayFlag("FAST DOORS", PlayerSettings.FastDoors),
-                PlayFlag("FAST ELEVATORS", PlayerSettings.FastElevators),
-                PlayFlag("NO ITEM FANFARE", PlayerSettings.NoItemFanfare),
-                PlayFlag("RESPIN", PlayerSettings.Respin),
-                PlayFlag("SPEEDKEEP", PlayerSettings.Speedkeep),
-                PlayFlag("INFINITE SPACE JUMP", PlayerSettings.InfiniteSpaceJump),
-                new(Session.Text.Get(ReduxWords), () => "", Opens: Session.Text.Get(ReduxWords)),
-                PlayFlag("CHARGE SAW", PlayerSettings.ChargeSaw),
-            ], Values: WideValueX),
-            new("AUDIO",
+                Flag("menu_icon_cancel", PlayerSettings.IconCancel),
+                Flag("menu_moonwalk", PlayerSettings.Moonwalk),
+                Flag("menu_tas_sync", PlayerSettings.TasSync),
+                Flag("menu_accurate_time", PlayerSettings.AccurateTime),
+                PlayFlag("menu_fast_doors", PlayerSettings.FastDoors),
+                PlayFlag("menu_fast_elevators", PlayerSettings.FastElevators),
+                PlayFlag("menu_no_item_fanfare", PlayerSettings.NoItemFanfare),
+                PlayFlag("menu_respin", PlayerSettings.Respin),
+                PlayFlag("menu_speedkeep", PlayerSettings.Speedkeep),
+                PlayFlag("menu_infinite_space_jump", PlayerSettings.InfiniteSpaceJump),
+                Opener(ReduxPage),
+                PlayFlag("menu_charge_saw", PlayerSettings.ChargeSaw),
+            ], values: WideValueX),
+            Page(AudioPage,
             [
                 // The music (BGM) and the sound effects (SFX), named short to leave a slider room (#4692).
-                Level("BGM", PlayerSettings.MusicVolume),
-                Level("SFX", PlayerSettings.SoundVolume),
-                Flag("STEREO", PlayerSettings.Stereo),
+                Level("menu_bgm", PlayerSettings.MusicVolume),
+                Level("menu_sfx", PlayerSettings.SoundVolume),
+                Flag("menu_stereo", PlayerSettings.Stereo),
             ]),
-            new("TEXT",
+            Page(TextPage,
             [
-                // The language of the game's words, the cartridge's ENGLISH TEXT and JAPANESE TEXT (#4460).
-                new("LANGUAGE", () => PlayerSettings.Language.In(settings), by => PlayerSettings.Language.Step(settings, _writes, by)),
+                // The language of the game's words, the cartridge's ENGLISH TEXT and JAPANESE TEXT (#4460), shown by the
+                // name its own words give it.
+                new(Words("menu_language"), () => Words("language"), by => PlayerSettings.Language.Step(settings, _writes, by)),
                 // The item messages' descriptions, or the cartridge's words (#4787).
-                Flag("ITEM DESCRIPTIONS", PlayerSettings.ItemDescriptions),
-            ], Values: WideValueX),
-            new(DebugPage,
+                Flag("menu_item_descriptions", PlayerSettings.ItemDescriptions),
+            ], values: WideValueX),
+            Page(DebugPage,
             [
-                Toggle("INVINCIBILITY", () => assists.Invincible, on => assists.Invincible = on),
-                Toggle("INFINITE AMMO", () => assists.AmmoNeverRunsOut, on => assists.AmmoNeverRunsOut = on),
-                Toggle("ALL EQUIPMENT", () => assists.GrantsAllEquipment, on => assists.GrantsAllEquipment = on),
-                Toggle("UNLOCK TOURIAN", () => assists.TourianOpen, on => assists.TourianOpen = on),
-                Toggle("RESET BOSSES", () => assists.ResetsBossesOnLoad, on => assists.ResetsBossesOnLoad = on),
-                Toggle("HOLD COUNTDOWN", () => assists.CountdownHolds, on => assists.CountdownHolds = on),
-                new("REVEAL MAP",
-                    () => assists.MapReveal switch { MapReveal.AsPlayed => "OFF", MapReveal.Charted => "PUBLIC", _ => "SECRET" },
+                Toggle("menu_invincibility", () => assists.Invincible, on => assists.Invincible = on),
+                Toggle("menu_infinite_ammo", () => assists.AmmoNeverRunsOut, on => assists.AmmoNeverRunsOut = on),
+                Toggle("menu_all_equipment", () => assists.GrantsAllEquipment, on => assists.GrantsAllEquipment = on),
+                Toggle("menu_unlock_tourian", () => assists.TourianOpen, on => assists.TourianOpen = on),
+                Toggle("menu_reset_bosses", () => assists.ResetsBossesOnLoad, on => assists.ResetsBossesOnLoad = on),
+                Toggle("menu_hold_countdown", () => assists.CountdownHolds, on => assists.CountdownHolds = on),
+                new(Words("menu_reveal_map"),
+                    () => Words(assists.MapReveal switch { MapReveal.AsPlayed => "menu_off", MapReveal.Charted => "menu_reveal_public", _ => "menu_reveal_secret" }),
                     by => assists.MapReveal = (MapReveal)(((int)assists.MapReveal + by + 3) % 3)),
 
                 // The clear time the ending takes, a tester's tool for reaching each of its endings (#4447).
-                new("ENDING TIME", () => PlayerSettings.EndingTime.In(settings) is { } minutes ? $"{minutes / 60}.{minutes % 60:00}" : "OFF", StepEndingTime),
+                new(Words("menu_ending_time"), () => PlayerSettings.EndingTime.In(settings) is { } minutes ? $"{minutes / 60}.{minutes % 60:00}" : Words("menu_off"), StepEndingTime),
 
                 // The glitch beams, each switched on here, no more than one at a time (#4585).
-                .. GlitchBeams.All.Select(glitch => Toggle(glitch.Name, () => GlitchBeams.IsOn(Session.Player.Inventory, glitch.Beams),
+                .. GlitchBeams.All.Select(glitch => Toggle(glitch.Words, () => GlitchBeams.IsOn(Session.Player.Inventory, glitch.Beams),
                     on => GlitchBeams.Switch(Session.Player.Inventory, glitch.Beams, on))),
-            ], Subheading: _room.Length > 0 ? _room : null),
-            .. TouchMappingPage(),
-            new("MAPPING",
+            ], subheading: _room.Length > 0 ? _room : null),
+            .. TouchMappingPages(),
+            Page(MappingPage,
             [
                 .. ButtonMapping.Rows(PlayerSettings.ControlStyle.In(settings))
-                    .Select(row => new OptionsRow(row.Name, () => _binding == row.Action ? Waiting : Mapping().ButtonOf(row.Action), Binds: row.Action)),
-                new("RESET TO DEFAULT", () => "", OnConfirm: () => Mapping().Reset()),
-            ], Within: "CONTROLS", Values: MappingValueX),
-            new("ADVANCED",
+                    .Select(row => new OptionsRow(Words(row.Words), () => _binding == row.Action ? Waiting : Mapping().ButtonOf(row.Action), Binds: row.Action)),
+                new(Words("menu_reset_to_default"), () => "", OnConfirm: () => Mapping().Reset()),
+            ], within: ControlsPage, values: MappingValueX),
+
+            // What the Advanced page says until CONTINUE is chosen is the owner's (#4753).
+            Page(AdvancedPage,
             [
-                new("CONTINUE", () => "", OnConfirm: BeginSetup),
-            ], Within: "CONTROLS", Notice: _setup?.Saying ?? AdvancedNotice, LeftBy: "EXIT"),
-            new(Session.Text.Get(ReduxWords),
+                new(Words("menu_continue"), () => "", OnConfirm: BeginSetup),
+            ], within: ControlsPage, notice: _setup?.Saying(Session.Text) ?? Words("menu_advanced_notice"), leftBy: Words("menu_exit")),
+            Page(ReduxPage,
             [
-                PlayFlag(Session.Text.Get(ReduxPhysicsWords), PlayerSettings.ReduxPhysics),
-                PlayFlag(Session.Text.Get(ReduxWeightWords), PlayerSettings.ReduxWeight),
-                PlayFlag(Session.Text.Get(ReduxCooldownWords), PlayerSettings.ReduxCooldown),
-            ], Within: "GAMEPLAY", Values: WideValueX),
-            new("FILTER",
+                PlayFlag("menu_redux_physics", PlayerSettings.ReduxPhysics),
+                PlayFlag("menu_redux_weight", PlayerSettings.ReduxWeight),
+                PlayFlag("menu_redux_cooldown", PlayerSettings.ReduxCooldown),
+            ], within: GameplayPage, values: WideValueX),
+            Page(FilterPage,
             [
-                new("FOLDER", () => FolderShown(presets.Value), by => StepFilterFolder(presets.Value, by)),
-                new("PRESET", () => Fitted(PlayerSettings.Filter.In(settings) is { } preset ? FilterPresets.NameOf(preset) : "OFF"),
+                new(Words("menu_folder"), () => FolderShown(presets.Value), by => StepFilterFolder(presets.Value, by)),
+                new(Words("menu_preset"), () => Fitted(PlayerSettings.Filter.In(settings) is { } preset ? FilterPresets.NameOf(preset) : Words("menu_off")),
                     by => StepPreset(presets.Value, by)),
-                new("STATUS", FilterStatus),
-            ], Within: "GRAPHICS", Values: FilterValueX),
-            SpritesPage(),
+                new(Words("menu_status"), FilterStatus),
+            ], within: GraphicsPage, values: FilterValueX),
+            SpritesPageOf(),
         ];
     }
 
@@ -394,12 +402,12 @@ public partial class OptionsMenuMode : GameMode
         return
         [
             // The shape holds in full screen too (#4645); the size there is the screen's own.
-            new("ASPECT RATIO", () => PlayerSettings.AspectRatio.In(settings),
+            new(Words("menu_aspect_ratio"), () => PlayerSettings.AspectRatio.In(settings),
                 by => SetMachine(() => PlayerSettings.AspectRatio.Step(settings, Session.Options.Settings, by))),
-            new("RESOLUTION", () => PlayerSettings.ResolutionOf(settings).In(settings),
+            new(Words("menu_resolution"), () => PlayerSettings.ResolutionOf(settings).In(settings),
                 by => SetMachine(() => PlayerSettings.ResolutionOf(settings).Step(settings, Session.Options.Settings, by)),
                 () => PlayerSettings.FullScreen.In(settings)),
-            Toggle("FULL SCREEN", () => PlayerSettings.FullScreen.In(settings),
+            Toggle("menu_full_screen", () => PlayerSettings.FullScreen.In(settings),
                 on => SetMachine(() => PlayerSettings.FullScreen.Set(Session.Options.Settings, on))),
         ];
     }
@@ -415,46 +423,48 @@ public partial class OptionsMenuMode : GameMode
         LayeredSettings settings = Session.Settings;
         return
         [
-            Toggle("TOUCH CONTROLS", () => PlayerSettings.TouchControlsShown(settings),
+            Toggle("menu_touch_controls", () => PlayerSettings.TouchControlsShown(settings),
                 on => SetMachine(() => PlayerSettings.TouchControls.Set(Session.Options.Settings, on))),
-            new("SCHEME", () => PlayerSettings.TouchScheme.In(settings),
+            new(Words("menu_scheme"), () => ChoiceWords(PlayerSettings.TouchScheme, PlayerSettings.TouchScheme.In(settings)),
                 by => SetMachine(() => PlayerSettings.TouchScheme.Step(settings, Session.Options.Settings, by)), Sub: true),
-            new("MAPPING", () => "", Opens: TouchMappingHeading, Sub: true),
+            Opener(TouchMappingPage, MappingPage, sub: true),
         ];
     }
 
-    /// <summary>The heading of the page that maps CLASSIC's buttons laid over play.</summary>
-    private const string TouchMappingHeading = "TOUCH MAPPING";
-
-    /// <summary>CLASSIC's buttons laid over play that may be mapped, each by its words and the cartridge's control it stands for.</summary>
-    private static readonly (string Name, string Control)[] TouchButtons =
-        [("A", Controls.A), ("B", Controls.B), ("X", Controls.X), ("Y", Controls.Y), ("L", Controls.L), ("R", Controls.R), ("SELECT", Controls.Select)];
+    /// <summary>CLASSIC's buttons laid over play that may be mapped, each by the name of its words and the cartridge's control it stands for.</summary>
+    private static readonly (string Words, string Control)[] TouchButtons =
+    [
+        (TouchOverlay.ButtonWords(Controls.A), Controls.A), (TouchOverlay.ButtonWords(Controls.B), Controls.B),
+        (TouchOverlay.ButtonWords(Controls.X), Controls.X), (TouchOverlay.ButtonWords(Controls.Y), Controls.Y),
+        (TouchOverlay.ButtonWords(Controls.L), Controls.L), (TouchOverlay.ButtonWords(Controls.R), Controls.R),
+        (TouchOverlay.ButtonWords(Controls.Select), Controls.Select),
+    ];
 
     /// <summary>
     /// On Android, the page that maps CLASSIC's buttons laid over play (#4814): each button's row steps through the actions
     /// the Mapping page offers but the directions, and RESET TO DEFAULT puts each back on what the player has on its
     /// control. The machine's, as the buttons are.
     /// </summary>
-    private OptionsPage[] TouchMappingPage()
+    private OptionsPage[] TouchMappingPages()
     {
         if (!Godot.OS.HasFeature("android"))
             return [];
         LayeredSettings settings = Session.Settings;
-        (string Name, GameAction Action)[] choices = [.. ButtonMapping.Rows(PlayerSettings.ControlStyle.Choices[0]).Where(row => !GameAction.Directions.Contains(row.Action))];
+        (string Words, GameAction Action)[] choices = [.. ButtonMapping.Rows(PlayerSettings.ControlStyle.Choices[0]).Where(row => !GameAction.Directions.Contains(row.Action))];
         int At(string control) => Array.FindIndex(choices, choice => choice.Action == PlayerSettings.TouchActionOf(settings, Session.Options, control));
         return
         [
-            new(TouchMappingHeading,
+            Page(TouchMappingPage,
             [
-                .. TouchButtons.Select(button => new OptionsRow(button.Name, () => At(button.Control) is var at and >= 0 ? choices[at].Name : "NONE",
+                .. TouchButtons.Select(button => new OptionsRow(Words(button.Words), () => Words(At(button.Control) is var at and >= 0 ? choices[at].Words : "menu_none"),
                     by => SetMachine(() => Session.Options.Settings[PlayerSettings.TouchMappingName(button.Control)] =
                         choices[(((Math.Max(0, At(button.Control)) + by) % choices.Length) + choices.Length) % choices.Length].Action.Name))),
-                new("RESET TO DEFAULT", () => "", OnConfirm: () => SetMachine(() =>
+                new(Words("menu_reset_to_default"), () => "", OnConfirm: () => SetMachine(() =>
                 {
                     foreach ((_, string control) in TouchButtons)
                         Session.Options.Settings.Remove(PlayerSettings.TouchMappingName(control));
                 })),
-            ], Within: "CONTROLS", Values: TouchMappingValueX),
+            ], within: ControlsPage, values: TouchMappingValueX),
         ];
     }
 
@@ -481,13 +491,13 @@ public partial class OptionsMenuMode : GameMode
         return _filterFolder;
     }
 
-    /// <summary>The folder shown by its own name, the filters folder by "FILTERS", and "NONE" while there are no presets.</summary>
+    /// <summary>The folder shown by its own name, the filters folder by FILTERS, and NONE while there are no presets.</summary>
     private string FolderShown(IReadOnlyList<string> presets)
     {
         if (presets.Count == 0)
-            return "NONE";
+            return Words("menu_none");
         string folder = FilterFolder(presets);
-        return Fitted(folder.Length == 0 ? "FILTERS" : folder[(folder.LastIndexOf('/') + 1)..]);
+        return Fitted(folder.Length == 0 ? Words("menu_filters") : folder[(folder.LastIndexOf('/') + 1)..]);
     }
 
     /// <summary>Shows the next or the last folder of presets, round again past either end; the preset chosen stays.</summary>
@@ -512,24 +522,24 @@ public partial class OptionsMenuMode : GameMode
     {
         ShownSettings shown = Session.Service<ShownSettings>();
         if (shown.Filter(Session) is not null)
-            return "ON";
-        return shown.FilterFailure is null ? "OFF" : "CAN'T USE";
+            return Words("menu_on");
+        return Words(shown.FilterFailure is null ? "menu_off" : "menu_cant_use");
     }
 
     /// <summary>
     /// The Sprites page (#4757): the sprites imported, above the assets' own and the import of another, the one chosen
     /// saying so after its name.
     /// </summary>
-    private OptionsPage SpritesPage() => new("SPRITES",
+    private OptionsPage SpritesPageOf() => Page(SpritesPage,
     [
         .. SamusSprites.All().Select(sprite => SpriteRow(sprite.Replace('_', ' ').ToUpperInvariant(), sprite)),
-        SpriteRow("DEFAULT", null),
-        new("IMPORT", () => _import is null ? "" : Waiting, OnConfirm: ChooseSheet),
-    ], Within: "GRAPHICS", ValuesFollowNames: true, Notice: _importFailure);
+        SpriteRow(Words("menu_default"), null),
+        new(Words("menu_import"), () => _import is null ? "" : Waiting, OnConfirm: ChooseSheet),
+    ], within: GraphicsPage, valuesFollowNames: true, notice: _importFailure);
 
     /// <summary>A row of the Sprites page that chooses <paramref name="sprite"/>, or the assets' own with none.</summary>
     private OptionsRow SpriteRow(string name, string? sprite) =>
-        new(name, () => PlayerSettings.Sprite.In(Session.Settings) == sprite ? "ON" : "", OnConfirm: () =>
+        new(name, () => PlayerSettings.Sprite.In(Session.Settings) == sprite ? Words("menu_on") : "", OnConfirm: () =>
         {
             PlayerSettings.Sprite.Set(_writes, sprite);
             ShownSettings.Apply(Session);
@@ -541,9 +551,9 @@ public partial class OptionsMenuMode : GameMode
         if (_import is not null)
             return;
         Godot.Error shown = Godot.DisplayServer.FileDialogShow(
-            "Choose a sprite sheet", "", "", false, Godot.DisplayServer.FileDialogMode.OpenFile, ["*.png"], Godot.Callable.From<bool, string[], int>(SheetChosen));
+            Words("menu_choose_sprite_sheet"), "", "", false, Godot.DisplayServer.FileDialogMode.OpenFile, ["*.png"], Godot.Callable.From<bool, string[], int>(SheetChosen));
         if (shown != Godot.Error.Ok)
-            FailImport($"The file chooser could not be shown: {shown}.");
+            FailImport(Session.Text.Get("menu_chooser_failed", ("error", $"{shown}")));
     }
 
     /// <summary>Imports the sheet the player chose, apart from play, into the sprite named for it, which is not chosen while it is made anew.</summary>
@@ -554,7 +564,7 @@ public partial class OptionsMenuMode : GameMode
         byte[] sheet = Godot.FileAccess.GetFileAsBytes(files[0]);
         if (sheet.Length == 0)
         {
-            FailImport($"The sheet {files[0]} could not be read: {Godot.FileAccess.GetOpenError()}.");
+            FailImport(Session.Text.Get("menu_sheet_unreadable", ("sheet", files[0]), ("error", $"{Godot.FileAccess.GetOpenError()}")));
             return;
         }
 
@@ -601,11 +611,11 @@ public partial class OptionsMenuMode : GameMode
 
     private ButtonMapping Mapping() => _mapping ?? throw NotShown();
 
-    /// <summary>Where the page headed <paramref name="heading"/> lies among the pages.</summary>
-    private int PageNamed(string heading)
+    /// <summary>Where the page named <paramref name="name"/> lies among the pages.</summary>
+    private int PageNamed(string name)
     {
-        int at = Array.FindIndex(_pages, page => page.Heading == heading);
-        return at >= 0 ? at : throw new InvalidOperationException($"The options menu has no page \"{heading}\".");
+        int at = Array.FindIndex(_pages, page => page.Name == name);
+        return at >= 0 ? at : throw new InvalidOperationException($"The options menu has no page \"{name}\".");
     }
 
     /// <summary>Goes back from the page shown to the one it was opened from, the cursor on the row that opened it.</summary>
@@ -613,17 +623,20 @@ public partial class OptionsMenuMode : GameMode
     {
         OptionsPage shown = _pages[_page];
         int parent = PageNamed(shown.Within ?? throw new InvalidOperationException("The first page has no page to go back to."));
-        ShowPage(parent, Array.FindIndex(_pages[parent].Rows, row => row.Opens == shown.Heading));
+        ShowPage(parent, Array.FindIndex(_pages[parent].Rows, row => row.Opens == shown.Name));
     }
 
     /// <summary>Whether the lights are off, which holds the darkness at none and the 3D effects off (#4517).</summary>
     private bool LightsOff() => !PlayerSettings.Lights.In(Session.Settings);
 
-    /// <summary>A row for one of the settings that is on or off: any step changes it to the other, in the layer this menu sets.</summary>
+    /// <summary>
+    /// A row, named by the words named <paramref name="name"/>, for one of the settings that is on or off: any step changes
+    /// it to the other, in the layer this menu sets.
+    /// </summary>
     private OptionsRow Flag(string name, FlagSetting setting) => Toggle(name, () => setting.In(Session.Settings), on => setting.Set(_writes, on));
 
     /// <summary>
-    /// A row for an option that changes play, which TAS SYNC sets aside (<see cref="CartridgePlay"/>): while play is held
+    /// A row, named by the words named <paramref name="name"/>, for an option that changes play, which TAS SYNC sets aside (<see cref="CartridgePlay"/>): while play is held
     /// to the cartridge's it is held, and shows OFF, as it does nothing then whatever it is set to (#4825).
     /// </summary>
     private OptionsRow PlayFlag(string name, FlagSetting setting) =>
@@ -641,14 +654,26 @@ public partial class OptionsMenuMode : GameMode
         ShowPage(_page, _row);
     }
 
-    /// <summary>A row for one of the settings that is a level: each step moves it a step up or down, in the layer this menu sets.</summary>
+    /// <summary>
+    /// A row, named by the words named <paramref name="name"/>, for one of the settings that is a level: each step moves it a
+    /// step up or down, in the layer this menu sets.
+    /// </summary>
     private OptionsRow Level(string name, LevelSetting setting) =>
-        new(name, () => $"{setting.In(Session.Settings)}", by => setting.Set(_writes, setting.In(Session.Settings) + by * setting.Step),
+        new(Words(name), () => $"{setting.In(Session.Settings)}", by => setting.Set(_writes, setting.In(Session.Settings) + by * setting.Step),
             Level: () => setting.Share(Session.Settings));
 
-    /// <summary>A row that is on or off: any step changes it to the other.</summary>
-    private static OptionsRow Toggle(string name, Func<bool> isOn, Action<bool> set) =>
-        new(name, () => isOn() ? "ON" : "OFF", _ => set(!isOn()), IsOn: isOn);
+    /// <summary>A row, named by the words named <paramref name="name"/>, that is on or off: any step changes it to the other.</summary>
+    private OptionsRow Toggle(string name, Func<bool> isOn, Action<bool> set) =>
+        new(Words(name), () => OnOff(isOn()), _ => set(!isOn()), IsOn: isOn);
+
+    /// <summary>ON or OFF, in the game's words.</summary>
+    private string OnOff(bool on) => Words(on ? "menu_on" : "menu_off");
+
+    /// <summary>
+    /// The words a choice of <paramref name="setting"/> is shown by: those named for the setting and the choice, as
+    /// <c>menu_control_style_classic</c>. The choice is written in the settings by its own name, whatever the language.
+    /// </summary>
+    private string ChoiceWords(ChoiceSetting setting, string choice) => Words($"menu_{setting.Name}_{choice.ToLowerInvariant()}");
 
     /// <summary>The ending's time one step on or back: off, then from nothing up by the hour, and round again.</summary>
     private void StepEndingTime(int by)
@@ -671,7 +696,7 @@ public partial class OptionsMenuMode : GameMode
             OptionsRow[] rows = _pages[_page].Rows;
             if (!AtHomeScreen && _page == 0 && !_debugOnly)
                 return rows;
-            string leave = _pages[_page].LeftBy ?? (_page == 0 && !_debugOnly ? "EXIT" : "BACK");
+            string leave = _pages[_page].LeftBy ?? Words(_page == 0 && !_debugOnly ? "menu_exit" : "menu_back");
             return [.. rows, new OptionsRow(leave, () => "", Group: rows.Length > 0 ? rows[^1].Group : null, Leaves: true)];
         }
     }

@@ -107,12 +107,21 @@ public abstract partial class GameDefinition : Resource
     [Export]
     public int SaveSlots { get; set; } = 3;
 
-    /// <summary>The folder, within the assets tree, of the game's words: one file per language, named for it.</summary>
+    /// <summary>
+    /// The folder, within the assets tree, of the game's words: one file per language, named for it, and nothing else.
+    /// The languages the game offers are the files there (#4834): a language is added by adding its file.
+    /// </summary>
     [Export]
-    public string TextFolder { get; set; } = "text";
+    public string LanguagesFolder { get; set; } = "languages";
 
-    /// <summary>The language the game's words are in now in <paramref name="session"/>, by the name of its file in the <see cref="TextFolder"/>.</summary>
+    /// <summary>The language the game's words are in now in <paramref name="session"/>, by the name of its file in the <see cref="LanguagesFolder"/>.</summary>
     public abstract string Language(GameSession session);
+
+    /// <summary>
+    /// The language whose layouts <paramref name="words"/> are laid out on the game's screens with, by the name of its
+    /// file in the <see cref="LanguagesFolder"/>: their own, or another's (<see cref="GameText.Layout"/>, #4834).
+    /// </summary>
+    public abstract string LayoutLanguage(GameText words);
 
     /// <summary>The data file, within the assets tree, of the font the game's words are drawn in; empty for a game that draws no words.</summary>
     [Export]

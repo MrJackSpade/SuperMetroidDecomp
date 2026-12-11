@@ -169,15 +169,8 @@ public sealed partial class EngineAssetWriter
             }
         }
 
-        string file = $"{LetteringFolder}/{name}.json";
-        _tree.WritePicture($"{LetteringFolder}/{name}.png", Cell * characters.Count, Cell, strip);
-        _tree.WriteData(file, new PixelFontData
-        {
-            Picture = $"{LetteringFolder}/{name}.png",
-            Cell = new CellSizeData { Width = Cell, Height = Cell },
-            Characters = new string([.. characters.Select(character => character.Character)]),
-        }.Serialize());
-        return file;
+        return Lettering.FromStrip(strip, new string([.. characters.Select(character => character.Character)]), Cell, Cell)
+            .Write(_tree, $"{LetteringFolder}/{name}.json");
     }
 
     /// <summary>The one colour of <paramref name="pixels"/> besides the clear and <paramref name="box"/>.</summary>

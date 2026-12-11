@@ -23,12 +23,11 @@ namespace Game.Menus;
 /// "clear_selection", "clear_confirm", "clear_completed"); under "borders" the heading of the main page, of copying
 /// and of clearing ("main", "copy", "clear"), each a "picture" and the "x" and "y" of its corner; the pictures laid
 /// over a page for a saved game: "energy", "no_data", "time_colon", "tank_filled", "tank_empty", the ten "digits"
-/// and a letter for each saved game ("letters"); where a saved game's are laid on the main page ("main_slots") and
+/// and the names of the words of each saved game's letter ("slot_names"), which a question writes into its sentence's
+/// placeholders {source} and {destination} (#4834); where a saved game's are laid on the main page ("main_slots") and
 /// on the others ("data_slots"), each with "energy", "health", "no_data", "time" and the "cursor" beside it, and on
 /// the main page its "helmet"; under "places" the cursor beside the other rows ("cursor_copy", "cursor_clear",
-/// "cursor_exit", "cursor_data_exit", "cursor_yes", "cursor_no"), the letters a question names saved games with
-/// ("letter_copy_destination_source", "letter_copy_confirm_source", "letter_copy_confirm_destination",
-/// "letter_clear_confirm_source") and the arrow of each copy ("arrow_" and the two saved games' numbers, as
+/// "cursor_exit", "cursor_data_exit", "cursor_yes", "cursor_no") and the arrow of each copy ("arrow_" and the two saved games' numbers, as
 /// "arrow_1_2"); under "arrows" the timeline of each copy's arrow by the same numbers; how wide a digit is
 /// ("glyph_width"), how many digits along the colon of a time stands ("colon_column"), the most a part of a time
 /// shows ("largest_time_part"), the energy a tank holds ("energy_per_tank"), a tank's "tank_size", the column and
@@ -561,7 +560,13 @@ public partial class FileSelectMode : GameMode
             Asking.ClearDone => ("clear_completed", "clear"),
             _ => throw new InvalidOperationException($"The choice of saved game has no question {asking}."),
         };
-        PlacedWords.Show(_page ?? throw NotShown(), data.Pages[page], Session.Content, Session.Text);
+        // A question names the saved games it asks about by their letters, written in its sentence's placeholders (#4834).
+        var named = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["source"] = Session.Text.Get(data.SlotNames[_from]),
+            ["destination"] = Session.Text.Get(data.SlotNames[_to]),
+        };
+        PlacedWords.Show(_page ?? throw NotShown(), data.Pages[page], Session.Content, Session.Text, named);
         PlacedPictureData heading = data.Borders[border];
         Sprite2D shown = _border ?? throw NotShown();
         shown.Texture = Session.Content.LoadTexture(heading.Picture);
@@ -577,28 +582,6 @@ public partial class FileSelectMode : GameMode
         List<FileSlotData> slots = main ? data.MainSlots : data.DataSlots;
         for (int game = 0; game < SavedGames; game++)
             ShowSavedGame(fields, slots[game], game + 1);
-        // The saved games asked about are named, as the page's words name them, by their letters.
-        PixelText Named(string name, int game, string place)
-        {
-            PixelText named = PlacedWords.Of(data.SlotNames[game], Place(place).ToDisplay(), Session.Content, Session.Text);
-            named.Name = name;
-            return named;
-        }
-
-        switch (asking)
-        {
-            case Asking.CopyTo:
-                fields.AddChild(Named("From", _from, "letter_copy_destination_source"));
-                break;
-            case Asking.CopyConfirm or Asking.CopyDone:
-                fields.AddChild(Named("From", _from, "letter_copy_confirm_source"));
-                fields.AddChild(Named("To", _to, "letter_copy_confirm_destination"));
-                break;
-            case Asking.ClearConfirm or Asking.ClearDone:
-                fields.AddChild(Named("From", _from, "letter_clear_confirm_source"));
-                break;
-        }
-
         foreach (CinematicSprite helmet in _helmets)
             helmet.Visible = main;
         ActorVisual arrow = _arrow ?? throw NotShown();
@@ -635,7 +618,7 @@ public partial class FileSelectMode : GameMode
             {
                 Settings.PlayerSettings.IconCancel.Set(Session.GameLayer, false);
                 Settings.PlayerSettings.Moonwalk.Set(Session.GameLayer, false);
-                Settings.PlayerSettings.Language.Set(Session.GameLayer, Settings.PlayerSettings.Language.Choices[0]);
+                Settings.PlayerSettings.Language.Set(Session.GameLayer, Settings.LanguageSetting.Default);
             }
 
             options.Controls = new Dictionary<string, string>(Session.Definition.StandardControls);

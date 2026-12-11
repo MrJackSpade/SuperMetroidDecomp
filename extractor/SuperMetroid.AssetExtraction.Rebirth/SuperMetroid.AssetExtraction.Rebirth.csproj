@@ -14,6 +14,14 @@
     <ProjectReference Include="../../core/Rebirth.Json.Generator/Rebirth.Json.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The translations made by hand, each a language the game offers beside the cartridge's two (#4834): adding a file
+         here adds a language. -->
+    <EmbeddedResource Include="Languages/*.json" LogicalName="Languages.%(Filename)%(Extension)" />
+    <!-- The styles of lettering the cartridge's letterings are completed from (#4834): written from Patrick H. Lauke's
+         FontStruct collection by tools/fonts/write_styles.py, and drawn for the game (thin, narrow). -->
+    <EmbeddedResource Include="Styles/*.txt" LogicalName="Styles.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Rebirth.Shared" />
     <Using Include="Rebirth.Values" />
     <Using Include="System.Collections.Generic.Dictionary&lt;string, System.Collections.Generic.Dictionary&lt;string, string&gt;&gt;" Alias="ColourChangeData" />

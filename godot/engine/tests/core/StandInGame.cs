@@ -24,7 +24,7 @@ public sealed class StandInGame : IDisposable
     public StandInGame(Func<GameMode>? firstMode = null)
     {
         StandInRoom.WriteAssets(Assets, OpenRoom);
-        Assets.With("text/english.json", """{ "hello": "HELLO", "ask": "REALLY?" }""");
+        Assets.With("languages/english.json", """{ "hello": "HELLO", "ask": "REALLY?" }""");
         Saves = new SaveFile(Path.Combine(Assets.Folder, "saves"), 3);
         var definition = new TwoRoomDefinition
         {

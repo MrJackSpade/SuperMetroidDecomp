@@ -52,7 +52,11 @@ public sealed partial class EngineAssetWriter
                 Card = new TitleCardData
                 {
                     OpeningUpdates = card.OpeningFrames, HoldUpdates = card.HoldFrames,
-                    Words = new PlacedWordsData { Words = Words($"title_{Named(card.Card)}", card.Text), Lettering = lettering, X = x, Y = y },
+                    Words = new PlacedWordsData
+                    {
+                        Words = Words($"title_{Named(card.Card)}", card.Text), Lettering = lettering, X = x, Y = y,
+                        Centred = InMiddle(x, card.Text.Length * Cell, MenuScreenWidth),
+                    },
                 },
             });
             steps.Add(card.Ending switch

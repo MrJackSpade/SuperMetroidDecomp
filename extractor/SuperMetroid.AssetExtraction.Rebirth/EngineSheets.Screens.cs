@@ -189,16 +189,8 @@ internal sealed partial class EngineSheets
                 pixels.AsSpan(y * width, width).CopyTo(strip.AsSpan((y * characters.Count + index) * width, width));
         }
 
-        string picture = file[..file.LastIndexOf('.')] + ".png";
-        tree.WritePicture(picture, width * characters.Count, height, strip);
-        var data = new PixelFontData
-        {
-            Picture = picture,
-            Cell = new CellSizeData { Width = width, Height = height },
-            Characters = new string([.. characters.Select(character => character.Character)]),
-        };
-        if (lineHeight is { } apart)
-            data.LineHeight = apart;
-        tree.WriteData(file, data.Serialize());
+        Lettering lettering = Lettering.FromStrip(strip, new string([.. characters.Select(character => character.Character)]), width, height);
+        lettering.LineHeight = lineHeight;
+        lettering.Write(tree, file);
     }
 }

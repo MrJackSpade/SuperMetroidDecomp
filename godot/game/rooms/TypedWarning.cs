@@ -85,7 +85,7 @@ public partial class TypedWarning : RoomSequence
         // The second wording is words, shown only in the languages that have one.
         if (layout.SecondWordings is not { } wordings || !wordings.TryGetValue(Subtitle, out SecondWordingData? second))
             throw new ContentException(layoutFile, $"gives no second wording \"{Subtitle}\".");
-        if (!second.Languages.Contains(PlayerSettings.Language.In(room.Session.Settings)))
+        if (!second.Languages.Contains(LanguageSetting.CartridgeLanguageOf(room.Session)))
             return null;
         _subtitleAfter = second.ShownAfter ?? throw new ContentException(layoutFile, $"does not say when its second wording \"{Subtitle}\" shows.");
         var shown = new Node2D { Name = "Subtitle", Visible = false };

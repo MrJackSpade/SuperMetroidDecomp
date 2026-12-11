@@ -351,7 +351,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         // The second wording is words, shown only in the languages that have one.
         if (layout.SecondWordings is not { } wordings || !wordings.TryGetValue(Subtitle, out SecondWordingData? second))
             throw new ContentException(layoutFile, $"gives no second wording \"{Subtitle}\".");
-        if (!second.Languages.Contains(PlayerSettings.Language.In(room.Session.Settings)))
+        if (!second.Languages.Contains(LanguageSetting.CartridgeLanguageOf(room.Session)))
             return;
         _subtitle = new Node2D { Name = "Subtitle", Visible = false };
         PlacedWords.Lay(_subtitle, second.Words, room.Content, room.Session.Text);

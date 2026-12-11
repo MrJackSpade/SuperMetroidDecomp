@@ -11,8 +11,10 @@ public sealed partial class EngineAssetWriter
     /// <summary>Each of the game's own words, by the name the Godot game asks for them by.</summary>
     private static readonly IReadOnlyDictionary<string, string> OwnWords = new Dictionary<string, string>
     {
-        // The language a file of words is in, as the options menu's LANGUAGE shows it.
+        // The language a file of words is in, as the options menu's LANGUAGE shows it, and which of the cartridge's
+        // languages it is built on (#4834).
         ["language"] = "ENGLISH",
+        ["cartridge_language"] = "english",
 
         // The options menu's pages, by their headings.
         ["menu_options"] = "OPTIONS",
@@ -201,5 +203,6 @@ public sealed partial class EngineAssetWriter
         foreach ((string name, string words) in OwnWords)
             Words(name, words);
         JapaneseWords("language", "JAPANESE");
+        JapaneseWords("cartridge_language", "japanese");
     }
 }

@@ -26,13 +26,13 @@ namespace Game.Menus;
 /// stars ("background_stars_width", shown again beyond the sides of a wide screen); under "headings" the heading of each page
 /// ("primary", "controller", "special"), each a "picture" and the "x" and "y" of its corner; the picture of its
 /// first page ("primary"); under "special", the picture of the page
-/// of special settings in each language; under
-/// "languages", for each language, what is laid over the first page while it is the one chosen; under "toggles",
-/// for each language and each special setting, what is laid over the special page while it is "on" and while it is
+/// of special settings in each of the cartridge's two languages, which a language's file says it is built on; under
+/// "languages", for each of those, what is laid over the first page while it is the one chosen; under "toggles",
+/// for each of those and each special setting, what is laid over the special page while it is "on" and while it is
 /// "off"; the special settings in the order of the page's rows, by the names of their settings ("special_rows"); under "places" the cursor beside
 /// each row ("cursor_start_game", "cursor_english_text", "cursor_japanese_text", "cursor_controller_settings",
 /// "cursor_special_settings", "cursor_special_" and a toggle's name, "cursor_special_exit"); the picture of its
-/// page of buttons in each language ("controller"), which has that page's heading and the words of its rows, with
+/// page of buttons in each of those ("controller"), which has that page's heading and the words of its rows, with
 /// the cursor's place beside each of its rows from the top ("button_rows": an action a row, then the way out, then
 /// the row that puts the standard buttons back) and where on each action's row the button bound to it is named
 /// ("button_names"); how far that page scrolls up to show its last two rows and how far an update ("buttons_scroll",
@@ -244,8 +244,9 @@ public partial class OptionsMode : GameMode
                     FadeOutTo(Start);
                 break;
             case "english_text" or "japanese_text":
-                // Either row changes the language to the other one, and the cursor goes back to the top.
-                Settings.PlayerSettings.Language.Step(Session.Settings, Session.GameLayer, 1);
+                // Either row changes the language to the next of the game's, and the cursor goes back to the top: with
+                // the cartridge's two, to the other one (#4834).
+                Settings.PlayerSettings.Language.Step(Session, Session.GameLayer, 1);
                 Show(Page.Primary);
                 break;
             case "controller_settings":
@@ -466,7 +467,9 @@ public partial class OptionsMode : GameMode
         _page = page;
         _row = 0;
         OptionsMenuData data = ScreenData();
-        string language = Settings.PlayerSettings.Language.In(Session.Settings);
+        // The pages are those of the cartridge's language the language set is built on, in its words, with that one's
+        // row marked (#4834).
+        string language = Settings.LanguageSetting.CartridgeLanguageOf(Session);
         Node2D laid = _laidOver ?? throw NotShown();
         foreach (Node old in laid.GetChildren())
         {

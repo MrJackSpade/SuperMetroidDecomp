@@ -649,7 +649,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
 
     private int LastPage => Data().Pages.Count - 1;
 
-    private bool IsSubtitled => Data().SubtitledLanguages?.Contains(PlayerSettings.Language.In(Session.Settings)) ?? false;
+    private bool IsSubtitled => Data().SubtitledLanguages?.Contains(LanguageSetting.CartridgeLanguageOf(Session)) ?? false;
 
     /// <summary>A sprite playing one of the opening's timelines at the place the data gives a name.</summary>
     private CinematicSprite Sprite(string timeline, string place)

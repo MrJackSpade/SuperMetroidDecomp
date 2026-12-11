@@ -115,8 +115,10 @@ public sealed partial class EngineAssetWriter
         var buttons = new Dictionary<string, PauseButtonData>(StringComparer.Ordinal);
         foreach (PauseButtonLabel label in Enum.GetValues<PauseButtonLabel>())
         {
+            // EXIT's narrower button has letters of its own, shorter than MAP's and SAMUS's: a hand of its own (#4834).
+            string family = label == PauseButtonLabel.Exit ? "pause_button_exit" : "pause_button";
             PlacedPictureData lit = Worded(
-                PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Lit), WholeWord(sheet, PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Lit), ButtonWords[label], LetterInk.Darkest, "pause_" + Named(label), "pause_button"));
+                PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Lit), WholeWord(sheet, PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Lit), ButtonWords[label], LetterInk.Darkest, "pause_" + Named(label), family));
             PlacedPictureData dim = Placed(PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Dim));
             if (lit.X != dim.X || lit.Y != dim.Y)
                 throw new InvalidDataException($"The pause screen's {label} button lies in two places, lit and dim.");

@@ -29,8 +29,11 @@ public sealed partial class FileSelectData
     /// </summary>
     public Dictionary<string, PlacedWordsData> FieldWords { get; set; } = [];
 
-    /// <summary>The words that name each saved game, in order (A, B, C), where they lie from their place, in their lettering.</summary>
-    public List<PlacedWordsData> SlotNames { get; set; } = [];
+    /// <summary>
+    /// The names of the words that name each saved game, in order (A, B, C), which a page's questions write in their
+    /// placeholders <c>{source}</c> and <c>{destination}</c>.
+    /// </summary>
+    public List<string> SlotNames { get; set; } = [];
 
 
 

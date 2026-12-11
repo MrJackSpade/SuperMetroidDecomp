@@ -235,9 +235,10 @@ public sealed class SavingChecks
     public void TheWordsComeFromTheLanguageTheGameNames()
     {
         using var game = new StandInGame();
-        game.Assets.With("text/french.json", """{ "hello": "BONJOUR" }""");
+        game.Assets.With("languages/french.json", """{ "hello": "BONJOUR" }""");
         ((StandInDefinition)game.Session.Definition).Words = "french";
         Expect.Equal("BONJOUR", game.Session.Text.Get("hello"));
+        Expect.Equal("english french", string.Join(' ', game.Session.Languages), "the languages are the files of the languages folder");
     }
 
     [Check]

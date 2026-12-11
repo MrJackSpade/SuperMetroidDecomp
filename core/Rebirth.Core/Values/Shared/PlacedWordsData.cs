@@ -9,4 +9,10 @@ public partial class PlacedWordsData : PlaceData
 
     /// <summary>The lettering they are written in, a font's data file.</summary>
     public string Lettering { get; set; } = "";
+
+    /// <summary>
+    /// Whether the cartridge laid them in the middle of what they are written on (#4834): in a language laid out as
+    /// another, they keep their middle where that one's words have it.
+    /// </summary>
+    public bool Centred { get; set; }
 }

@@ -201,7 +201,7 @@ public sealed partial class EngineAssetWriter
             Font = folder + "/narration_font.json",
             TypingSound = EngineNames.Sound(IntroCinematicDefinitions.Sounds.Typewriter),
             Pages = pages,
-            SubtitledLanguages = [Languages[1]],
+            SubtitledLanguages = [CartridgeLanguages[1]],
             GlowFonts = glowFonts,
             // How long a letter shows each colouring of its glow: the old game's five updates, which is also how
             // long it takes to type the next.

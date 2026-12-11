@@ -3,3 +3,9 @@ Changes made to this font for Super Metroid Rebirth, as the Creative Commons Att
 - 2026-12-10: super-metroid-snes.ttf has a ">" (U+003E) added, which the cartridge's lettering has none of: a chevron of
   two-pixel strokes the height of the capitals, in the font's own pixel grid. The game's options menu writes it after
   the name of a row that opens a page of its own (#4819). The other files of the archive are as published.
+
+- 2026-12-11: super-metroid-snes.ttf has the accented capitals of the western languages added (U+00C0 to U+00C4, U+00C7,
+  U+00C8 to U+00CF, U+00D1, U+00D2 to U+00D6, U+00D9 to U+00DD), each its own capital with the mark above it, or the
+  cedilla below, in the font's own pixel grid, the capital made shorter where its height leaves no room for the mark;
+  and an apostrophe (U+0027), the top two rows of its exclamation mark, which it had none of. The game's translations write them (#4834). They are made by
+  tools/fonts/add_accents.py. The other files of the archive are as published.

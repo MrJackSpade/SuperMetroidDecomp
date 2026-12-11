@@ -47,7 +47,8 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The pages of the kinds of setting, and the pages they open.</summary>
     private const string GraphicsPage = "menu_graphics", ControlsPage = "menu_controls", GameplayPage = "menu_gameplay",
         AudioPage = "menu_audio", TextPage = "menu_text", MappingPage = "menu_mapping", AdvancedPage = "menu_advanced",
-        ReduxPage = "menu_redux", FilterPage = "menu_filter", SpritesPage = "menu_sprites", TouchMappingPage = "menu_touch_mapping";
+        ReduxPage = "menu_redux", FilterPage = "menu_filter", SpritesPage = "menu_sprites", TouchMappingPage = "menu_touch_mapping",
+        GamepadPage = "menu_gamepad", TouchPage = "menu_touch";
 
     /// <summary>
     /// The groups of the first page as a page of the pause screen, in order: the tall GAMEPLAY last, so that on a wide
@@ -109,6 +110,9 @@ public partial class OptionsMenuMode : GameMode
 
     /// <summary>Whether a setting of the machine's (the window, the touch controls) was changed, which over play keeps the options as they are at home.</summary>
     private bool _machineChanged;
+
+    /// <summary>A take a tap asked for, waiting out its flash (#4838).</summary>
+    private readonly TapTake _tapTake = new();
 
     private OptionsMenuMode(GameMode? over, GraphicsPreview? preview, string room, bool debugOnly = false)
     {
@@ -302,13 +306,11 @@ public partial class OptionsMenuMode : GameMode
                     by => PlayerSettings.ControlStyle.Step(settings, _writes, by), Locked: HeldToCartridge),
                 Opener(MappingPage, sub: true),
                 PlayFlag("menu_auto_run", PlayerSettings.AutoRun),
-                Level("menu_deadzone", PlayerSettings.Deadzone),
-                Level("menu_diagonal", PlayerSettings.Diagonal),
-                Flag("menu_background_input", PlayerSettings.BackgroundInput),
 
-                // A layout of the player's own for a controller Godot reads wrongly, made on Windows alone (#4753).
-                .. (OptionsRow[])(Godot.OS.GetName() == "Windows" ? [Opener(AdvancedPage)] : []),
-                .. TouchRows(),
+                // The gamepad's own settings, and the touch screen's on Android, have pages of their own, so that every
+                // page shows all its rows and its BACK (#4841).
+                Opener(GamepadPage),
+                .. (OptionsRow[])(Godot.OS.HasFeature("android") ? [Opener(TouchPage)] : []),
             ], values: ControlsValueX),
             Page(GameplayPage,
             [
@@ -360,7 +362,16 @@ public partial class OptionsMenuMode : GameMode
                 .. GlitchBeams.All.Select(glitch => Toggle(glitch.Words, () => GlitchBeams.IsOn(Session.Player.Inventory, glitch.Beams),
                     on => GlitchBeams.Switch(Session.Player.Inventory, glitch.Beams, on))),
             ], subheading: _room.Length > 0 ? _room : null),
-            .. TouchMappingPages(),
+            Page(GamepadPage,
+            [
+                Level("menu_deadzone", PlayerSettings.Deadzone),
+                Level("menu_diagonal", PlayerSettings.Diagonal),
+                Flag("menu_background_input", PlayerSettings.BackgroundInput),
+
+                // A layout of the player's own for a controller Godot reads wrongly, made on Windows alone (#4753).
+                .. (OptionsRow[])(Godot.OS.GetName() == "Windows" ? [Opener(AdvancedPage)] : []),
+            ], within: ControlsPage, values: ControlsValueX),
+            .. TouchPages(),
             Page(MappingPage,
             [
                 .. ButtonMapping.Rows(PlayerSettings.ControlStyle.In(settings))
@@ -372,7 +383,7 @@ public partial class OptionsMenuMode : GameMode
             Page(AdvancedPage,
             [
                 new(Words("menu_continue"), () => "", OnConfirm: BeginSetup),
-            ], within: ControlsPage, notice: _setup?.Saying(Session.Text) ?? Words("menu_advanced_notice"), leftBy: Words("menu_exit")),
+            ], within: GamepadPage, notice: _setup?.Saying(Session.Text) ?? Words("menu_advanced_notice"), leftBy: Words("menu_exit")),
             Page(ReduxPage,
             [
                 PlayFlag("menu_redux_physics", PlayerSettings.ReduxPhysics),
@@ -413,21 +424,26 @@ public partial class OptionsMenuMode : GameMode
     }
 
     /// <summary>
-    /// On Android, the rows of the controls laid over play on a touch screen (#4814): TOUCH CONTROLS, on or off as they are
-    /// now, and under it their SCHEME and the MAPPING of CLASSIC's buttons. They are the machine's, as the window's rows are.
+    /// On Android, the Touch page (#4814, #4841): the controls laid over play on a touch screen, TOUCH CONTROLS, on or off
+    /// as they are now, their SCHEME, and the MAPPING of CLASSIC's buttons, held while the scheme is MODERN, which has none
+    /// to map (#4840); and the page that maps them. They are the machine's, as the window's rows are.
     /// </summary>
-    private OptionsRow[] TouchRows()
+    private OptionsPage[] TouchPages()
     {
         if (!Godot.OS.HasFeature("android"))
             return [];
         LayeredSettings settings = Session.Settings;
         return
         [
-            Toggle("menu_touch_controls", () => PlayerSettings.TouchControlsShown(settings),
-                on => SetMachine(() => PlayerSettings.TouchControls.Set(Session.Options.Settings, on))),
-            new(Words("menu_scheme"), () => ChoiceWords(PlayerSettings.TouchScheme, PlayerSettings.TouchScheme.In(settings)),
-                by => SetMachine(() => PlayerSettings.TouchScheme.Step(settings, Session.Options.Settings, by)), Sub: true),
-            Opener(TouchMappingPage, MappingPage, sub: true),
+            Page(TouchPage,
+            [
+                Toggle("menu_touch_controls", () => PlayerSettings.TouchControlsShown(settings),
+                    on => SetMachine(() => PlayerSettings.TouchControls.Set(Session.Options.Settings, on))),
+                new(Words("menu_scheme"), () => ChoiceWords(PlayerSettings.TouchScheme, PlayerSettings.TouchScheme.In(settings)),
+                    by => SetMachine(() => PlayerSettings.TouchScheme.Step(settings, Session.Options.Settings, by))),
+                Opener(TouchMappingPage, MappingPage) with { Locked = () => PlayerSettings.TouchScheme.In(settings) == TouchOverlay.Modern },
+            ], within: ControlsPage, values: ControlsValueX),
+            .. TouchMappingPages(),
         ];
     }
 
@@ -464,7 +480,7 @@ public partial class OptionsMenuMode : GameMode
                     foreach ((_, string control) in TouchButtons)
                         Session.Options.Settings.Remove(PlayerSettings.TouchMappingName(control));
                 })),
-            ], within: ControlsPage, values: TouchMappingValueX),
+            ], within: TouchPage, values: TouchMappingValueX),
         ];
     }
 
@@ -806,9 +822,12 @@ public partial class OptionsMenuMode : GameMode
                 return this;
         }
 
+        // A tap flashes what it takes, and takes it once the flash has played (#4838).
+        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => look.Flash(_row));
+
         // Up wins when both are pressed, as in the options. The wheel off a setting moves through a page with more rows
         // than show, as they do.
-        int move = input.WasPressed(GameAction.MenuUp) ? shown.Length - 1 : input.WasPressed(GameAction.MenuDown) ? 1 : 0;
+        int move = input.WasAsked(GameAction.MenuUp) ? shown.Length - 1 : input.WasAsked(GameAction.MenuDown) ? 1 : 0;
         if (move == 0 && !wheelSteps && input.Pointer.Wheel != 0 && look.Scrolls)
             move = input.Pointer.Wheel < 0 ? shown.Length - 1 : 1;
         if (move != 0 && !taken && !wheelSteps)
@@ -819,11 +838,15 @@ public partial class OptionsMenuMode : GameMode
 
         // At home, pause confirms, as on the cartridge's menus. The wheel down steps a setting as right does, up as left.
         bool confirm = taken || input.WasPressed(GameAction.Confirm) || (AtHomeScreen && input.WasPressed(GameAction.Pause));
-        int by = confirm || input.WasPressed(GameAction.MenuRight) ? 1 : input.WasPressed(GameAction.MenuLeft) ? -1
+        int by = confirm || input.WasAsked(GameAction.MenuRight) ? 1 : input.WasAsked(GameAction.MenuLeft) ? -1
             : wheelSteps ? Math.Sign(input.Pointer.Wheel) : 0;
         if (by == 0)
             return this;
         OptionsRow row = shown[_row];
+
+        // A row held as it is, for now, does nothing, whatever it would do (#4840).
+        if (row.Locked?.Invoke() == true)
+            return this;
         if (row.Binds is { } binds)
         {
             if (!confirm)

@@ -17,10 +17,28 @@ namespace Engine.Input;
 /// <param name="Wheel">
 /// How many steps its wheel turned since the update before: up below nought, down above it, none at nought.
 /// </param>
-public sealed record Pointer(Vector2I? At, bool Moved, bool Pressed, bool Back, int Wheel)
+/// <param name="Tapped">
+/// Whether its press was a tap on a touch screen (#4838): a finger put down and let go soon, without moving far, where
+/// it let go. A tap shows the player it was taken, where a mouse's click does not.
+/// </param>
+/// <param name="Swiped">
+/// The way a finger was swiped since the update before (#4836, #4837): moved far enough and let go, the way it moved
+/// most. A swipe is no press, and asks what the menus' direction that way asks (<see cref="GameInput.WasAsked"/>).
+/// </param>
+public sealed record Pointer(Vector2I? At, bool Moved, bool Pressed, bool Back, int Wheel, bool Tapped = false, Swipe Swiped = Swipe.None)
 {
     /// <summary>A pointer never seen, asked nothing.</summary>
     public static Pointer None { get; } = new(null, false, false, false, 0);
+
+    /// <summary>The menus' direction a swipe asks for, if any.</summary>
+    public GameAction? SwipedDirection => Swiped switch
+    {
+        Swipe.Up => GameAction.MenuUp,
+        Swipe.Down => GameAction.MenuDown,
+        Swipe.Left => GameAction.MenuLeft,
+        Swipe.Right => GameAction.MenuRight,
+        _ => null,
+    };
 
     /// <summary>
     /// Where the pointer stands in the coordinates <paramref name="item"/> lays out its own children in: the middle of
@@ -62,4 +80,23 @@ public sealed record Pointer(Vector2I? At, bool Moved, bool Pressed, bool Back, 
     /// </summary>
     public (int? Marks, bool Takes) Asks(int? over) =>
         over is { } choice && (Moved || Pressed) ? (choice, Pressed) : (null, false);
+}
+
+/// <summary>A way a finger was swiped on a touch screen (#4836, #4837), or none.</summary>
+public enum Swipe
+{
+    /// <summary>No swipe.</summary>
+    None,
+
+    /// <summary>Swiped up the screen.</summary>
+    Up,
+
+    /// <summary>Swiped down the screen.</summary>
+    Down,
+
+    /// <summary>Swiped to the left.</summary>
+    Left,
+
+    /// <summary>Swiped to the right.</summary>
+    Right,
 }

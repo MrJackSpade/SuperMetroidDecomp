@@ -134,6 +134,29 @@ public sealed class RecordingChecks
     }
 
     [Check]
+    public void ATapAndASwipePlayBackAsTheyWereRecorded()
+    {
+        using var folder = new Folder();
+        string player = System.IO.Path.Combine(folder.Path, "player");
+        Directory.CreateDirectory(player);
+        string file = System.IO.Path.Combine(folder.Path, "gestures.jsonl");
+        var tap = new Pointer(new Godot.Vector2I(40, 50), Moved: true, Pressed: true, Back: false, Wheel: 0, Tapped: true);
+        var swipe = tap with { Moved = false, Pressed = false, Tapped = false, Swiped = Swipe.Left };
+
+        using (InputRecording recording = InputRecording.Begin(file, player, "1.4.0"))
+        {
+            recording.Played(1, new GameInput([], [], pointer: tap));
+            recording.Played(2, new GameInput([], [], pointer: swipe));
+        }
+
+        InputPlayback playback = InputPlayback.Read(file);
+        playback.TakeActionsDown();
+        Expect.Equal(tap, playback.TakePointer());
+        playback.TakeActionsDown();
+        Expect.Equal(swipe, playback.TakePointer());
+    }
+
+    [Check]
     public void ALineOfARecordingThatIsNoneIsNamed()
     {
         using var folder = new Folder();

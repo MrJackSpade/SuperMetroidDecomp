@@ -71,6 +71,10 @@ public partial class AttractDemoMode : PlayingMode
     }
 
     /// <inheritdoc/>
+    /// <remarks>A demo is played by its recording: no controls are shown over it (#4835).</remarks>
+    protected override bool PlayerPlays => false;
+
+    /// <inheritdoc/>
     protected override void Enter()
     {
         // What the demo says has already happened is so before its room is entered.

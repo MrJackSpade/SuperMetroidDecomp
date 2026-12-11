@@ -158,17 +158,27 @@ public sealed class MessageBoxStyle
     {
         ArgumentNullException.ThrowIfNull(pointer);
         ArgumentNullException.ThrowIfNull(shown);
+        foreach (bool yes in new[] { true, false })
+        {
+            if (AnswerArea(message, shown, yes) is { } area && pointer.IsOver(shown, area))
+                return yes;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Where the answer <paramref name="yes"/> of the question <paramref name="message"/> is written in
+    /// <paramref name="shown"/>, as <see cref="Notice"/> laid it out; none where it is not written there.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The box shows no such question, or its notice has not two answers.</exception>
+    public Rect2? AnswerArea(string message, Control shown, bool yes)
+    {
+        ArgumentNullException.ThrowIfNull(shown);
         NoticeData notice = Notices.TryGetValue(message + "_yes", out NoticeData? found) ? found
             : throw new InvalidOperationException($"The message box shows no question \"{message}\".");
         if (notice.Answers.Count != 2)
             throw new InvalidOperationException($"The question \"{message}\" has {notice.Answers.Count} answers, where it is yes and no.");
-        for (int answer = 0; answer < 2; answer++)
-        {
-            if (shown.GetNodeOrNull<PixelText>(notice.Answers[answer].Words) is { } words
-                && pointer.IsOver(shown, new Rect2(words.Position, words.GetMinimumSize())))
-                return answer == 0;
-        }
-
-        return null;
+        return shown.GetNodeOrNull<PixelText>(notice.Answers[yes ? 0 : 1].Words) is { } words ? new Rect2(words.Position, words.GetMinimumSize()) : null;
     }
 }

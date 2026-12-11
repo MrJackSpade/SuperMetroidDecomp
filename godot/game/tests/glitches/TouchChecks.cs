@@ -125,6 +125,11 @@ public sealed class TouchChecks
         Expect.Equal(Actions.Run, Game.Settings.PlayerSettings.TouchActionOf(settings, play.Session.Options, Controls.B), "B keeps the cartridge's dash");
     }
 
+    /// <summary>Until the player sets the scheme, the touch controls are MODERN (#4839).</summary>
+    [Check]
+    public void ModernIsTheSchemeUntilSet() =>
+        Expect.Equal(TouchOverlay.Modern, Game.Settings.PlayerSettings.TouchScheme.In(new Engine.Core.LayeredSettings(new Dictionary<string, string>())));
+
     /// <summary>Play on a floor, Samus standing on it facing right.</summary>
     private static GlitchPlay Play() =>
         new(GlitchRoom.Open("touch", 32, 16, (_, row) => row == 12), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right);

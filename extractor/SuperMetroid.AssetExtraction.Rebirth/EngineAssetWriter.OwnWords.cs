@@ -29,6 +29,8 @@ public sealed partial class EngineAssetWriter
         ["menu_filter"] = "FILTER",
         ["menu_sprites"] = "SPRITES",
         ["menu_touch_mapping"] = "TOUCH MAPPING",
+        ["menu_gamepad"] = "GAMEPAD",
+        ["menu_touch"] = "TOUCH",
 
         // The rows that leave a page, the home warning (#4646), and what a row shows while it waits.
         ["menu_exit"] = "EXIT",

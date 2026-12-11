@@ -60,6 +60,12 @@ public sealed partial class RecordingLine
     /// <summary>The steps the pointer's wheel turned; with <see cref="Held"/>, in an update it turned in, none in one it did not.</summary>
     public int? Wheel { get; set; }
 
+    /// <summary>Whether the pointer's press was a tap; with <see cref="Held"/>, true in an update it was, none in one it was not.</summary>
+    public bool? Tap { get; set; }
+
+    /// <summary>The way a finger was swiped (<see cref="Input.Swipe"/>); with <see cref="Held"/>, in an update one was, none in one none was.</summary>
+    public Swipe? Swipe { get; set; }
+
     /// <summary>
     /// Where the fingers on a touch screen are (#4814), each across and down; with <see cref="Held"/>, in an update they
     /// are not as they were in the update before, and none in one they are.

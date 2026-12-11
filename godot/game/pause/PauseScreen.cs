@@ -172,6 +172,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     private Sprite2D? _selector;
     private Sprite2D? _reserveArrow;
 
+    /// <summary>A switch a tap asked for on the equipment page, waiting out its flash (#4838).</summary>
+    private readonly TapTake _tapTake = new();
+
     /// <summary>The sides of the bar the pointer turns the pages by (#4627): the bar's on this screen's pages, and the options page's.</summary>
     private (Control Left, Control Right)? _sides, _optionsSides;
     private int _hudLayer;
@@ -919,6 +922,10 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         (int? pointed, bool taken) = input.Pointer.Asks(LineAt(input.Pointer));
         if (pointed is { } line && _controls[line].Equipment != _chosen)
             Select(_controls[line].Equipment);
+
+        // A tap flashes what it takes, and takes it once the flash has played (#4838).
+        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => TapFlash.Over(
+            _selector?.GetParent() ?? throw NotShown(), LineArea(_controls[pointed ?? throw new InvalidOperationException("A tap took no line.")])));
         Line chosen = Chosen();
         bool confirm = input.WasPressed(GameAction.Confirm) || taken;
         bool changed = false;
@@ -1013,8 +1020,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// </summary>
     private void MoveSelector(GameInput input, Line chosen)
     {
-        bool left = input.WasPressed(GameAction.MenuLeft), right = input.WasPressed(GameAction.MenuRight);
-        bool up = input.WasPressed(GameAction.MenuUp), down = input.WasPressed(GameAction.MenuDown);
+        bool left = input.WasAsked(GameAction.MenuLeft), right = input.WasAsked(GameAction.MenuRight);
+        bool up = input.WasAsked(GameAction.MenuUp), down = input.WasAsked(GameAction.MenuDown);
         Inventory inventory = Samus.Inventory;
         if (chosen.Group == ReserveGroup)
         {
@@ -1123,19 +1130,29 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         for (int line = 0; line < _controls.Count; line++)
         {
             Line shown = _controls[line];
-            if (!CanSelect(shown) || !Data().Equipment.Selector.Looks.TryGetValue(shown.Group, out List<PlacedPictureData>? looks))
+            if (!CanSelect(shown))
                 continue;
-            PlacedPictureData look = looks[0];
-            Rect2I drawn = ContentLibrary.PixelsOf(Session.Content.LoadTexture(look.Picture)).GetUsedRect();
-            var area = new Rect2(new Vector2(shown.Selector.X + look.X, shown.Selector.Y + look.Y) + drawn.Position, drawn.Size);
-            if (shown.Group == ReserveGroup)
-                area = area.Merge(PlaceOf(ReserveWords(shown)));
+            Rect2 area = LineArea(shown);
             float far = at.DistanceSquaredTo(area.GetCenter());
             if (area.HasPoint(at) && far < nearestFar)
                 (nearest, nearestFar) = (line, far);
         }
 
         return nearest;
+    }
+
+    /// <summary>
+    /// Where <paramref name="line"/> stands on the equipment page: within what the selector draws about it, in the first
+    /// look of its column's selector, and for a line of her reserves its own words as well.
+    /// </summary>
+    private Rect2 LineArea(Line line)
+    {
+        List<PlacedPictureData> looks = Data().Equipment.Selector.Looks.TryGetValue(line.Group, out List<PlacedPictureData>? found) ? found
+            : throw new ContentException(DataFile, $"gives the selector no looks in the column \"{line.Group}\".");
+        PlacedPictureData look = looks[0];
+        Rect2I drawn = ContentLibrary.PixelsOf(Session.Content.LoadTexture(look.Picture)).GetUsedRect();
+        var area = new Rect2(new Vector2(line.Selector.X + look.X, line.Selector.Y + look.Y) + drawn.Position, drawn.Size);
+        return line.Group == ReserveGroup ? area.Merge(PlaceOf(ReserveWords(line))) : area;
     }
 
     /// <summary>The words of a line of her reserves: how they refill, as they now do, or the pouring line's.</summary>
@@ -1159,9 +1176,18 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         _ => true,
     };
 
-    /// <summary>Whether the pointer was pressed on <paramref name="side"/> of the bar, where it shows one.</summary>
-    private static bool PressedOn(GameInput input, Control? side) =>
-        input.Pointer.Pressed && side is { } shown && shown.IsVisibleInTree() && input.Pointer.IsOver(shown, new Rect2(Vector2.Zero, shown.Size));
+    /// <summary>
+    /// Whether the pointer was pressed on <paramref name="side"/> of the bar, where it shows one; a tap there flashes it
+    /// (#4838), on what the bar stands on, as the bar is shown anew as the page turns.
+    /// </summary>
+    private static bool PressedOn(GameInput input, Control? side)
+    {
+        if (!input.Pointer.Pressed || side is not { } shown || !shown.IsVisibleInTree() || !input.Pointer.IsOver(shown, new Rect2(Vector2.Zero, shown.Size)))
+            return false;
+        if (input.Pointer.Tapped && shown.GetParent() is Node2D bar)
+            TapFlash.Over(bar.GetParent(), new Rect2(bar.Position + shown.Position, shown.Size));
+        return true;
+    }
 
     /// <summary>
     /// Puts the selector on the first thing she has in a column, looking from a place in it up or down, and says

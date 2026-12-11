@@ -51,6 +51,12 @@ public partial class PlayingMode : GameMode, IRoomPlay
     /// <summary>The room being played.</summary>
     public Room Room => _room ?? throw new InvalidOperationException("Play has no room yet.");
 
+    /// <summary>
+    /// Whether the player plays this play, and so is shown the controls on the screen (#4835): a demo, which a recording
+    /// plays, says not.
+    /// </summary>
+    protected virtual bool PlayerPlays => true;
+
     /// <inheritdoc/>
     protected override void Enter()
     {
@@ -61,6 +67,7 @@ public partial class PlayingMode : GameMode, IRoomPlay
         _hud = Session.Definition.CreateHud();
         if (_hud is not null)
         {
+            _hud.ShowsControls = PlayerPlays;
             AddChild(_hud);
             _hud.Present(Session);
         }

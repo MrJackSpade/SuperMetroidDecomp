@@ -196,6 +196,10 @@ public sealed class PauseOptionsLook : IOptionsLook
     /// <inheritdoc/>
     public bool Scrolls => _planeHeight > _viewHeight;
 
+    /// <inheritdoc/>
+    /// <remarks>Over the row's place among the boxes, where its selector stands about it.</remarks>
+    public void Flash(int row) => TapFlash.Over(_plane ?? throw NotShown(), (Rect2)_rowPlaces[row]);
+
     /// <summary>How far either side of the middle the frame reaches on the display as it is: whole cells, within it.</summary>
     private int Reach() => Math.Max(Middle, (int)((Middle - ScreenLayer.WholeDisplayAround(_backdrop).Position.X) / Cell) * Cell);
 

@@ -90,8 +90,8 @@ public partial class Hud : GameHud
     private (Texture2D Picture, int From)[]? _templateParts;
 
     /// <summary>The strip's controls (#4627): her energy's part of the strip, the map's, and each item's icon by the item.</summary>
-    private readonly AreaControl _energyControl = new() { Name = "EnergyControl", Holds = new HashSet<GameAction> { GameAction.Pause, Actions.PauseOnEquipment } };
-    private readonly AreaControl _mapControl = new() { Name = "MapControl", Holds = new HashSet<GameAction> { GameAction.Pause } };
+    private readonly AreaControl _energyControl = new() { Name = "EnergyControl", Presses = new HashSet<GameAction> { GameAction.Pause, Actions.PauseOnEquipment } };
+    private readonly AreaControl _mapControl = new() { Name = "MapControl", Presses = new HashSet<GameAction> { GameAction.Pause } };
     private readonly Dictionary<string, AreaControl> _iconControls = new(StringComparer.Ordinal);
 
     /// <summary>The controls laid over play on a touch screen (#4814).</summary>
@@ -212,7 +212,7 @@ public partial class Hud : GameHud
             GameAction chooses = Actions.HudChoices.Single(choice => choice.Item == icon.Selects).Action;
             var control = new AreaControl
             {
-                Name = $"{icon.Selects}Control", Holds = new HashSet<GameAction> { chooses },
+                Name = $"{icon.Selects}Control", Presses = new HashSet<GameAction> { chooses },
                 Size = session.Content.LoadTexture(icon.Picture).GetSize(), Position = icon.At,
             };
             _iconControls[icon.Selects] = control;
@@ -325,7 +325,7 @@ public partial class Hud : GameHud
             _timer.Visible = escape.IsShown;
 
         GetNode<HudCanvas>("Canvas").Show(pictures, marks);
-        (_overlay ?? throw new InvalidOperationException("The HUD has not been presented.")).Refresh(session);
+        (_overlay ?? throw new InvalidOperationException("The HUD has not been presented.")).Refresh(session, ShowsControls);
         ShowWhiteOut(escape.Whitened);
 
         // A count is drawn in its digits, or in more, as far as its most, a digit further left for each it needs.

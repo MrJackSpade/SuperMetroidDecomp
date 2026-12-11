@@ -4,9 +4,9 @@ using Godot;
 namespace Engine.Ui;
 
 /// <summary>
-/// A control on the screen (#4627, #4814): a place over play that the fingers on a touch screen hold, and the pointer
-/// presses for the update it is pressed in, as buttons are held and pressed, each holding the actions it stands for. What
-/// is shown over play lays them out (<see cref="GameHud"/>), and play is played with what they hold
+/// A control on the screen (#4627, #4814): a place over play that the fingers on a touch screen hold, as a controller's
+/// buttons are held, or the pointer presses, a click or a tap, for the update it is pressed in; each holding the actions it
+/// stands for. What is shown over play lays them out (<see cref="GameHud"/>), and play is played with what they hold
 /// (<see cref="GameHud.WithControlsHeld"/>). It shows what holds it as it likes; it reads no device.
 /// </summary>
 public abstract partial class ScreenControl : Control
@@ -16,22 +16,24 @@ public abstract partial class ScreenControl : Control
 
     /// <summary>
     /// The actions held by fingers standing at <paramref name="fingers"/>, in this control's own coordinates: any number
-    /// of them, any or none on it. It is asked once an update, with no fingers too.
+    /// of them, any or none on it. It is asked once an update, with no fingers too. A control the pointer presses holds
+    /// nothing by the fingers.
     /// </summary>
-    public abstract IReadOnlySet<GameAction> HeldBy(IReadOnlyList<Vector2> fingers);
+    public virtual IReadOnlySet<GameAction> HeldBy(IReadOnlyList<Vector2> fingers) => new HashSet<GameAction>();
+
+    /// <summary>
+    /// The actions pressed, for the update, by the pointer pressed at <paramref name="at"/>, in this control's own
+    /// coordinates. A control the fingers hold presses nothing by the pointer.
+    /// </summary>
+    public virtual IReadOnlySet<GameAction> PressedBy(Vector2 at) => new HashSet<GameAction>();
 }
 
-/// <summary>A control that holds its actions while anything is on it, anywhere in its rectangle.</summary>
+/// <summary>A control the pointer presses anywhere in its rectangle, pressing its actions: a part of the HUD (#4627).</summary>
 public partial class AreaControl : ScreenControl
 {
-    /// <summary>The actions it holds.</summary>
-    public IReadOnlySet<GameAction> Holds { get; init; } = new HashSet<GameAction>();
+    /// <summary>The actions it presses.</summary>
+    public IReadOnlySet<GameAction> Presses { get; init; } = new HashSet<GameAction>();
 
     /// <inheritdoc/>
-    public override IReadOnlySet<GameAction> HeldBy(IReadOnlyList<Vector2> fingers)
-    {
-        ArgumentNullException.ThrowIfNull(fingers);
-        var area = new Rect2(Vector2.Zero, Size);
-        return fingers.Any(area.HasPoint) ? Holds : new HashSet<GameAction>();
-    }
+    public override IReadOnlySet<GameAction> PressedBy(Vector2 at) => new Rect2(Vector2.Zero, Size).HasPoint(at) ? Presses : new HashSet<GameAction>();
 }

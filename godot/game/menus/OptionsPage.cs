@@ -60,4 +60,7 @@ public interface IOptionsLook
 
     /// <summary>Whether the page has more rows than show at once, so that it moves through them as the cursor does.</summary>
     bool Scrolls { get; }
+
+    /// <summary>Flashes <paramref name="row"/>, a tap's showing that it was taken (#4838).</summary>
+    void Flash(int row);
 }

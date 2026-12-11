@@ -21,6 +21,9 @@ namespace Game;
 /// </summary>
 public partial class TouchOverlay : CanvasLayer
 {
+    /// <summary>The MODERN scheme's name, as the setting holds it (<see cref="PlayerSettings.TouchScheme"/>).</summary>
+    public const string Modern = "MODERN";
+
     /// <summary>How far in from the display's edges the controls stand.</summary>
     private const int Edge = 8;
 
@@ -41,11 +44,14 @@ public partial class TouchOverlay : CanvasLayer
     /// <summary>The controls laid over play, while they are shown.</summary>
     public IEnumerable<ScreenControl> Controls => Visible ? _controls : [];
 
-    /// <summary>Shows the controls or not, as the settings now say, laid out again for another scheme, display or language.</summary>
-    public void Refresh(GameSession session)
+    /// <summary>
+    /// Shows the controls or not, as the settings now say, and over play the player plays alone
+    /// (<paramref name="playerPlays"/>, #4835), laid out again for another scheme, display or language.
+    /// </summary>
+    public void Refresh(GameSession session, bool playerPlays)
     {
         ArgumentNullException.ThrowIfNull(session);
-        Visible = PlayerSettings.TouchControlsShown(session.Settings);
+        Visible = playerPlays && PlayerSettings.TouchControlsShown(session.Settings);
         if (!Visible)
             return;
         (string, Vector2I, string) asked = (PlayerSettings.TouchScheme.In(session.Settings), session.Shown.Size, PlayerSettings.Language.In(session.Settings));
@@ -65,7 +71,7 @@ public partial class TouchOverlay : CanvasLayer
         _controls.Clear();
         _laidFor = laid;
         (int width, int height) = (laid.Display.X, laid.Display.Y);
-        if (laid.Scheme == "MODERN")
+        if (laid.Scheme == Modern)
         {
             Add(new TouchStick { Name = "Stick" }, new Vector2(Edge + TouchStick.Reach, height - Edge - TouchStick.Reach));
             Add(Button("SHOT", "touch_shot", 18, () => [GameAction.Attack]), new Vector2(width - Edge - 92, height - Edge - 22));

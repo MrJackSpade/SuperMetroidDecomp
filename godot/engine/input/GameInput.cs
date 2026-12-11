@@ -69,6 +69,12 @@ public sealed class GameInput
     public bool WasPressed(GameAction action) => _pressed.Contains(action);
 
     /// <summary>
+    /// Whether <paramref name="action"/> was asked for since the update before: pressed, or, for a direction of the menus,
+    /// a finger swiped that way on a touch screen (<see cref="Pointer.Swiped"/>).
+    /// </summary>
+    public bool WasAsked(GameAction action) => WasPressed(action) || Pointer.SwipedDirection == action;
+
+    /// <summary>
     /// Whether the player asks to go back, in a menu or a message: cancel was pressed, or the pointer asked to go back
     /// (<see cref="Pointer.Back"/>), wherever it stands.
     /// </summary>

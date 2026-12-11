@@ -327,6 +327,10 @@ public partial class MessageBoxMode : GameMode
         if (taken)
         {
             _answer = _yes = answer == 0;
+
+            // A tap flashes what it takes (#4838).
+            if (pointer.Tapped && style.AnswerArea(_shown, shown, _answer) is { } area)
+                TapFlash.Over(shown, area);
             return BeginClosing(style);
         }
 

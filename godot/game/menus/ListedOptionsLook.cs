@@ -127,6 +127,9 @@ public sealed class ListedOptionsLook : IOptionsLook
     /// <inheritdoc/>
     public bool Scrolls => (_rows ?? throw NotShown()).Scrolls;
 
+    /// <inheritdoc/>
+    public void Flash(int row) => (_rows ?? throw NotShown()).Flash(row);
+
     /// <summary>Small words centred across the standard screen, at <paramref name="y"/> down.</summary>
     private static Label Centred(string name, string words, int y) =>
         OptionsMenuLook.Words(name, words, OptionsMenuLook.Lettering.Small, Math.Max(0, (OptionsMenuLook.ScreenWidth - words.Length * OptionsMenuLook.CellWidth) / 2), y);

@@ -18,7 +18,7 @@ namespace Engine.Input;
 /// or null, and "saves", the saves by name, alone.) Then, in the order they come, one line each:
 /// <code>
 /// { "update": 1, "held": ["right", "jump"], "buttons": ["pad:0"] }   the actions held in an update, and the buttons that went down
-/// { "update": 2, "held": [], "buttons": [], "pointer": [120, 64], "press": true, "back": true, "wheel": -1 }   and what of the pointer changed
+/// { "update": 2, "held": [], "buttons": [], "pointer": [120, 64], "press": true, "back": true, "wheel": -1, "tap": true, "swipe": "Up" }   and what of the pointer changed
 /// { "update": 3, "held": [], "buttons": [], "touches": [[40, 200], [440, 210]] }   and the fingers on a touch screen, as they change
 /// { "update": 1, "screen": [256, 224] }                               the size of the picture, in the game's pixels, as it changes
 /// { "update": 812, "room": "res://game/rooms/crateria/landing_site.tscn", "entry": "AtGunship" }   a room the player comes into, and by what ("" for a place given)
@@ -130,6 +130,8 @@ public sealed class InputRecording : IDisposable
             Press = input.Pointer.Pressed ? true : null,
             Back = input.Pointer.Back ? true : null,
             Wheel = input.Pointer.Wheel != 0 ? input.Pointer.Wheel : null,
+            Tap = input.Pointer.Tapped ? true : null,
+            Swipe = input.Pointer.Swiped != Engine.Input.Swipe.None ? input.Pointer.Swiped : null,
             Touches = TouchesChanged(input.Touches) ? [.. input.Touches.Select(at => new List<int> { at.X, at.Y })] : null,
         }.Serialize());
     }

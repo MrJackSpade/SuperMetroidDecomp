@@ -14,7 +14,9 @@ namespace Engine.Input;
 /// pressing, its right asking to go back and its wheel's steps; a tap on a touch screen comes as the mouse's left button,
 /// as Godot gives it. The system's arrow hides as a controller's button is pressed and shows again as the mouse moves.
 /// Each finger on a touch screen is read where it stands (#4814), and one that touched and let go between two updates is
-/// still given once.
+/// still given once. A finger let go is the pointer's too (#4836, #4837, #4838): soon, and not moved far, a tap, which
+/// presses where it let go; moved far, a swipe the way it moved most. Godot's own turning of touches into the mouse's
+/// clicks is off (the project's settings), as a click the moment a finger touches would take what a swipe is begun on.
 /// </summary>
 public partial class DeviceInputSource : Node, IInputSource
 {
@@ -52,6 +54,22 @@ public partial class DeviceInputSource : Node, IInputSource
 
     /// <summary>The fingers that went down since they were last taken.</summary>
     private readonly HashSet<int> _downSinceTaken = [];
+
+    /// <summary>For each finger down, where it went down, the update it went down in, by the pointer's takings, and how far from there it has moved.</summary>
+    private readonly Dictionary<int, (Vector2I From, int Taken, float Far)> _strokes = [];
+
+    /// <summary>How many times the pointer has been taken: once an update.</summary>
+    private int _pointerTakings;
+
+    /// <summary>Whether the press since the pointer was last taken was a tap, and the way a finger was swiped since then.</summary>
+    private bool _tapped;
+    private Swipe _swiped;
+
+    /// <summary>
+    /// The most a finger moves and still taps, in the game's pixels; the most updates a tap lasts, a finger held longer
+    /// being a long press; and the least a finger moves to swipe.
+    /// </summary>
+    private const int TapReach = 6, TapUpdates = 20, SwipeReach = 16;
 
     /// <summary>
     /// Sets the actions to watch, each of which must be an action in Godot's input map, and the options whose bindings
@@ -153,9 +171,10 @@ public partial class DeviceInputSource : Node, IInputSource
     /// <inheritdoc/>
     public Pointer TakePointer()
     {
-        var pointer = new Pointer(_pointerAt, _pointerAt != _pointerTakenAt, _pointerPressed, _pointerBack, _wheel);
+        var pointer = new Pointer(_pointerAt, _pointerAt != _pointerTakenAt, _pointerPressed, _pointerBack, _wheel, _tapped, _swiped);
         _pointerTakenAt = _pointerAt;
-        (_pointerPressed, _pointerBack, _wheel) = (false, false, 0);
+        (_pointerPressed, _pointerBack, _wheel, _tapped, _swiped) = (false, false, 0, false, Swipe.None);
+        _pointerTakings++;
         return pointer;
     }
 
@@ -184,14 +203,40 @@ public partial class DeviceInputSource : Node, IInputSource
         if (down)
         {
             if (!_fingers.ContainsKey(index))
+            {
                 _downSinceTaken.Add(index);
+                _strokes[index] = (at, _pointerTakings, 0);
+            }
+
             _fingers[index] = at;
+            (Vector2I from, int taken, float far) = _strokes[index];
+            _strokes[index] = (from, taken, Math.Max(far, ((Vector2)(at - from)).Length()));
             return;
         }
 
         _fingers.Remove(index);
         if (_downSinceTaken.Remove(index))
             _tapsSinceTaken.Add(at);
+        if (_strokes.Remove(index, out (Vector2I From, int Taken, float Far) stroke))
+            EndStroke(stroke.From, at, _pointerTakings - stroke.Taken, Math.Max(stroke.Far, ((Vector2)(at - stroke.From)).Length()));
+    }
+
+    /// <summary>
+    /// A finger let go at <paramref name="at"/>, having gone down at <paramref name="from"/> <paramref name="updates"/>
+    /// updates before and moved at most <paramref name="far"/> from there: a tap, a swipe, or neither.
+    /// </summary>
+    private void EndStroke(Vector2I from, Vector2I at, int updates, float far)
+    {
+        if (far <= TapReach && updates <= TapUpdates)
+        {
+            (_pointerAt, _pointerPressed, _tapped) = (at, true, true);
+            return;
+        }
+
+        if (far < SwipeReach || ((Vector2)(at - from)).Length() < SwipeReach)
+            return;
+        Vector2I moved = at - from;
+        _swiped = Math.Abs(moved.X) >= Math.Abs(moved.Y) ? (moved.X < 0 ? Swipe.Left : Swipe.Right) : (moved.Y < 0 ? Swipe.Up : Swipe.Down);
     }
 
     /// <summary>

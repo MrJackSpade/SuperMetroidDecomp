@@ -38,7 +38,7 @@ public sealed class TapsInput(Dictionary<int, GameAction> taps) : IInputSource
 /// a finger down at x, y on the first update and up on the second), as the system gives them, in the window's own pixels.
 /// </summary>
 public sealed class MouseInput(DeviceInputSource devices, IReadOnlyList<(int Update, Vector2I At, string Does)> script,
-    IReadOnlyList<(int From, int Until, Vector2I At)> fingers) : IInputSource
+    IReadOnlyList<(int From, int Until, Vector2I At, Vector2I To)> fingers) : IInputSource
 {
     private int _calls;
 
@@ -50,10 +50,16 @@ public sealed class MouseInput(DeviceInputSource devices, IReadOnlyList<(int Upd
         Vector2 offset = (window.Size - (Vector2)window.ContentScaleSize * scale) / 2;
         for (int finger = 0; finger < fingers.Count; finger++)
         {
-            (int from, int until, Vector2I at) = fingers[finger];
-            Vector2 place = offset + ((Vector2)at + new Vector2(0.5f, 0.5f)) * scale;
+            // A finger that moves goes there evenly from the update it touches to the one it lets go on, dragged.
+            (int from, int until, Vector2I at, Vector2I to) = fingers[finger];
+            if (_calls < from || _calls > until)
+                continue;
+            float gone = until > from ? (_calls - from) / (float)(until - from) : 0;
+            Vector2 place = offset + ((Vector2)at + ((Vector2)(to - at) * gone) + new Vector2(0.5f, 0.5f)) * scale;
             if (_calls == from || _calls == until)
                 Input.ParseInputEvent(new InputEventScreenTouch { Index = finger, Position = place, Pressed = _calls == from });
+            else if (to != at)
+                Input.ParseInputEvent(new InputEventScreenDrag { Index = finger, Position = place });
         }
 
         foreach ((int update, Vector2I at, string does) in script.Where(step => step.Update == _calls))
@@ -77,10 +83,19 @@ public sealed class MouseInput(DeviceInputSource devices, IReadOnlyList<(int Upd
 
     public IReadOnlyList<Vector2I> TakeTouches() => devices.TakeTouches();
 
-    /// <summary>The fingers a row's name gives.</summary>
-    public static IReadOnlyList<(int From, int Until, Vector2I At)> FingersOf(string name) =>
-        [.. System.Text.RegularExpressions.Regex.Matches(name, "_touch([0-9]+)to([0-9]+)x([0-9]+)y([0-9]+)")
-            .Select(step => (int.Parse(step.Groups[1].Value), int.Parse(step.Groups[2].Value), new Vector2I(int.Parse(step.Groups[3].Value), int.Parse(step.Groups[4].Value))))];
+    /// <summary>
+    /// The fingers a row's name gives: each touching on one update and letting go on another, where it touched
+    /// ("_touch<from>to<until>x<x>y<y>"), or dragged so far a way ("_swipe<from>to<until>x<x>y<y><up|down|left|right><far>").
+    /// </summary>
+    public static IReadOnlyList<(int From, int Until, Vector2I At, Vector2I To)> FingersOf(string name) =>
+        [.. System.Text.RegularExpressions.Regex.Matches(name, "_(touch|swipe)([0-9]+)to([0-9]+)x([0-9]+)y([0-9]+)(?:(up|down|left|right)([0-9]+))?")
+            .Select(step =>
+            {
+                var at = new Vector2I(int.Parse(step.Groups[4].Value), int.Parse(step.Groups[5].Value));
+                int far = step.Groups[7].Success ? int.Parse(step.Groups[7].Value) : 0;
+                Vector2I way = step.Groups[6].Value switch { "up" => Vector2I.Up, "down" => Vector2I.Down, "left" => Vector2I.Left, "right" => Vector2I.Right, _ => Vector2I.Zero };
+                return (int.Parse(step.Groups[2].Value), int.Parse(step.Groups[3].Value), at, at + way * far);
+            })];
 
     /// <summary>The mouse's script a row's name gives.</summary>
     public static IReadOnlyList<(int Update, Vector2I At, string Does)> ScriptOf(string name) =>
@@ -242,6 +257,17 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        // The owner's touch report of 2026-12-11 (#4835-#4843), on a 480 by 270 display (1920 by 1080), the standard
+        // screen 112 across and 23 down in it.
+        ("title_t4835_every600_set-touch_controls=true", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 3601),
+        ("optionsmenuhome_t4836_swipe30to36x300y100down40_at45", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 46),
+        ("optionsmenuhome_t4837_touch30to32x192y131_swipe60to66x300y150left40_at80", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 81),
+        ("optionsmenuhome_t4838_touch30to32x192y91_at34.38.44.50", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 51),
+        ("optionsmenuhome_t4841_touch30to32x192y91_touch60to62x192y131_at50.90", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 91),
+        ("intro_t4842_touch20to420x240y135_at150.300.330", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 331),
+        ("intro_t4843_touch1600to1602x240y135_touch2000to2002x240y135_touch2400to2402x240y135_touch2800to2802x240y135_every200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 3001),
+        ("intro_t4843_still_mouse99999x0y0_every200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 3001),
+
         // #4834: the Godot game's own screens with their words read from the text files.
         ("title_t4834_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("difficulty_t4834_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
@@ -470,7 +496,7 @@ public partial class FxShots : Node
         // A row "_mouse..." or "_touch..." reads the devices as the game does, the mouse moved and pressed and the fingers
         // put down as its name says (#4627, #4814).
         DeviceInputSource? devices = null;
-        if (room.Name.Contains("_mouse", StringComparison.Ordinal) || room.Name.Contains("_touch", StringComparison.Ordinal))
+        if (room.Name.Contains("_mouse", StringComparison.Ordinal) || room.Name.Contains("_touch", StringComparison.Ordinal) || room.Name.Contains("_swipe", StringComparison.Ordinal))
         {
             devices = new DeviceInputSource { Name = "Devices" };
             AddChild(devices);

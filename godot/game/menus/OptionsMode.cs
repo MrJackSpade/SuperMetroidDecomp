@@ -64,6 +64,9 @@ public partial class OptionsMode : GameMode
     private readonly List<string> _specialRows = [];
     private OptionsMenuData? _data;
     private Sprite2D? _pagePicture;
+
+    /// <summary>A take a tap asked for, waiting out its flash (#4838).</summary>
+    private readonly TapTake _tapTake = new();
     private Sprite2D? _heading;
     private Node2D? _laidOver;
     private CinematicSprite? _cursor;
@@ -351,7 +354,7 @@ public partial class OptionsMode : GameMode
             return;
         }
 
-        if (!taken && !wheelChanges && !Confirms(input) && !input.WasPressed(GameAction.MenuLeft) && !input.WasPressed(GameAction.MenuRight))
+        if (!taken && !wheelChanges && !Confirms(input) && !input.WasAsked(GameAction.MenuLeft) && !input.WasAsked(GameAction.MenuRight))
             return;
         Sound(menu => menu.SelectSound);
         if (_row >= _specialRows.Count)
@@ -381,20 +384,41 @@ public partial class OptionsMode : GameMode
     /// it takes it (<see cref="Pointer.Asks"/>). Rows are found where the cursor stands beside them; the page of buttons's
     /// in its own picture, which moves up as it scrolls, its last two rows below the rest by as far as it scrolls.
     /// </summary>
-    private (int? Marks, bool Takes) Pointed(GameInput input) => input.Pointer.Asks(RowOver(input.Pointer));
+    private (int? Marks, bool Takes) Pointed(GameInput input)
+    {
+        (int? marks, bool takes) = input.Pointer.Asks(RowOver(input.Pointer));
+
+        // A tap flashes what it takes, and takes it once the flash has played (#4838).
+        takes = _tapTake.Taken(takes, input.Pointer.Tapped, () =>
+        {
+            (CanvasItem layout, int[] rowsDown) = Rows();
+            CursorRows.Flash(layout == _pagePicture ? layout : layout.GetParent(), rowsDown, marks ?? throw new InvalidOperationException("A tap took no row."));
+        });
+        return (marks, takes);
+    }
 
     /// <summary>The row of the page shown that <paramref name="pointer"/> stands on, if any.</summary>
     private int? RowOver(Pointer pointer)
+    {
+        (CanvasItem layout, int[] rowsDown) = Rows();
+        return CursorRows.At(layout == _pagePicture ? pointer.On(layout) : pointer.Beside(layout), rowsDown);
+    }
+
+    /// <summary>
+    /// The page shown's rows: the item they are found by, and where they stand down it, top to bottom. The page of
+    /// buttons's rows stand in its own picture, which moves up as it scrolls; the others' where the cursor stands beside
+    /// them, in what it is placed in.
+    /// </summary>
+    private (CanvasItem Layout, int[] RowsDown) Rows()
     {
         var data = ScreenData();
         CinematicSprite cursor = _cursor ?? throw NotShown();
         return _page switch
         {
-            // The page of buttons's rows stand in its own picture, which moves up as it scrolls.
-            Page.Buttons => CursorRows.At(pointer.On(_pagePicture ?? throw NotShown()),
+            Page.Buttons => (_pagePicture ?? throw NotShown(),
                 [.. data.ButtonRows.Select((at, row) => at.Y + (row >= PlayActions.Count ? data.ButtonsScroll : 0))]),
-            Page.Primary => CursorRows.At(pointer.Beside(cursor), [.. PrimaryRows.Select(row => data.Places["cursor_" + row].Y)]),
-            _ => CursorRows.At(pointer.Beside(cursor), [.. _specialRows.Select(row => data.Places["cursor_special_" + row].Y), data.Places["cursor_special_exit"].Y]),
+            Page.Primary => (cursor, [.. PrimaryRows.Select(row => data.Places["cursor_" + row].Y)]),
+            _ => (cursor, [.. _specialRows.Select(row => data.Places["cursor_special_" + row].Y), data.Places["cursor_special_exit"].Y]),
         };
     }
 
@@ -412,7 +436,7 @@ public partial class OptionsMode : GameMode
     private bool MovesRow(GameInput input, int rows)
     {
         // Up wins when both are pressed.
-        int step = input.WasPressed(GameAction.MenuUp) ? rows - 1 : input.WasPressed(GameAction.MenuDown) ? 1 : 0;
+        int step = input.WasAsked(GameAction.MenuUp) ? rows - 1 : input.WasAsked(GameAction.MenuDown) ? 1 : 0;
         if (step == 0)
             return false;
         _row = (_row + step) % rows;

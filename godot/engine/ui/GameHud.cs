@@ -29,6 +29,12 @@ public abstract partial class GameHud : ScreenLayer
     private IReadOnlySet<GameAction> _heldByFingers = new HashSet<GameAction>();
 
     /// <summary>
+    /// Whether the controls on the screen are shown and held: over play the player plays, and not over a demo, which a
+    /// recording plays (#4835).
+    /// </summary>
+    public bool ShowsControls { get; set; } = true;
+
+    /// <summary>
     /// <paramref name="input"/> with the actions the controls shown hold, which play is then played with: held by the
     /// fingers on them, newly pressed where the fingers did not hold them in the update before, as a button's are; and
     /// held and pressed by the pointer for the update it is pressed on one, each press of it a press of its own.
@@ -36,6 +42,8 @@ public abstract partial class GameHud : ScreenLayer
     public GameInput WithControlsHeld(GameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
+        if (!ShowsControls)
+            return input;
         var byFingers = new HashSet<GameAction>();
         var byPointer = new HashSet<GameAction>();
         foreach (ScreenControl control in Controls)
@@ -43,8 +51,8 @@ public abstract partial class GameHud : ScreenLayer
             if (!control.IsVisibleInTree())
                 continue;
             byFingers.UnionWith(control.HeldBy([.. input.Touches.Select(finger => Pointer.OnItem(control, finger))]));
-            if (input.Pointer is { Pressed: true, At: { } pressedAt } && control.HeldBy([Pointer.OnItem(control, pressedAt)]) is { Count: > 0 } clicked)
-                byPointer.UnionWith(clicked);
+            if (input.Pointer is { Pressed: true, At: { } pressedAt })
+                byPointer.UnionWith(control.PressedBy(Pointer.OnItem(control, pressedAt)));
         }
 
         var pressed = byFingers.Where(action => !_heldByFingers.Contains(action)).Union(byPointer).ToList();

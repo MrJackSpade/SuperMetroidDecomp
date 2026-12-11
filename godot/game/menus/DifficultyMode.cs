@@ -38,6 +38,7 @@ public partial class DifficultyMode : GameMode
     private ScreenFade? _fade;
     private Func<GameMode>? _afterFade;
     private int _row;
+    private readonly TapTake _tapTake = new();
 
     /// <inheritdoc/>
     protected override void Enter()
@@ -89,8 +90,11 @@ public partial class DifficultyMode : GameMode
                 return this;
         }
 
+        // A tap flashes what it takes, and takes it once the flash has played (#4838).
+        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => (_rows ?? throw NotShown()).Flash(_row));
+
         // Up wins when both are pressed, as in the options.
-        int move = input.WasPressed(GameAction.MenuUp) ? Choices.Length - 1 : input.WasPressed(GameAction.MenuDown) ? 1 : 0;
+        int move = input.WasAsked(GameAction.MenuUp) ? Choices.Length - 1 : input.WasAsked(GameAction.MenuDown) ? 1 : 0;
         if (move != 0 && !taken)
         {
             MoveTo((_row + move) % Choices.Length);

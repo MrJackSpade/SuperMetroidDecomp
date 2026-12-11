@@ -163,6 +163,7 @@ public partial class TitleMode : GameMode
 
     /// <summary>The menu at rest and its cursor, where play is not held to the cartridge's; the options' data, whose cursor and sounds it has.</summary>
     private MenuRows? _menu;
+    private readonly TapTake _tapTake = new();
     private ScreenLayer? _menuLayer;
 
     /// <summary>The choices the menu offers, top to bottom.</summary>
@@ -431,8 +432,11 @@ public partial class TitleMode : GameMode
                 return null;
         }
 
+        // A tap flashes what it takes, and takes it once the flash has played (#4838).
+        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => (_menu ?? throw NotShown()).Flash(_offered.IndexOf(_choice)));
+
         int choices = _offered.Count;
-        int move = input.WasPressed(GameAction.MenuUp) ? choices - 1 : input.WasPressed(GameAction.MenuDown) ? 1 : 0;
+        int move = input.WasAsked(GameAction.MenuUp) ? choices - 1 : input.WasAsked(GameAction.MenuDown) ? 1 : 0;
         if (move != 0 && !taken)
         {
             MoveTo(_offered[(_offered.IndexOf(_choice) + move) % choices]);

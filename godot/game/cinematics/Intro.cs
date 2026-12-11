@@ -231,10 +231,11 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     /// <inheritdoc/>
     protected override bool Play(int elapsed)
     {
-        // Shoot or start held for five seconds skips the opening (#3034), and the new game begins; under TAS SYNC the
-        // hold does nothing, and the opening plays through as on the cartridge.
+        // Shoot or start held for five seconds skips the opening (#3034), and the new game begins, and so does a finger
+        // held on a touch screen, a long press (#4842); under TAS SYNC the hold does nothing, and the opening plays through
+        // as on the cartridge.
         bool holding = !Settings.PlayerSettings.TasSync.In(Session.Settings) &&
-            (Input.IsHeld(Engine.Input.GameAction.Attack) || Input.IsHeld(Engine.Input.GameAction.Pause));
+            (Input.IsHeld(Engine.Input.GameAction.Attack) || Input.IsHeld(Engine.Input.GameAction.Pause) || Input.Touches.Count > 0);
         if ((_skip ?? throw NotEntered()).Step(holding))
             return true;
 
@@ -327,9 +328,10 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
                 break;
 
             case Phase.PageAwaitingInput:
+                // Any button pressed turns the page, and a tap, or the mouse's click (#4843).
                 if (_subtitleHold > 0)
                     _subtitleHold--;
-                else if (Input.AnyPressed)
+                else if (Input.AnyPressed || Input.Pointer.Pressed)
                     TurnPage();
                 break;
 
@@ -506,7 +508,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
         CinematicSprite caret = _caret ?? throw NotEntered();
         caret.Step();
         _arrow?.Step();
-        if (_awaitingSecondSubtitle && Input.AnyPressed)
+        if (_awaitingSecondSubtitle && (Input.AnyPressed || Input.Pointer.Pressed))
         {
             // The second press has come: the page is held a moment before it may be turned, its arrow gone meanwhile.
             _awaitingSecondSubtitle = false;

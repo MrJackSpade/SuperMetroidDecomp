@@ -98,7 +98,7 @@ public sealed class InputPlayback : IInputSource
                     pointerAt = new Godot.Vector2I(moved[0], moved[1]);
                 }
 
-                var pointer = new Pointer(pointerAt, line.Pointer is not null, line.Press == true, line.Back == true, line.Wheel ?? 0);
+                var pointer = new Pointer(pointerAt, line.Pointer is not null, line.Press == true, line.Back == true, line.Wheel ?? 0, line.Tap == true, line.Swipe ?? Swipe.None);
                 if (line.Touches is { } fingers)
                 {
                     if (fingers.Any(finger => finger.Count != 2))

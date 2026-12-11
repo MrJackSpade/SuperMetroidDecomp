@@ -89,6 +89,9 @@ public partial class FileSelectMode : GameMode
     private Sprite2D? _border;
     private Node2D? _fields;
     private CinematicSprite? _cursor;
+
+    /// <summary>A take a tap asked for, waiting out its flash (#4838).</summary>
+    private readonly TapTake _tapTake = new();
     private ActorVisual? _arrow;
 
     /// <summary>Where the copy arrow's colours stand in their timeline: kept from one copy asked to the next, and none before the first.</summary>
@@ -259,10 +262,10 @@ public partial class FileSelectMode : GameMode
         (int? pointed, bool taken) = Pointed(input, rows);
         if (pointed is { } row && row != _row)
             MoveTo(row);
-        else if (!taken && (input.WasPressed(GameAction.MenuUp) || input.WasPressed(GameAction.MenuDown)))
+        else if (!taken && (input.WasAsked(GameAction.MenuUp) || input.WasAsked(GameAction.MenuDown)))
         {
             int at = Array.IndexOf(rows, _row);
-            int step = input.WasPressed(GameAction.MenuUp) ? rows.Length - 1 : 1;
+            int step = input.WasAsked(GameAction.MenuUp) ? rows.Length - 1 : 1;
             MoveTo(at < 0 ? ExitRow : rows[(at + step) % rows.Length]);
         }
 
@@ -308,13 +311,13 @@ public partial class FileSelectMode : GameMode
     /// <summary>Moves on a page that asks which saved game: only ones that hold something can be pointed at, and the way out.</summary>
     private void StepWhich(GameInput input)
     {
-        bool up = input.WasPressed(GameAction.MenuUp);
+        bool up = input.WasAsked(GameAction.MenuUp);
         (int? pointed, bool taken) = Pointed(input, [.. Enumerable.Range(0, DataExitRow + 1).Where(row => row == DataExitRow || Session.Saves.Has(row + 1))]);
         if (pointed is { } marked && marked != _dataRow)
         {
             MoveTo(marked);
         }
-        else if (!taken && (up || input.WasPressed(GameAction.MenuDown)))
+        else if (!taken && (up || input.WasAsked(GameAction.MenuDown)))
         {
             // Up wins when both are pressed.
             for (int row = _dataRow + (up ? -1 : 1); row >= 0 && row <= DataExitRow; row += up ? -1 : 1)
@@ -361,7 +364,7 @@ public partial class FileSelectMode : GameMode
         (int? pointed, bool taken) = Pointed(input, rows);
 
         // The cursor stops at the first row and at the last.
-        int next = input.WasPressed(GameAction.MenuUp) ? Math.Max(0, at - 1) : input.WasPressed(GameAction.MenuDown) ? Math.Min(rows.Length - 1, at + 1) : at;
+        int next = input.WasAsked(GameAction.MenuUp) ? Math.Max(0, at - 1) : input.WasAsked(GameAction.MenuDown) ? Math.Min(rows.Length - 1, at + 1) : at;
         if (pointed is { } marked && marked != _dataRow)
             MoveTo(marked);
         else if (next != at && !taken)
@@ -402,7 +405,7 @@ public partial class FileSelectMode : GameMode
             if (!taken)
                 return;
         }
-        else if (!taken && (input.WasPressed(GameAction.MenuUp) || input.WasPressed(GameAction.MenuDown)))
+        else if (!taken && (input.WasAsked(GameAction.MenuUp) || input.WasAsked(GameAction.MenuDown)))
         {
             _yes = !_yes;
             MoveSound();
@@ -457,8 +460,14 @@ public partial class FileSelectMode : GameMode
     /// </summary>
     private (int? Marks, bool Takes) Pointed(GameInput input, IReadOnlyCollection<int> rows)
     {
-        int? over = CursorRows.At(input.Pointer.Beside(_cursor ?? throw NotShown()), RowsDown());
-        return input.Pointer.Asks(over is { } row && rows.Contains(row) ? row : null);
+        CinematicSprite cursor = _cursor ?? throw NotShown();
+        int[] rowsDown = RowsDown();
+        int? over = CursorRows.At(input.Pointer.Beside(cursor), rowsDown);
+        (int? marks, bool takes) = input.Pointer.Asks(over is { } row && rows.Contains(row) ? row : null);
+
+        // A tap flashes what it takes, and takes it once the flash has played (#4838).
+        takes = _tapTake.Taken(takes, input.Pointer.Tapped, () => CursorRows.Flash(cursor.GetParent(), rowsDown, marks ?? throw new InvalidOperationException("A tap took no row.")));
+        return (marks, takes);
     }
 
     /// <summary>

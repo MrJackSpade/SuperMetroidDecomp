@@ -36,6 +36,9 @@ public partial class GameOverMode : GameMode
     private CinematicSprite? _baby;
     private CinematicSprite? _egg;
     private CinematicSprite? _cursor;
+
+    /// <summary>An answer a tap gave, waiting out its flash (#4838).</summary>
+    private readonly TapTake _tapTake = new();
     private ScreenFade? _fade;
     private bool _yes = true;
     private bool? _continues;
@@ -149,12 +152,16 @@ public partial class GameOverMode : GameMode
 
         // The pointer marks the answer it moves onto, yes above no, and a press there gives it (#4627).
         CinematicSprite cursor = _cursor ?? throw NotShown();
-        (int? pointed, bool taken) = input.Pointer.Asks(CursorRows.At(input.Pointer.Beside(cursor), [Place("cursor_yes").Y.Whole, Place("cursor_no").Y.Whole]));
+        int[] rowsDown = [Place("cursor_yes").Y.Whole, Place("cursor_no").Y.Whole];
+        (int? pointed, bool taken) = input.Pointer.Asks(CursorRows.At(input.Pointer.Beside(cursor), rowsDown));
+
+        // A tap flashes what it takes, and takes it once the flash has played (#4838).
+        taken = _tapTake.Taken(taken, input.Pointer.Tapped, () => CursorRows.Flash(cursor.GetParent(), rowsDown, pointed ?? throw new InvalidOperationException("A tap took no answer.")));
         // An update the cursor moves in gives no answer but the pointer's press.
         bool moved = true;
         if (pointed is { } answer && answer == 0 != _yes)
             Choose(yes: answer == 0);
-        else if (!taken && (input.WasPressed(Actions.ItemSelect) || input.WasPressed(GameAction.MenuUp) || input.WasPressed(GameAction.MenuDown)))
+        else if (!taken && (input.WasPressed(Actions.ItemSelect) || input.WasAsked(GameAction.MenuUp) || input.WasAsked(GameAction.MenuDown)))
             Choose(yes: !_yes);
         else
             moved = false;

@@ -1,5 +1,6 @@
 using Engine.Input;
 using Engine.Shared;
+using Engine.Ui;
 using Godot;
 
 namespace Game.Menus;
@@ -94,16 +95,35 @@ public partial class MenuRows : Control
             return null;
         for (int row = _top; row < Math.Min(_rows.Length, _top + Fitting); row++)
         {
-            float top = SlotY(row) - (RowStep - SlotHeight) / 2f;
-            float left = NameXOf(row) - CursorLeft - OptionsMenuLook.CellWidth;
-            float right = Math.Max(EndOf(_names[row]), _values[row] is { } value ? EndOf(value) : 0);
-            if (at.Y >= top && at.Y < top + RowStep && at.X >= left && at.X < right)
+            if (RowArea(row).HasPoint(at))
                 return row;
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Where row <paramref name="row"/> stands, in the rows' own coordinates: across, from where the cursor stands beside
+    /// its name to the end of its name or of what it is set to; down, its slot and half the room to the next either way.
+    /// </summary>
+    private Rect2 RowArea(int row)
+    {
+        float top = SlotY(row) - (RowStep - SlotHeight) / 2f;
+        float left = NameXOf(row) - CursorLeft - OptionsMenuLook.CellWidth;
+        float right = Math.Max(EndOf(_names[row]), _values[row] is { } value ? EndOf(value) : 0);
+        return new Rect2(left, top, right - left, RowStep);
 
         static float EndOf(Label words) => words.Position.X + words.GetMinimumSize().X;
+    }
+
+    /// <summary>
+    /// Flashes row <paramref name="row"/>, a tap's showing that it was taken (#4838): on what the rows stand on, so that
+    /// the flash lasts out a page shown in their place.
+    /// </summary>
+    public void Flash(int row)
+    {
+        Rect2 area = RowArea(row);
+        TapFlash.Over(GetParent(), area with { Position = area.Position + Position });
     }
 
     /// <summary>Shows what row <paramref name="row"/> is set to.</summary>

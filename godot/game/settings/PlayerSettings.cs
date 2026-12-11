@@ -115,8 +115,8 @@ public static class PlayerSettings
     /// </summary>
     public static readonly FlagSetting TouchControls = new("touch_controls", fallback: false);
 
-    /// <summary>The scheme of the controls laid over play (#4814): CLASSIC, the cartridge's controller, or MODERN, a stick, shoot and jump.</summary>
-    public static readonly ChoiceSetting TouchScheme = new("touch_scheme", ["CLASSIC", "MODERN"]);
+    /// <summary>The scheme of the controls laid over play (#4814): MODERN, the default (#4839), a stick, shoot and jump; or CLASSIC, the cartridge's controller.</summary>
+    public static readonly ChoiceSetting TouchScheme = new("touch_scheme", ["MODERN", "CLASSIC"]);
 
     /// <summary>
     /// The action of play CLASSIC's button for the cartridge's control <paramref name="control"/> holds (#4814): the one

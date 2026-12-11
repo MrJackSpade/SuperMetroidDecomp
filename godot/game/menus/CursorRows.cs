@@ -39,4 +39,17 @@ public static class CursorRows
 
         return null;
     }
+
+    /// <summary>
+    /// Flashes row <paramref name="row"/> of the rows whose cursors stand <paramref name="rowsDown"/> down the page, across
+    /// the standard screen, on <paramref name="layout"/>, which lays them out: a tap's showing that it was taken (#4838).
+    /// </summary>
+    public static void Flash(Node layout, IReadOnlyList<int> rowsDown, int row)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        ArgumentNullException.ThrowIfNull(rowsDown);
+        float above = (rowsDown[row > 0 ? row : 1] - rowsDown[row > 0 ? row - 1 : 0]) / 2f;
+        float below = (rowsDown[row < rowsDown.Count - 1 ? row + 1 : row] - rowsDown[row < rowsDown.Count - 1 ? row : row - 1]) / 2f;
+        Engine.Ui.TapFlash.Over(layout, new Rect2(0, rowsDown[row] - above, OptionsMenuLook.ScreenWidth, above + below));
+    }
 }

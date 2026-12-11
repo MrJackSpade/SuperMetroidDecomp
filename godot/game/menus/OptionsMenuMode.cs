@@ -259,7 +259,10 @@ public partial class OptionsMenuMode : GameMode
         {
             OptionsRow[] grouped = [.. ConfigurationGroups.Select(group => kinds.Single(kind => kind.Name == group))
                 .SelectMany(kind => kind.Rows.Select(row => row with { Group = kind.Heading }))];
-            return [Page(ConfigurationPage, [.. grouped, .. quit]), .. under.Select(page => page with { Within = ConfigurationPage })];
+            // A page a kind opens is opened from the CONFIG page that groups the kinds; one a page of those opens, as
+            // TOUCH opens TOUCH MAPPING, is still opened from that page, and goes back to it (#4863).
+            return [Page(ConfigurationPage, [.. grouped, .. quit]),
+                .. under.Select(page => kinds.Any(kind => kind.Name == page.Within) ? page with { Within = ConfigurationPage } : page)];
         }
 
         // The warning at the foot of the first page at home (#4646): what is set there is the home layer, which every

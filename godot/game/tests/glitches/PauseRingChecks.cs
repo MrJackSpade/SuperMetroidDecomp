@@ -80,6 +80,58 @@ public sealed class PauseRingChecks
     }
 
     /// <summary>
+    /// On the pause screen, going back from a page two deep, ADVANCED within GAMEPAD within CONTROLS as TOUCH MAPPING is
+    /// within TOUCH on Android, comes back to the page that opened it, on its row; it crashed the game, looking for that
+    /// row on the CONFIG page (#4863).
+    /// </summary>
+    [Check]
+    public void BackFromAPageTwoDeepComesBackToThePageThatOpenedIt()
+    {
+        GlitchRoom room = GlitchRoom.Open("pause_ring", 16, 16, (_, row) => row == 12);
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
+        play.Step(GameAction.Pause);
+        StepUntil(play, () => play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, [], "the pause screen comes into use");
+        int fadeIn = ((PauseScreen)play.Session.Mode).PageFade.InUpdates;
+        StepUntil(play, () => play.Session.Mode is OptionsMenuMode, [Actions.AngleDown], "L held on the map opens the options");
+        play.Steps(fadeIn);
+        var options = (OptionsMenuMode)play.Session.Mode;
+
+        play.PointAt(Shown(play, options, "menu_gamepad"), press: true);
+        play.Step();
+        play.PointAt(Shown(play, options, "menu_advanced"), press: true);
+        play.Step();
+        Expect.True(Shows(play, options, "menu_continue"), "ADVANCED is open");
+        play.Step(GameAction.Cancel);
+        play.Step();
+        Expect.True(play.Session.Mode is OptionsMenuMode, $"back left the options for {play.Session.Mode.GetType().Name}");
+        Expect.True(Shows(play, options, "menu_advanced") && !Shows(play, options, "menu_continue"), "back came to GAMEPAD, which opened ADVANCED");
+    }
+
+    /// <summary>The label <paramref name="options"/> shows with the words named <paramref name="words"/>, a page's opener with its mark after them.</summary>
+    private static Godot.Label Shown(GlitchPlay play, OptionsMenuMode options, string words) =>
+        options.FindChildren("*", "Label", true, false).OfType<Godot.Label>().FirstOrDefault(label => IsOf(play, label, words))
+        ?? throw new CheckFailedException($"The options show no {play.Session.Text.Get(words)}.");
+
+    /// <summary>Whether <paramref name="options"/> shows the words named <paramref name="words"/>.</summary>
+    private static bool Shows(GlitchPlay play, OptionsMenuMode options, string words) =>
+        options.FindChildren("*", "Label", true, false).OfType<Godot.Label>().Any(label => IsOf(play, label, words));
+
+    /// <summary>
+    /// Whether <paramref name="label"/> is shown with the words named <paramref name="words"/>, an opener's mark after them
+    /// or not: one of a page laid out before, let go of but not yet freed, as no frame passes between a check's updates, is not.
+    /// </summary>
+    private static bool IsOf(GlitchPlay play, Godot.Label label, string words)
+    {
+        for (Godot.Node? node = label; node is not null; node = node.GetParent())
+        {
+            if (node.IsQueuedForDeletion())
+                return false;
+        }
+
+        return label.IsVisibleInTree() && label.Text.TrimEnd(' ', '>') == play.Session.Text.Get(words);
+    }
+
+    /// <summary>
     /// QUIT TO TITLE leaves the game's own layer of settings behind with the game: the title, and the options laid over
     /// it, go by the player's own settings alone, so that what the game had changed can be changed there (#4707).
     /// </summary>

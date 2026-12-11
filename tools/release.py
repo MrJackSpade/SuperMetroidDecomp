@@ -212,6 +212,38 @@ def install_windows_template(templates):
     print(f"Windows template {WINDOWS_TEMPLATE_RELEASE} fetched, checked and installed: {WINDOWS_TEMPLATE}")
 
 
+# The Android game's Gradle build runs offline, from every dependency its export uses and Gradle's own distribution, as
+# our fork's workflow fetched them once from an empty Gradle home (rebirth_android_gradle.yml): a release never asks
+# Maven Central, whose rate limit (429) failed one. The archive is checked against tools/android-gradle/gradle.sha256.
+# See docs/releases.md.
+ANDROID_GRADLE_RELEASE = "rebirth-gradle-4.7.2-1"
+ANDROID_GRADLE_FOLDER = Path(__file__).resolve().parent / "android-gradle"
+ANDROID_GRADLE_ARCHIVE = "android-gradle.tar.gz"
+# Put in the Gradle home's init.d, it has every build there run offline.
+ANDROID_GRADLE_OFFLINE = "// Every build runs offline, from the dependencies the release unpacked here (tools/release.py).\ngradle.startParameter.offline = true\n"
+
+
+def install_android_gradle(gradle_home):
+    # Downloads the archive, checks it against the sum the repository keeps, unpacks it into `gradle_home`, and has every
+    # build there run offline.
+    gradle_home = Path(gradle_home)
+    gradle_home.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as fetched:
+        gh("release", "download", ANDROID_GRADLE_RELEASE, "--repo", ANDROID_ENGINE_REPO, "--pattern", ANDROID_GRADLE_ARCHIVE,
+           "--dir", fetched, "--clobber")
+        archive = Path(fetched) / ANDROID_GRADLE_ARCHIVE
+        expected = (ANDROID_GRADLE_FOLDER / "gradle.sha256").read_text(encoding="utf-8").split()[0]
+        digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+        if digest != expected:
+            raise ValueError(f"{ANDROID_GRADLE_RELEASE}'s {ANDROID_GRADLE_ARCHIVE} has the SHA-256 {digest}, not the {expected} that gradle.sha256 keeps.")
+        with tarfile.open(archive) as packed:
+            packed.extractall(gradle_home, filter="data")
+    init = gradle_home / "init.d"
+    init.mkdir(exist_ok=True)
+    (init / "rebirth-offline.gradle").write_text(ANDROID_GRADLE_OFFLINE, encoding="utf-8")
+    print(f"Gradle dependencies {ANDROID_GRADLE_RELEASE} fetched, checked and unpacked into {gradle_home}; builds there run offline")
+
+
 def rewrite_zip(data, replace):
     # The same archive, entry for entry with the same names, dates and compression, but for the entries
     # `replace` gives new bytes: replace(name, old bytes) returns the bytes to keep.
@@ -529,6 +561,8 @@ def main():
         prepare_android_template(*sys.argv[2:])
     elif command == "install-windows-template":
         install_windows_template(*sys.argv[2:])
+    elif command == "install-android-gradle":
+        install_android_gradle(*sys.argv[2:])
     elif command == "sign-android":
         sign_android(*sys.argv[2:])
     elif command == "publish":

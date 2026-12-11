@@ -211,6 +211,8 @@ jobs:
       GODOT_TEMPLATES: 4.7.2.stable.mono
       RELEASE_VERSION: ${{ needs.version.outputs.version }}
       RELEASE_CODE: ${{ needs.version.outputs.code }}
+      # Fetches our fork's releases: the Android engine and the Gradle dependencies.
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
@@ -223,15 +225,6 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**') }}
           restore-keys: nuget-${{ runner.os }}-
-      # Gradle's dependencies for the Android build are kept between runs: fetched from Maven each time, they met Maven
-      # Central's rate limit (429) and failed v1.4.0's first build.
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ env.GODOT_RELEASE }}-${{ hashFiles('godot/export_presets.cfg') }}
-          restore-keys: gradle-${{ env.GODOT_RELEASE }}-
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
@@ -258,10 +251,11 @@ jobs:
           unzip -q "$templates" -d "$RUNNER_TEMP/templates"
           mkdir -p ~/.local/share/godot/export_templates ~/.config/godot
           mv "$RUNNER_TEMP/templates/templates" ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"
-          # Gradle tries a refused download again six times, waiting from 5 s and twice as long each time, as a rate limit asks,
-          # and logs at info, which names each download and each refusal it waits out (followed live in the export below).
-          mkdir -p ~/.gradle
-          printf 'org.gradle.logging.level=info\nsystemProp.org.gradle.internal.repository.max.retries=6\nsystemProp.org.gradle.internal.repository.initial.backoff=5000\n' >> ~/.gradle/gradle.properties
+          # Gradle builds offline, from the dependencies and the distribution of our pinned release, unpacked into its home:
+          # the build never asks Maven Central, whose rate limit (429) failed v1.4.0's first build. See docs/releases.md.
+          python tools/release.py install-android-gradle ~/.gradle
+          # Gradle logs at info, which the export below follows live.
+          printf 'org.gradle.logging.level=info\n' >> ~/.gradle/gradle.properties
           # The editor is told where Java and the Android SDK are, as its settings screen would be.
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' \
             "$JAVA_HOME" "$ANDROID_HOME" > ~/.config/godot/editor_settings-4.7.tres

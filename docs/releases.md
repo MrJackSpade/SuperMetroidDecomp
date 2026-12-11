@@ -64,6 +64,23 @@ it on a Windows runner and publishes it with its SHA-256 as the tag's release.
 installed export templates in place of Godot's before the Windows export. A new template: tag the fork, then name the
 release in `release.py` and put its sum in `template.sha256`.
 
+### The Android build's Gradle dependencies
+
+**What it is.** One archive of every dependency Godot's Gradle build fetches for the Android export, with Gradle's own
+distribution. The release builds offline from it, and never asks Maven Central. Fetched afresh each time, a few hundred
+small files from a runner's shared address, they met Maven Central's rate limit (429) and failed v1.4.0's first build.
+
+**Where it is made.** The fork's `rebirth_android_gradle.yml`, run by hand with the game's commit and a release name
+(`rebirth-gradle-<Godot version>-<n>`), runs the game's release export from an empty Gradle home on the runner image the
+release uses, and publishes what Gradle fetched (`caches/modules-2`, `wrapper/dists`) as `android-gradle.tar.gz`, with
+its SHA-256. Gradle's daemon log is followed into that job as it runs, so a download waited out shows as it happens.
+
+**How the game uses it.** `tools/release.py` names the release (`ANDROID_GRADLE_RELEASE`), and
+`install-android-gradle` fetches it, checks it against `tools/android-gradle/gradle.sha256`, unpacks it into the Gradle
+home and puts an init script there that runs every build offline. A dependency the archive lacks fails the build at once,
+naming it. A new Godot release, a change of the Android preset that needs other dependencies, or a missing one: run the
+workflow again, then name the new release in `release.py` and put its sum in `gradle.sha256`.
+
 ### The Android game's engine (#4818)
 
 **What it is.** The Android game runs on our own build of Godot's engine. It is Godot's C# Android release template,

@@ -1,4 +1,5 @@
 using Engine.Content;
+using Engine.Shared;
 
 namespace Engine.Core;
 
@@ -60,20 +61,21 @@ public sealed class InstalledAssets
     }
 
     /// <summary>
-    /// Makes the assets from the kept file, telling <paramref name="steps"/> how far it has come, and notes the maker's
+    /// Makes the assets from the kept file, telling <paramref name="steps"/> how far it has come in <paramref name="words"/>, and notes the maker's
     /// version once they are all there. What notes them made goes first, so that from here until the making ends they
     /// are no version's. A kept file the maker cannot make them from is not kept to be tried again.
     /// </summary>
     /// <exception cref="WrongSourceException">The kept file is not one the assets can be made from.</exception>
-    public void Make(IProgress<MakingProgress> steps)
+    public void Make(GameText words, IProgress<MakingProgress> steps)
     {
+        ArgumentNullException.ThrowIfNull(words);
         ArgumentNullException.ThrowIfNull(steps);
         if (!HasSource)
             throw new InvalidOperationException($"No file is kept to make the assets from: {SourceFile}");
         File.Delete(MadeFile);
         try
         {
-            Maker.Make(SourceFile, Folder, steps);
+            Maker.Make(SourceFile, Folder, words, steps);
         }
         catch (WrongSourceException)
         {

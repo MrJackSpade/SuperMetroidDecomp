@@ -37,20 +37,34 @@ public sealed class GameText
     public static GameText Read(ContentLibrary content, string path)
     {
         ArgumentNullException.ThrowIfNull(content);
-        var texts = new Dictionary<string, string>(StringComparer.Ordinal);
+        GameText? words = null;
         content.ReadData(path, json =>
         {
             var reader = new Rebirth.Json.JsonReader(json);
-            reader.BeginObject();
-            while (reader.NextProperty(out string name))
-            {
-                if (!texts.TryAdd(name, reader.ReadString()))
-                    throw reader.Twice();
-            }
-
+            words = Read(path, reader);
             reader.End();
         });
-        return new(path, texts, null);
+        return words ?? throw new ContentException(path, "was read as nothing.");
+    }
+
+    /// <summary>
+    /// Reads the words of the object <paramref name="reader"/> is at, each under its name: words read from somewhere
+    /// other than the assets, which <paramref name="source"/> names when a name is not there.
+    /// </summary>
+    /// <exception cref="Rebirth.Json.JsonReadException">The object is not one of words by name, or gives a name twice.</exception>
+    public static GameText Read(string source, Rebirth.Json.JsonReader reader)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(source);
+        ArgumentNullException.ThrowIfNull(reader);
+        var texts = new Dictionary<string, string>(StringComparer.Ordinal);
+        reader.BeginObject();
+        while (reader.NextProperty(out string name))
+        {
+            if (!texts.TryAdd(name, reader.ReadString()))
+                throw reader.Twice();
+        }
+
+        return new(source, texts, null);
     }
 
     /// <summary>Whether there are words under <paramref name="name"/>.</summary>

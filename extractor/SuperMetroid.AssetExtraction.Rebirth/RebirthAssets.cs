@@ -45,6 +45,36 @@ public static partial class RebirthAssets
     }
 
     /// <summary>
+    /// The words the game's setup shows while it has the assets made, in every language the assets are made in (#4834):
+    /// one object of each language's words by name, under the language's name, each language's locale with them. The
+    /// setup shows them before there are any assets to read words from.
+    /// </summary>
+    /// <exception cref="InvalidDataException">A translation the extractor carries lacks one of the setup's words, or has one the English has not.</exception>
+    public static string SetupWords()
+    {
+        var data = new Rebirth.Json.JsonWriter();
+        data.BeginObject();
+        foreach ((string language, SortedDictionary<string, string> words) in EngineAssetWriter.SetupWordsByLanguage())
+        {
+            data.Name(language);
+            data.BeginObject();
+            foreach ((string name, string text) in words)
+            {
+                data.Name(name);
+                data.String(text);
+            }
+
+            data.EndObject();
+        }
+
+        data.EndObject();
+        return data.ToString();
+    }
+
+    /// <summary>The name, among the setup's words (<see cref="SetupWords"/>), of the words that say why <paramref name="refusal"/> refused the file.</summary>
+    public static string RefusalWords(Cartridge.UnsupportedCartridgeException refusal) => EngineAssetWriter.RefusalWords(refusal);
+
+    /// <summary>
     /// What tells the assets one extractor makes from another's (#4566): the identity of this code and of the shared
     /// library it decodes the cartridge with, with the encoder and generators they run, and of the old game's code they
     /// read their definitions from, as their tokens are, and of the data the shared library carries in itself, byte for

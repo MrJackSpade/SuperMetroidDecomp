@@ -74,38 +74,38 @@ public sealed partial class EngineAssetWriter
     /// the layouts, what is drawn with the rooms' own blocks, and everything that gives the layouts their patches, whose
     /// order is the order of the patches. Written alongside <see cref="AlongsideParts"/>.
     /// </summary>
-    private static readonly (string Writing, Action<EngineAssetWriter> Write)[] RoomParts =
+    private static readonly (string Name, string Writing, Action<EngineAssetWriter> Write)[] RoomParts =
     [
-        ("the rooms' tiles", writer => writer.BuildLayouts()),
-        ("the rooms' filled spaces", writer => writer.WriteFills()),
-        ("the doors' caps", writer => writer.WriteDoorCaps()),
-        ("the gates", writer => writer.WriteGates()),
-        ("the stations", writer => writer.WriteStations()),
-        ("the items", writer => writer.WriteItems()),
-        ("the glass tube", writer => writer.WriteGlassTube()),
-        ("Spore Spawn", writer => writer.WriteSporeSpawn()),
-        ("Kraid", writer => writer.WriteKraid()),
-        ("Crocomire", writer => writer.WriteCrocomire()),
-        ("Botwoon", writer => writer.WriteBotwoon()),
-        ("the baby Metroid", writer => writer.WriteBabyMetroid()),
-        ("Mother Brain", writer => writer.WriteMotherBrain()),
-        ("the eye doors", writer => writer.WriteEyeDoorEye()),
-        ("the Chozo statues", writer => writer.WriteChozoStatues()),
-        ("the Torizos", writer => writer.WriteTorizos()),
-        ("Draygon", writer => writer.WriteDraygon()),
-        ("the rooms' patches", writer => writer.WriteRoomPatches()),
-        ("the backdrops", writer => writer.WriteBackdrops()),
-        ("the doors' lit colours", writer => writer.WriteDoorLitColours()),
-        ("the statue hall", writer => writer.WriteStatueHall()),
-        ("the liquids and overlays", writer => writer.WriteLiquidsAndOverlays()),
-        ("Ceres's floors", writer => writer.WriteCeresFloors()),
-        ("Ceres's debris", writer => writer.WriteCeresDebris()),
-        ("Ridley's wings at Ceres", writer => writer.WriteCeresGetawayWings()),
-        ("the arrival at Ceres", writer => writer.WriteCeresArrival()),
-        ("the Samus eaters", writer => writer.WriteSamusEaters()),
-        ("the status bar", writer => writer.WriteHud()),
-        ("the menus", writer => writer.WriteMenus()),
-        ("the rooms' scrolling", writer => writer.WriteScrollLayouts()),
+        ("assets_part_rooms_tiles", "the rooms' tiles", writer => writer.BuildLayouts()),
+        ("assets_part_rooms_filled_spaces", "the rooms' filled spaces", writer => writer.WriteFills()),
+        ("assets_part_doors_caps", "the doors' caps", writer => writer.WriteDoorCaps()),
+        ("assets_part_gates", "the gates", writer => writer.WriteGates()),
+        ("assets_part_stations", "the stations", writer => writer.WriteStations()),
+        ("assets_part_items", "the items", writer => writer.WriteItems()),
+        ("assets_part_glass_tube", "the glass tube", writer => writer.WriteGlassTube()),
+        ("assets_part_spore_spawn", "Spore Spawn", writer => writer.WriteSporeSpawn()),
+        ("assets_part_kraid", "Kraid", writer => writer.WriteKraid()),
+        ("assets_part_crocomire", "Crocomire", writer => writer.WriteCrocomire()),
+        ("assets_part_botwoon", "Botwoon", writer => writer.WriteBotwoon()),
+        ("assets_part_baby_metroid", "the baby Metroid", writer => writer.WriteBabyMetroid()),
+        ("assets_part_mother_brain", "Mother Brain", writer => writer.WriteMotherBrain()),
+        ("assets_part_eye_doors", "the eye doors", writer => writer.WriteEyeDoorEye()),
+        ("assets_part_chozo_statues", "the Chozo statues", writer => writer.WriteChozoStatues()),
+        ("assets_part_torizos", "the Torizos", writer => writer.WriteTorizos()),
+        ("assets_part_draygon", "Draygon", writer => writer.WriteDraygon()),
+        ("assets_part_rooms_patches", "the rooms' patches", writer => writer.WriteRoomPatches()),
+        ("assets_part_backdrops", "the backdrops", writer => writer.WriteBackdrops()),
+        ("assets_part_doors_lit_colours", "the doors' lit colours", writer => writer.WriteDoorLitColours()),
+        ("assets_part_statue_hall", "the statue hall", writer => writer.WriteStatueHall()),
+        ("assets_part_liquids_and_overlays", "the liquids and overlays", writer => writer.WriteLiquidsAndOverlays()),
+        ("assets_part_ceres_floors", "Ceres's floors", writer => writer.WriteCeresFloors()),
+        ("assets_part_ceres_debris", "Ceres's debris", writer => writer.WriteCeresDebris()),
+        ("assets_part_ridley_wings_at_ceres", "Ridley's wings at Ceres", writer => writer.WriteCeresGetawayWings()),
+        ("assets_part_arrival_at_ceres", "the arrival at Ceres", writer => writer.WriteCeresArrival()),
+        ("assets_part_samus_eaters", "the Samus eaters", writer => writer.WriteSamusEaters()),
+        ("assets_part_status_bar", "the status bar", writer => writer.WriteHud()),
+        ("assets_part_menus", "the menus", writer => writer.WriteMenus()),
+        ("assets_part_rooms_scrolling", "the rooms' scrolling", writer => writer.WriteScrollLayouts()),
     ];
 
     /// <summary>
@@ -113,68 +113,71 @@ public sealed partial class EngineAssetWriter
     /// rooms' layouts or their objects, which those parts are making meanwhile, and one that tries fails
     /// (<see cref="_alongsideTheRooms"/>).
     /// </summary>
-    private static readonly (string Writing, Action<EngineAssetWriter> Write)[] AlongsideParts =
+    private static readonly (string Name, string Writing, Action<EngineAssetWriter> Write)[] AlongsideParts =
     [
-        ("what the rooms share", writer => writer.WriteShared()),
-        ("the enemies", writer => writer.WriteEnemies()),
-        ("the rooms' objects", writer => writer.WriteObjects()),
-        ("the animals", writer => writer.WriteAnimals()),
-        ("the Yard", writer => writer.WriteYard()),
-        ("the Magdollite", writer => writer.WriteMagdollite()),
-        ("Shaktool", writer => writer.WriteShaktool()),
-        ("the Nuclear Waffle", writer => writer.WriteNuclearWaffle()),
-        ("Phantoon", writer => writer.WritePhantoon()),
-        ("Ridley", writer => writer.WriteRidley()),
-        ("Samus", writer => writer.WriteSamus()),
-        ("the escape shaft's wall's blast", writer => writer.WriteEscapeShaftWallBlast()),
-        ("the opening", writer => writer.WriteIntro()),
-        ("Ceres's destruction", writer => writer.WriteCeresDestruction()),
-        ("the ending", writer => writer.WriteEnding()),
-        ("the pause screen", writer => writer.WritePause()),
-        ("the choice of saved game", writer => writer.WriteFileSelect()),
-        ("the options", writer => writer.WriteOptions()),
-        ("the save map", writer => writer.WriteSaveMap()),
-        ("the music sets", writer => writer.WriteMusicSets()),
+        ("assets_part_what_rooms_share", "what the rooms share", writer => writer.WriteShared()),
+        ("assets_part_enemies", "the enemies", writer => writer.WriteEnemies()),
+        ("assets_part_rooms_objects", "the rooms' objects", writer => writer.WriteObjects()),
+        ("assets_part_animals", "the animals", writer => writer.WriteAnimals()),
+        ("assets_part_yard", "the Yard", writer => writer.WriteYard()),
+        ("assets_part_magdollite", "the Magdollite", writer => writer.WriteMagdollite()),
+        ("assets_part_shaktool", "Shaktool", writer => writer.WriteShaktool()),
+        ("assets_part_nuclear_waffle", "the Nuclear Waffle", writer => writer.WriteNuclearWaffle()),
+        ("assets_part_phantoon", "Phantoon", writer => writer.WritePhantoon()),
+        ("assets_part_ridley", "Ridley", writer => writer.WriteRidley()),
+        ("assets_part_samus", "Samus", writer => writer.WriteSamus()),
+        ("assets_part_escape_shaft_wall_blast", "the escape shaft's wall's blast", writer => writer.WriteEscapeShaftWallBlast()),
+        ("assets_part_opening", "the opening", writer => writer.WriteIntro()),
+        ("assets_part_ceres_destruction", "Ceres's destruction", writer => writer.WriteCeresDestruction()),
+        ("assets_part_ending", "the ending", writer => writer.WriteEnding()),
+        ("assets_part_pause_screen", "the pause screen", writer => writer.WritePause()),
+        ("assets_part_choice_of_saved_game", "the choice of saved game", writer => writer.WriteFileSelect()),
+        ("assets_part_options", "the options", writer => writer.WriteOptions()),
+        ("assets_part_save_map", "the save map", writer => writer.WriteSaveMap()),
+        ("assets_part_music_sets", "the music sets", writer => writer.WriteMusicSets()),
     ];
 
     /// <summary>
     /// The parts written once the rooms and what is written alongside them are done, in the order they are written:
     /// those that read what the others gave.
     /// </summary>
-    private static readonly (string Writing, Action<EngineAssetWriter> Write)[] FinishingParts =
+    private static readonly (string Name, string Writing, Action<EngineAssetWriter> Write)[] FinishingParts =
     [
         // The sounds and the music, begun with the writing (Write): this part waits for them.
-        ("the sounds and the music", writer => writer._audio.GetAwaiter().GetResult()),
+        ("assets_part_sounds_and_music", "the sounds and the music", writer => writer._audio.GetAwaiter().GetResult()),
         // The words once everything that shows words has given them.
-        ("the words", writer => writer.WriteWords()),
+        ("assets_part_words", "the words", writer => writer.WriteWords()),
         // The letterings cut from pictures of words once every word has been cut (#4829).
-        ("the cut letterings", writer => writer.WriteCutLetterings()),
+        ("assets_part_cut_letterings", "the cut letterings", writer => writer.WriteCutLetterings()),
         // The looks of the rooms' enemies after everything that writes an enemy.
-        ("the looks of the rooms' enemies", writer => writer.WriteRoomLooks()),
+        ("assets_part_looks_of_rooms_enemies", "the looks of the rooms' enemies", writer => writer.WriteRoomLooks()),
         // The glass of Mother Brain's tank marks its tiles as lighting once its patches are given, before the layouts are written.
-        ("the glass of Mother Brain's tank", writer => writer.WriteMotherBrainGlassGlows()),
+        ("assets_part_glass_of_mother_brain_tank", "the glass of Mother Brain's tank", writer => writer.WriteMotherBrainGlassGlows()),
         // The layouts after everything that gives them their patches.
-        ("the rooms", writer => writer.Layouts.WriteAll()),
+        ("assets_part_rooms", "the rooms", writer => writer.Layouts.WriteAll()),
         // The rooms' colour effects read the rooms' pictures as they were cut, and give nothing to anything else.
-        ("the rooms' colour effects", writer => writer.WriteRoomColourEffects()),
+        ("assets_part_rooms_colour_effects", "the rooms' colour effects", writer => writer.WriteRoomColourEffects()),
         // The hot rooms' glow reads the rooms' blocks as they were cut and their heat effects' colours.
-        ("the hot rooms' glow", writer => writer.WriteHeatGlows()),
+        ("assets_part_hot_rooms_glow", "the hot rooms' glow", writer => writer.WriteHeatGlows()),
         // The lamps over the growing shutters read the rooms' blocks as they were cut.
-        ("the shutters' lamps", writer => writer.WriteShutterLampGlows()),
+        ("assets_part_shutters_lamps", "the shutters' lamps", writer => writer.WriteShutterLampGlows()),
         // The elevator platforms' zaps and lamps read the rooms' blocks as they were cut.
-        ("the elevator platforms' lamps", writer => writer.WriteElevatorPlatformGlows()),
+        ("assets_part_elevator_platforms_lamps", "the elevator platforms' lamps", writer => writer.WriteElevatorPlatformGlows()),
         // The glowing enemies' emission maps read their pictures once every enemy has written them.
-        ("the glowing enemies", writer => writer.WriteEnemyGlows()),
+        ("assets_part_glowing_enemies", "the glowing enemies", writer => writer.WriteEnemyGlows()),
         // The pictures' names once every picture and map has been given, with the ids of what each shows.
-        ("the pictures' names", writer => writer._tree.WritePictureNames()),
+        ("assets_part_pictures_names", "the pictures' names", writer => writer._tree.WritePictureNames()),
     ];
 
-    /// <summary>Writes <paramref name="parts"/> in order, telling <paramref name="progress"/> of each as it begins.</summary>
-    private static void WriteParts(EngineAssetWriter writer, (string Writing, Action<EngineAssetWriter> Write)[] parts, IProgress<string>? progress)
+    /// <summary>
+    /// Writes <paramref name="parts"/> in order, telling <paramref name="progress"/> of each as it begins by the name of
+    /// the words that say it (<see cref="SetupWords"/>).
+    /// </summary>
+    private static void WriteParts(EngineAssetWriter writer, (string Name, string Writing, Action<EngineAssetWriter> Write)[] parts, IProgress<string>? progress)
     {
-        foreach ((string writing, Action<EngineAssetWriter> write) in parts)
+        foreach ((string name, _, Action<EngineAssetWriter> write) in parts)
         {
-            progress?.Report($"Writing {writing}…");
+            progress?.Report(name);
             write(writer);
         }
     }
@@ -186,8 +189,11 @@ public sealed partial class EngineAssetWriter
         WriteParts(this, AlongsideParts, progress);
     }
 
-    /// <summary>What a watcher is told while every family of sheets is composed, before the first part is written.</summary>
-    private const string ComposingTheSheets = "Composing the sheets…";
+    /// <summary>
+    /// The name of the words a watcher is told by while every family of sheets is composed, before the first part is
+    /// written (<see cref="SetupWords"/>).
+    /// </summary>
+    private const string ComposingTheSheets = "assets_part_sheets";
 
     /// <summary>
     /// How many parts the assets are written in: how many times <see cref="Write"/> tells its progress, the composing of

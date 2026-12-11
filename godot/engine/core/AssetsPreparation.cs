@@ -1,5 +1,6 @@
 using System.Globalization;
 using Engine.Content;
+using Engine.Shared;
 
 namespace Engine.Core;
 
@@ -10,7 +11,8 @@ namespace Engine.Core;
 /// from an earlier time is made from. What the step prints is the launcher's: <c>progress</c> lines as the making goes,
 /// <c>progress 1 Already built</c> when the assets there are this version's and made from that file,
 /// <c>wrong-input game</c> and the reason when the file is not one they can be made from (<c>game</c> is the launcher's
-/// name for the player's copy), and on any other failure the whole of it to the error stream and the reason last.
+/// name for the player's copy), and on any other failure the whole of it to the error stream and the reason last. What
+/// the launcher shows the player is in the setup's words (<see cref="AssetsMaker.Words"/>, #4834).
 /// </summary>
 public static class AssetsPreparation
 {
@@ -31,13 +33,14 @@ public static class AssetsPreparation
     }
 
     /// <summary>
-    /// Makes <paramref name="assets"/> as <paramref name="arguments"/> say, writing the launcher's lines to
+    /// Makes <paramref name="assets"/> as <paramref name="arguments"/> say, writing the launcher's lines, in <paramref name="words"/>, to
     /// <paramref name="output"/> and a failure in full to <paramref name="errors"/>, and gives the exit code: 0 when the
     /// assets are there, 1 when they are not.
     /// </summary>
-    public static int Run(InstalledAssets assets, IReadOnlyList<string> arguments, TextWriter output, TextWriter errors)
+    public static int Run(InstalledAssets assets, GameText words, IReadOnlyList<string> arguments, TextWriter output, TextWriter errors)
     {
         ArgumentNullException.ThrowIfNull(assets);
+        ArgumentNullException.ThrowIfNull(words);
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(errors);
@@ -47,10 +50,10 @@ public static class AssetsPreparation
             if (source is not null)
             {
                 if (!File.Exists(source))
-                    throw new WrongSourceException($"There is no file at {source}.");
+                    throw new WrongSourceException(words.Get(SetupWords.NoFileAt, ("path", source)));
                 byte[] bytes = File.ReadAllBytes(source);
                 if (bytes.Length == 0)
-                    throw new WrongSourceException($"The file at {source} is empty.");
+                    throw new WrongSourceException(words.Get(SetupWords.EmptyFile, ("path", source)));
                 if (!assets.IsNeeded && assets.Keeps(bytes))
                     return AlreadyBuilt(output);
                 assets.Keep(bytes);
@@ -60,11 +63,11 @@ public static class AssetsPreparation
                 if (!assets.IsNeeded)
                     return AlreadyBuilt(output);
                 if (!assets.HasSource)
-                    throw new WrongSourceException("No file was given to make the game's assets from, and none is kept.");
+                    throw new WrongSourceException(words.Get(SetupWords.NothingKept));
             }
 
-            assets.Make(new Lines(output));
-            Line(output, "progress 1 The game's assets are made.");
+            assets.Make(words, new Lines(output));
+            Line(output, $"progress 1 {words.Get(SetupWords.Made)}");
             return 0;
         }
         catch (WrongSourceException wrong)
@@ -76,7 +79,7 @@ public static class AssetsPreparation
         {
             errors.WriteLine(exception.ToString());
             errors.Flush();
-            Line(output, $"The game's assets could not be made: {OneLine((exception.InnerException ?? exception).Message)}");
+            Line(output, words.Get(SetupWords.FailedBecause, ("reason", OneLine((exception.InnerException ?? exception).Message))));
             return 1;
         }
     }

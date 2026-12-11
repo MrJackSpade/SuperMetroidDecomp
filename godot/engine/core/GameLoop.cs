@@ -1,5 +1,6 @@
 using Engine.Content;
 using Engine.Input;
+using Engine.Shared;
 using Godot;
 
 namespace Engine.Core;
@@ -99,18 +100,21 @@ public partial class GameLoop : Node
             // An exported game with no assets installed has nothing of the game to show: it has them made first, when
             // there are none or they are another version's, and begins after. Started as a launcher's setup step, it
             // makes them without a window and ends (#4672).
+            // Either says what it does in the setup's words, in the language of the player's settings, as kept from an
+            // earlier time (#4834).
             var assets = new InstalledAssets(definition.AssetsMaker, ContentLibrary.InstalledFolder);
+            GameText SetupText() => assets.Maker.Words(new LayeredSettings(Options.Load(PlayerFiles.PathOf("options.json"), definition.StandardBindings).Settings));
             string[] arguments = OS.GetCmdlineUserArgs();
             if (AssetsPreparation.IsAsked(arguments))
             {
-                GetTree().Quit(AssetsPreparation.Run(assets, arguments, Console.Out, Console.Error));
+                GetTree().Quit(AssetsPreparation.Run(assets, SetupText(), arguments, Console.Out, Console.Error));
                 return;
             }
 
             // Assets read from a folder the command line names are read as they are: nothing is made into it.
             if (!ContentLibrary.IsFolderAsked && assets.IsNeeded)
             {
-                AddChild(AssetsSetup.Of(assets, () => Begin(definition)));
+                AddChild(AssetsSetup.Of(assets, SetupText(), () => Begin(definition)));
                 return;
             }
 #endif

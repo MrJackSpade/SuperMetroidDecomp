@@ -22,10 +22,13 @@ public sealed class LanguageSetting(string name) : Setting(name)
     private const string CartridgeLanguageWords = "cartridge_language";
 
     /// <summary>The language, as the layers have it.</summary>
-    public string In(LayeredSettings settings)
+    public string In(LayeredSettings settings) => Chosen(settings) ?? Default;
+
+    /// <summary>The language the layers have, if the player has chosen one; null if not.</summary>
+    public string? Chosen(LayeredSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        return settings.Find(Name) ?? Default;
+        return settings.Find(Name);
     }
 
     /// <summary>Sets it in <paramref name="layer"/> to <paramref name="language"/>.</summary>

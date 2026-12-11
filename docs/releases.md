@@ -39,9 +39,30 @@ A tag push runs it and publishes. Started by hand (`workflow_dispatch`) it build
 artifacts and publishes nothing: they are left on the run, for trying a build before it is
 tagged. The repository has no other workflow. Tag builds require the persistent signing secrets.
 
-The Windows and Linux builds run on Godot's official engine and export templates (`GODOT_RELEASE`).
+Every build's game is compiled ahead of time (NativeAOT), Windows, Linux and Android alike (#4778, #4865): Godot loads
+the game's own native library in place of a .NET runtime, and `release.py` refuses a desktop build that carries one.
+The Windows game is compiled on a Windows runner and the Linux game on a Linux one, as NativeAOT compiles only for the
+system it runs on. The desktop asset maker is compiled ahead of time too.
+
+The Linux build runs on Godot's official export template (`GODOT_RELEASE`); the Windows build on our own, below.
 (For a while #4796 also ran the Android game on a patched engine, for a crash on the Retroid Pocket Classic that
 turned out to be the device's GPU hanging on one of our shaders, not Godot.)
+
+### The Windows game's export template (#4864)
+
+**What it is.** Godot's C# Windows release template, x86_64, built from the branch `rebirth-4.7.2` of our fork,
+MrJackSpade/godot: Godot's `4.7.2-stable` with one change, that a native file dialog is modal to the window that opened
+it. Godot showed it over a hidden window owned by no window of the game's, so the game's window stayed enabled and in
+front, and the dialog could open unseen behind it. It is built as Godot builds its official one, without Direct3D 12,
+which the game's Compatibility renderer never uses.
+
+**Where it is built.** A pushed `rebirth-desktop-*` tag runs the fork's `rebirth_desktop_templates.yml`, which builds
+it on a Windows runner and publishes it with its SHA-256 as the tag's release.
+
+**How the game uses it.** `tools/release.py` names the release (`WINDOWS_TEMPLATE_RELEASE`), and
+`install-windows-template` fetches it, checks it against `tools/windows-template/template.sha256`, and puts it in the
+installed export templates in place of Godot's before the Windows export. A new template: tag the fork, then name the
+release in `release.py` and put its sum in `template.sha256`.
 
 ### The Android game's engine (#4818)
 

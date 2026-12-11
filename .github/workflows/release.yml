@@ -32,7 +32,154 @@ jobs:
         run: python tools/release.py version
       - run: python -m unittest discover -s tests -p 'test_release.py'
 
-  rebirth:
+  # Each platform's game is compiled ahead of time (NativeAOT, #4778, #4865), which compiles only for the system it runs
+  # on: Windows is exported on a Windows runner, Linux and Android on Linux ones.
+  windows:
+    needs: version
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      GODOT_RELEASE: 4.7.2-stable
+      GODOT_TEMPLATES: 4.7.2.stable.mono
+      RELEASE_VERSION: ${{ needs.version.outputs.version }}
+      RELEASE_CODE: ${{ needs.version.outputs.code }}
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: '10.0.405'
+      - name: Fetch the Godot editor, its export templates, and our Windows template
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $download = Join-Path $env:RUNNER_TEMP 'godot-download'
+          New-Item -ItemType Directory -Force $download | Out-Null
+          $base = "https://github.com/godotengine/godot/releases/download/$env:GODOT_RELEASE"
+          $editor = "Godot_v$($env:GODOT_RELEASE)_mono_win64.zip"
+          $templates = "Godot_v$($env:GODOT_RELEASE)_mono_export_templates.tpz"
+          foreach ($file in @($editor, $templates, 'SHA512-SUMS.txt')) {
+            Invoke-WebRequest -Uri "$base/$file" -OutFile (Join-Path $download $file)
+          }
+          # What was fetched is what Godot published under those names.
+          $sums = Get-Content (Join-Path $download 'SHA512-SUMS.txt')
+          foreach ($file in @($editor, $templates)) {
+            $expected = ($sums | Where-Object { $_ -match "  $([regex]::Escape($file))$" } | ForEach-Object { ($_ -split '\s+')[0] })
+            if (@($expected).Count -ne 1) { throw "SHA512-SUMS.txt names $file $(@($expected).Count) times." }
+            $actual = (Get-FileHash -Algorithm SHA512 (Join-Path $download $file)).Hash.ToLowerInvariant()
+            if ($actual -ne $expected) { throw "$file has the SHA-512 $actual, not $expected." }
+          }
+          Expand-Archive (Join-Path $download $editor) (Join-Path $env:RUNNER_TEMP 'godot')
+          Copy-Item (Join-Path $download $templates) (Join-Path $download 'templates.zip')
+          Expand-Archive (Join-Path $download 'templates.zip') (Join-Path $env:RUNNER_TEMP 'templates')
+          $installed = Join-Path $env:APPDATA "Godot\export_templates\$env:GODOT_TEMPLATES"
+          New-Item -ItemType Directory -Force (Split-Path $installed) | Out-Null
+          Move-Item (Join-Path $env:RUNNER_TEMP 'templates\templates') $installed
+          # The Windows game runs on our template, whose file dialog is modal (#4864). See docs/releases.md.
+          python tools/release.py install-windows-template $installed
+          if ($LASTEXITCODE) { throw "install-windows-template failed with $LASTEXITCODE" }
+          $godot = Get-ChildItem (Join-Path $env:RUNNER_TEMP 'godot') -Recurse -Filter 'Godot_v*_mono_win64_console.exe' | Select-Object -First 1
+          if (-not $godot) { throw 'The Godot editor was not found in its zip.' }
+          "GODOT=$($godot.FullName)" | Add-Content $env:GITHUB_ENV
+      - name: Build the game and import the project
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python tools/release.py stamp-version godot/project.godot $env:RELEASE_VERSION
+          if ($LASTEXITCODE) { throw "stamp-version failed with $LASTEXITCODE" }
+          dotnet build godot/Engine.csproj --configuration Debug --nologo
+          if ($LASTEXITCODE) { throw "dotnet build failed with $LASTEXITCODE" }
+          & $env:GODOT --headless --path godot --import
+          if ($LASTEXITCODE) { throw "the import failed with $LASTEXITCODE" }
+      - name: Export Rebirth for Windows
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force out/rebirth-windows | Out-Null
+          python tools/release.py stamp-windows godot/export_presets.cfg $env:RELEASE_VERSION $env:RELEASE_CODE
+          if ($LASTEXITCODE) { throw "stamp-windows failed with $LASTEXITCODE" }
+          & $env:GODOT --headless --path godot --export-release "Windows Desktop" "$PWD/out/rebirth-windows/SuperMetroidRebirth.exe"
+          if ($LASTEXITCODE) { throw "the Windows export failed with $LASTEXITCODE" }
+          if (-not (Test-Path out/rebirth-windows/SuperMetroidRebirth.exe)) { throw 'The Windows export made no game.' }
+          # The program that makes the game's assets from the player's own ROM goes beside the game, compiled ahead of time.
+          dotnet publish extractor/SuperMetroid.RebirthAssets -c Release -r win-x64 -p:Version=$env:RELEASE_VERSION -o out/rebirth-assets-tool
+          if ($LASTEXITCODE) { throw "the asset maker's publish failed with $LASTEXITCODE" }
+          Copy-Item out/rebirth-assets-tool/SuperMetroidRebirthAssets.exe out/rebirth-windows/
+          Copy-Item godot/REBIRTH-SETUP.md out/rebirth-windows/
+          # The fonts' credits go beside the game, as their license asks.
+          Copy-Item godot/CREDITS.md out/rebirth-windows/
+          # RecompLauncher reads how to start the game from the top of its zip (#4669).
+          Copy-Item godot/recomplauncher.json out/rebirth-windows/
+          python tools/release.py package-rebirth-windows out/rebirth-windows out/artifacts
+          if ($LASTEXITCODE) { throw "package-rebirth-windows failed with $LASTEXITCODE" }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-release
+          path: out/artifacts/*.zip
+          if-no-files-found: error
+
+  linux:
+    needs: version
+    # The oldest runner GitHub keeps: the game compiled ahead of time links against the glibc it is built on (#4708).
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      GODOT_RELEASE: 4.7.2-stable
+      GODOT_TEMPLATES: 4.7.2.stable.mono
+      RELEASE_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: '10.0.405'
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/godot-download
+          key: godot-${{ env.GODOT_RELEASE }}-mono-linux-and-templates
+      - name: Fetch the Godot editor and its export templates
+        run: |
+          set -euo pipefail
+          mkdir -p ~/godot-download && cd ~/godot-download
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}"
+          editor="Godot_v${GODOT_RELEASE}_mono_linux_x86_64.zip"
+          templates="Godot_v${GODOT_RELEASE}_mono_export_templates.tpz"
+          for file in "$editor" "$templates" SHA512-SUMS.txt; do
+            [ -f "$file" ] || curl --fail --silent --show-error --location --output "$file" "$base/$file"
+          done
+          # What was fetched is what Godot published under those names.
+          grep -F -e "  $editor" -e "  $templates" SHA512-SUMS.txt > wanted.txt
+          [ "$(wc -l < wanted.txt)" = 2 ]
+          sha512sum --check wanted.txt
+          unzip -q "$editor" -d "$RUNNER_TEMP/godot"
+          unzip -q "$templates" -d "$RUNNER_TEMP/templates"
+          mkdir -p ~/.local/share/godot/export_templates
+          mv "$RUNNER_TEMP/templates/templates" ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"
+          godot="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*_mono_linux.x86_64')"
+          [ -x "$godot" ]
+          echo "GODOT=$godot" >> "$GITHUB_ENV"
+      - name: Build the game and import the project
+        run: |
+          set -euo pipefail
+          python tools/release.py stamp-version godot/project.godot "$RELEASE_VERSION"
+          dotnet build godot/Engine.csproj --configuration Debug --nologo
+          "$GODOT" --headless --path godot --import
+      - name: Export Rebirth for Linux
+        run: |
+          set -euo pipefail
+          mkdir -p out/rebirth-linux
+          "$GODOT" --headless --path godot --export-release "Linux" "$PWD/out/rebirth-linux/SuperMetroidRebirth.x86_64"
+          [ -s out/rebirth-linux/SuperMetroidRebirth.x86_64 ]
+          dotnet publish extractor/SuperMetroid.RebirthAssets -c Release -r linux-x64 -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool-linux
+          cp out/rebirth-assets-tool-linux/SuperMetroidRebirthAssets out/rebirth-linux/
+          cp godot/REBIRTH-SETUP.md godot/CREDITS.md out/rebirth-linux/
+          python tools/release.py package-rebirth-linux out/rebirth-linux out/artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: linux-release
+          path: out/artifacts/*.tar.gz
+          if-no-files-found: error
+
+  android:
     needs: version
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -82,39 +229,9 @@ jobs:
       - name: Build the game and import the project
         run: |
           set -euo pipefail
-          # Both exports carry the release's version, which the title compares with GitHub's full releases (#4586).
           python tools/release.py stamp-version godot/project.godot "$RELEASE_VERSION"
           dotnet build godot/Engine.csproj --configuration Debug --nologo
           "$GODOT" --headless --path godot --import
-      - name: Export Rebirth for Windows
-        run: |
-          set -euo pipefail
-          mkdir -p out/rebirth-windows
-          python tools/release.py stamp-windows godot/export_presets.cfg "$RELEASE_VERSION" "$RELEASE_CODE"
-          "$GODOT" --headless --path godot --export-release "Windows Desktop" "$PWD/out/rebirth-windows/SuperMetroidRebirth.exe"
-          [ -s out/rebirth-windows/SuperMetroidRebirth.exe ]
-          # The program that makes the game's assets from the player's own ROM goes beside the game.
-          dotnet publish extractor/SuperMetroid.RebirthAssets -c Release -r win-x64 --self-contained true \
-            -p:PublishSingleFile=true -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool
-          cp out/rebirth-assets-tool/SuperMetroidRebirthAssets.exe out/rebirth-windows/
-          cp godot/REBIRTH-SETUP.md out/rebirth-windows/
-          # The fonts' credits go beside the game, as their license asks.
-          cp godot/CREDITS.md out/rebirth-windows/
-          # RecompLauncher reads how to start the game from the top of its zip (#4669).
-          cp godot/recomplauncher.json out/rebirth-windows/
-          python tools/release.py package-rebirth-windows out/rebirth-windows out/artifacts
-      - name: Export Rebirth for Linux
-        run: |
-          set -euo pipefail
-          mkdir -p out/rebirth-linux
-          # One x86_64 build for every distribution: Godot's templates are built against an old glibc (#4708).
-          "$GODOT" --headless --path godot --export-release "Linux" "$PWD/out/rebirth-linux/SuperMetroidRebirth.x86_64"
-          [ -s out/rebirth-linux/SuperMetroidRebirth.x86_64 ]
-          dotnet publish extractor/SuperMetroid.RebirthAssets -c Release -r linux-x64 --self-contained true \
-            -p:PublishSingleFile=true -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool-linux
-          cp out/rebirth-assets-tool-linux/SuperMetroidRebirthAssets out/rebirth-linux/
-          cp godot/REBIRTH-SETUP.md godot/CREDITS.md out/rebirth-linux/
-          python tools/release.py package-rebirth-linux out/rebirth-linux out/artifacts
       - name: Export Rebirth for Android and sign it
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -144,16 +261,14 @@ jobs:
             godot/.godot/mono/temp/bin/ExportRelease/linux-bionic-arm64/native/Engine.so.dbg out/artifacts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: rebirth-release
+          name: android-release
           path: |
-            out/artifacts/*.zip
-            out/artifacts/*.tar.gz
             out/artifacts/*.apk
             out/artifacts/*.dbg.gz
           if-no-files-found: error
 
   publish:
-    needs: [version, rebirth]
+    needs: [version, windows, linux, android]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:

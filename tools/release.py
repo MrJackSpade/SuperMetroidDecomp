@@ -88,6 +88,17 @@ REBIRTH_LINUX_FILES = (*REBIRTH_LINUX_PROGRAMS, "REBIRTH-SETUP.md", "CREDITS.md"
 REBIRTH_DESKTOP_FILES = {"rebirth-windows": REBIRTH_WINDOWS_FILES, "rebirth-linux": REBIRTH_LINUX_FILES}
 
 
+# What a desktop build carries if its game runs on .NET's JIT. Every exported game is compiled ahead of time (NativeAOT,
+# #4778, #4865): a desktop build with any of these was exported wrongly.
+JIT_RUNTIME_FILES = ("coreclr.dll", "hostfxr.dll", "libcoreclr.so", "libhostfxr.so", "System.Private.CoreLib.dll")
+
+
+def check_compiled_ahead_of_time(files):
+    carried = sorted(str(path) for path in files if path.name in JIT_RUNTIME_FILES)
+    if carried:
+        raise ValueError(f"The build carries a JIT runtime; every exported game is compiled ahead of time: {', '.join(carried)}")
+
+
 def zip_folder(source, target, files):
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(files):
@@ -124,6 +135,7 @@ def package(kind, source, output):
                 raise ValueError(f"Rebirth export is missing {name}.")
         if (source / "assets").exists():
             raise ValueError("Rebirth export carries an assets folder; the game's assets never ship.")
+        check_compiled_ahead_of_time(files)
         (tar_folder if target.name.endswith(".tar.gz") else zip_folder)(source, target, files)
     else:
         check_archive(source)
@@ -171,6 +183,33 @@ ANDROID_ENGINE_FOLDER = Path(__file__).resolve().parent / "android-engine"
 ANDROID_ENGINE_PROFILE = "rebirth.gdbuild"
 ANDROID_ENGINE_PACKAGE = "libs/release/godot-lib.template_release.aar"
 ANDROID_ENGINE_LIBRARIES = ("libgodot_android.so", "libc++_shared.so")
+
+
+# The Windows game runs on our own build of Godot's C# Windows release template (#4864): the release of our fork,
+# MrJackSpade/godot, built from rebirth-4.7.2, whose native file dialog is modal to the window that opened it. Its file
+# is checked against tools/windows-template/template.sha256. See docs/releases.md.
+WINDOWS_TEMPLATE_RELEASE = "rebirth-desktop-4.7.2-1"
+WINDOWS_TEMPLATE_FOLDER = Path(__file__).resolve().parent / "windows-template"
+WINDOWS_TEMPLATE = "windows_release_x86_64.exe"
+
+
+def install_windows_template(templates):
+    # Downloads the template, checks it against the sum the repository keeps, and puts it in the installed export
+    # templates (`templates`, the folder of Godot's version) in place of Godot's own.
+    templates = Path(templates)
+    if not (templates / WINDOWS_TEMPLATE).is_file():
+        raise ValueError(f"{templates} holds no {WINDOWS_TEMPLATE} to put ours in place of.")
+    fetched = templates / "rebirth-windows-template"
+    fetched.mkdir(exist_ok=True)
+    gh("release", "download", WINDOWS_TEMPLATE_RELEASE, "--repo", ANDROID_ENGINE_REPO, "--pattern", WINDOWS_TEMPLATE,
+       "--dir", str(fetched), "--clobber")
+    expected = (WINDOWS_TEMPLATE_FOLDER / "template.sha256").read_text(encoding="utf-8").split()[0]
+    digest = hashlib.sha256((fetched / WINDOWS_TEMPLATE).read_bytes()).hexdigest()
+    if digest != expected:
+        raise ValueError(f"{WINDOWS_TEMPLATE_RELEASE}'s {WINDOWS_TEMPLATE} has the SHA-256 {digest}, not the {expected} that template.sha256 keeps.")
+    shutil.copyfile(fetched / WINDOWS_TEMPLATE, templates / WINDOWS_TEMPLATE)
+    shutil.rmtree(fetched)
+    print(f"Windows template {WINDOWS_TEMPLATE_RELEASE} fetched, checked and installed: {WINDOWS_TEMPLATE}")
 
 
 def rewrite_zip(data, replace):
@@ -488,6 +527,8 @@ def main():
         stamp_windows(*sys.argv[2:])
     elif command == "prepare-android-template":
         prepare_android_template(*sys.argv[2:])
+    elif command == "install-windows-template":
+        install_windows_template(*sys.argv[2:])
     elif command == "sign-android":
         sign_android(*sys.argv[2:])
     elif command == "publish":

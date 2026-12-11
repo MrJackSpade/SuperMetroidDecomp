@@ -92,21 +92,7 @@ public partial class AssetsSetup : Control
 
         // The chooser opens at once, over the screen that says what it is for, once the window is up to show it.
         Say(Words.Get(SetupWords.NotInstalled), Words.Get(SetupWords.Asks));
-        RenderingServer.Singleton.Connect(RenderingServer.SignalName.FramePostDraw, Callable.From(ChooseWhenFocused), (uint)ConnectFlags.OneShot);
-    }
-
-    /// <summary>
-    /// Opens the chooser once the window, drawn, has the focus, waiting for the focus where it has not. The chooser is a
-    /// window of the system's own, which the game's window does not hold above itself: opened before the game's window
-    /// had come up and taken the focus, as on a slow first start, it lay behind it, and the player saw no chooser (#4864).
-    /// </summary>
-    private void ChooseWhenFocused()
-    {
-        Window window = GetWindow();
-        if (window.HasFocus())
-            Callable.From(Choose).CallDeferred();
-        else
-            window.Connect(Window.SignalName.FocusEntered, Callable.From(Choose), (uint)ConnectFlags.OneShot);
+        Callable.From(Choose).CallDeferred();
     }
 
     /// <summary>Shows what the player is asked for, once they have left the chooser without a file.</summary>
@@ -130,16 +116,9 @@ public partial class AssetsSetup : Control
             Choose();
     }
 
-    /// <summary>
-    /// Opens the system's file chooser for the file the assets are made from, unless it is open already or the assets
-    /// are being made: a wait for the window's focus that a tap forestalled ends when the focus comes back from the
-    /// chooser, and asks nothing then.
-    /// </summary>
+    /// <summary>Opens the system's file chooser for the file the assets are made from.</summary>
     private void Choose()
     {
-        if (_choosing || _making is not null)
-            return;
-        GD.Print("Asking for the file the assets are made from.");
         _choosing = true;
         Error shown = DisplayServer.FileDialogShow(
             Words.Get(SetupWords.Asks), "", "", false, DisplayServer.FileDialogMode.OpenFile, [.. Maker.Filters], Callable.From<bool, string[], int>(Chosen));

@@ -12,20 +12,25 @@
          heap under NativeAOT (#4807). docs/releases.md says where it is built and when it goes. -->
     <PackageVersion_GodotSharp>4.7.2-rebirth.4</PackageVersion_GodotSharp>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(GodotTargetPlatform)' == 'android' ">
-    <!-- The Android game is compiled ahead of time to native code (NativeAOT, exported for linux-bionic), not run on
-         Mono's JIT (#4778): the asset extractor it carries made the assets in 176-186 s under Mono on the RP6, and in
-         85 s compiled ahead of time. Godot loads the game's library, libEngine.so, in place of a .NET runtime. It is
-         .NET 10's compiler that builds it (.NET 9's stalls on the game), which Godot's Android export takes only from
-         its gradle build (export_presets.cfg). -->
+  <PropertyGroup Condition=" $(Configuration.StartsWith('Export')) ">
+    <!-- Every exported game, on every platform, is compiled ahead of time to native code (NativeAOT), and runs on no JIT
+         (#4778, #4865): Godot loads the game's library, Engine.dll on Windows, Engine.so on Linux and libEngine.so on
+         Android, in place of a .NET runtime. Exports alone build in the Export configurations; the editor's builds, which
+         the checks run on, do not. -->
     <PublishAot>true</PublishAot>
+    <!-- The ahead-of-time compiler holds the game's own code to every finding, as errors. The libraries it is linked
+         with, Godot's bindings and on Android the asset extractor, each report theirs as one warning
+         (SummariseLibraryAotFindings): Godot's are Godot's own (#4778). -->
+    <WarningsNotAsErrors>IL2104;IL3053</WarningsNotAsErrors>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(GodotTargetPlatform)' == 'android' ">
+    <!-- On Android the game is compiled for linux-bionic (#4778): the asset extractor it carries made the assets in
+         176-186 s under Mono on the RP6, and in 85 s compiled ahead of time. It is .NET 10's compiler that builds it
+         (.NET 9's stalls on the game), which Godot's Android export takes only from its gradle build
+         (export_presets.cfg). The linker is the Android NDK's clang, found on the PATH, which the build that exports
+         the game is given. -->
     <PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack>
     <DisableUnsupportedError>true</DisableUnsupportedError>
-    <!-- The linker is the Android NDK's clang, found on the PATH, which the build that exports the game is given. -->
-    <!-- The ahead-of-time compiler holds the game's own code to every finding, as errors. The libraries it is linked
-         with, Godot's bindings and the asset extractor, each report theirs as one warning (SummariseLibraryAotFindings):
-         Godot's are Godot's own (#4778). -->
-    <WarningsNotAsErrors>IL2104;IL3053</WarningsNotAsErrors>
     <!-- Nothing on the device reads debug symbols or documentation, so none is published beside libEngine.so, where
          Godot's export would pack it into the APK (#4816): not the compiled game's symbols (Engine.so.dbg, which the
          compiler still writes, and the release keeps as its own asset), not the game's or its references' .pdb and
@@ -38,6 +43,8 @@
     <!-- The Android game makes its own assets on the device, so it alone carries the asset extractor. Game.RomAssets,
          which is built into the Android game alone, is the one thing that calls it. -->
     <ProjectReference Include="../extractor/SuperMetroid.AssetExtraction.Rebirth/SuperMetroid.AssetExtraction.Rebirth.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition=" $(Configuration.StartsWith('Export')) ">
     <!-- Godot finds the game's scripts and their members by reflection, so the game is kept whole. Godot's bindings are
          not (#4817): it wraps an object of the engine through a table that names the constructor of every class's
          wrapper (Godot.Constructors), and calls a script's methods through the methods its source generator writes into
@@ -45,7 +52,7 @@
          the class a script is made from, our GodotSharp names without reflection (docs/releases.md). Each wrapper's
          methods that nothing calls are left out. -->
     <TrimmerRootAssembly Include="$(TargetName)" />
-    <!-- The checks and the tools are run on a computer, never on the handheld; nothing the game runs uses them. -->
+    <!-- The checks and the tools run in the editor's builds, never in an exported game; nothing the game runs uses them. -->
     <Compile Remove="engine/tests/**;game/tests/**;game/tools/**" />
   </ItemGroup>
   <!-- The movie's own Android package (godot/android-movie.ps1, #4815), built with RebirthMovieBuild=true, carries what
@@ -67,7 +74,7 @@
     <Using Remove="System.Threading" />
     <Using Remove="System.Threading.Tasks" />
   </ItemGroup>
-  <Target Name="SummariseLibraryAotFindings" AfterTargets="PrepareForILLink" Condition=" '$(GodotTargetPlatform)' == 'android' ">
+  <Target Name="SummariseLibraryAotFindings" AfterTargets="PrepareForILLink" Condition=" $(Configuration.StartsWith('Export')) ">
     <ItemGroup>
       <ManagedAssemblyToLink Condition=" '%(ManagedAssemblyToLink.ProjectReferenceOriginalItemSpec)' != '' ">
         <TrimmerSingleWarn>true</TrimmerSingleWarn>

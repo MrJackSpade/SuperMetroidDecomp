@@ -8,7 +8,7 @@ namespace Rebirth.Values;
 [Rebirth.Json.JsonLine]
 public sealed partial class RebirthAssetsProgress
 {
-    /// <summary>What is being done, in words to show.</summary>
+    /// <summary>What is being done: the name, among the setup's words, of the words that say it (#4834).</summary>
     public string Doing { get; set; } = "";
 
     /// <summary>How many parts of the writing have started.</summary>

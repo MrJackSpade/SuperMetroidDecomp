@@ -14,11 +14,14 @@ namespace Game;
 /// </summary>
 public sealed class ExtractorProgramAssets : ExtractorAssets
 {
-    /// <summary>The exit code by which the program says the file it was given is not the supported ROM (#4672).</summary>
+    /// <summary>
+    /// The exit code by which the program says the file it was given is not the supported ROM (#4672), its error the
+    /// name among the setup's words of those that say why (#4834).
+    /// </summary>
     private const int NotTheRom = 4;
 
     /// <summary>The program's version, asked of it once.</summary>
-    private readonly Lazy<string> _version = new(() => AskVersion());
+    private readonly Lazy<string> _version = new(() => Ask("--version", "its version"));
 
     /// <inheritdoc/>
     public override string Version => _version.Value;
@@ -38,9 +41,12 @@ public sealed class ExtractorProgramAssets : ExtractorAssets
     }
 
     /// <inheritdoc/>
-    public override void Make(string source, string folder, IProgress<MakingProgress> steps)
+    protected override string SetupWords() => Ask("--setup-words", "the setup's words");
+
+    /// <inheritdoc/>
+    public override void Make(string source, string folder, Engine.Shared.GameText words, IProgress<MakingProgress> steps)
     {
-        var bar = new Bar(steps);
+        var bar = new Bar(words, steps);
         using Process program = Start(source, folder);
         System.Threading.Tasks.Task<string> errors = program.StandardError.ReadToEndAsync();
         while (program.StandardOutput.ReadLine() is { } line)
@@ -60,25 +66,25 @@ public sealed class ExtractorProgramAssets : ExtractorAssets
 
         program.WaitForExit();
         if (program.ExitCode == NotTheRom)
-            throw new WrongSourceException(errors.Result.Trim());
+            throw new WrongSourceException(words.Get(errors.Result.Trim()));
         if (program.ExitCode != 0)
             throw new InvalidOperationException($"The asset program failed (exit code {program.ExitCode}).\n{errors.Result}");
     }
 
-    /// <summary>Asks the program which version of the extractor it is.</summary>
-    private static string AskVersion()
+    /// <summary>Asks the program for what <paramref name="argument"/> asks it, which <paramref name="what"/> says, and gives its answer.</summary>
+    private static string Ask(string argument, string what)
     {
-        using Process program = Start("--version");
+        using Process program = Start(argument);
         System.Threading.Tasks.Task<string> errors = program.StandardError.ReadToEndAsync();
-        string version = program.StandardOutput.ReadToEnd().Trim();
+        string answer = program.StandardOutput.ReadToEnd().Trim();
         program.WaitForExit();
-        if (program.ExitCode != 0 || version.Length == 0)
-            throw new InvalidOperationException($"The asset program did not say its version (exit code {program.ExitCode}).\n{errors.Result}");
-        return version;
+        if (program.ExitCode != 0 || answer.Length == 0)
+            throw new InvalidOperationException($"The asset program did not say {what} (exit code {program.ExitCode}).\n{errors.Result}");
+        return answer;
     }
 
     /// <summary>
-    /// Starts the program with <paramref name="arguments"/>, its output read by the game, and its input held open for
+    /// Starts the program with <paramref name="arguments"/>, its output read by the game as UTF-8, as the program writes it, and its input held open for
     /// as long as the game keeps it: the program ends itself when that closes.
     /// </summary>
     private static Process Start(params string[] arguments)
@@ -90,6 +96,8 @@ public sealed class ExtractorProgramAssets : ExtractorAssets
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8,
         };
         foreach (string argument in arguments)
             start.ArgumentList.Add(argument);

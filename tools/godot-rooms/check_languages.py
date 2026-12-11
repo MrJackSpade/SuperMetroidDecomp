@@ -41,7 +41,10 @@ KINDS = [
 MENU_WORDS = re.compile(r'^(menu|mapping|setup|difficulty|title_menu|touch|glitch)_|^language$')
 
 # Words no lettering draws: what a language says of itself, and the pause screen's CONFIG, in a font of the game's own.
-UNDRAWN = {'cartridge_language', 'pause_config'}
+UNDRAWN = {'cartridge_language', 'locale', 'pause_config'}
+
+# The words of the setup that has the assets made, drawn in Godot's own font before there are any assets (#4834).
+SETUP_WORDS = re.compile(r'^assets_')
 
 
 def placeholders(words):
@@ -107,7 +110,7 @@ def main():
                 continue
             if placeholders(text) != placeholders(english[name]):
                 problems.append(f'{language}: {name} has the placeholders {placeholders(text)}, the English {placeholders(english[name])}')
-            if name in UNDRAWN:
+            if name in UNDRAWN or SETUP_WORDS.search(name):
                 continue
             # Words placed only in the other cartridge layout are not drawn in this language.
             files = sorted(file for file, layout in placed.get(name, ()) if layout in (None, words['cartridge_language']))

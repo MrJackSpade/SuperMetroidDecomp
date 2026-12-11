@@ -54,7 +54,8 @@ public partial class AndroidMovie : Node
 
             // Made off the drawing thread, as the game's own setup makes them, and told as the launcher's step tells it.
             var assets = new InstalledAssets(ProjectDefinition.Loaded.AssetsMaker, ContentLibrary.InstalledFolder);
-            _making = Task.Run(() => AssetsPreparation.Run(assets, [], Console.Out, Console.Error));
+            Engine.Shared.GameText words = assets.Maker.Words(new LayeredSettings(new Dictionary<string, string>()));
+            _making = Task.Run(() => AssetsPreparation.Run(assets, words, [], Console.Out, Console.Error));
         }
         catch (Exception exception)
         {

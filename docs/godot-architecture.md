@@ -448,7 +448,11 @@ placed from the `ShownView` and fills the display, not the standard screen.
   `AssetsSetup` opens the system's file chooser at once for the file they are made from, keeps it, has the maker
   make them, showing how far it has come, and then lets the game begin. It does the same, without asking, when the
   assets there were made by another version of the maker, so a new version of the game never plays on an old one's
-  assets. This game's makers share what the player is asked for and how the extractor's counts are shown
+  assets. What the setup says, on its screen and in the launcher's setup step, is the maker's words
+  (`AssetsMaker.Words`, under the names `Engine.Content.SetupWords` gives, #4834): the setup shows them before there
+  are any assets to read words from, so the maker gives them, in the language the player has chosen, or before they
+  have, in the one whose `locale` is nearest the device's. This game's makers share those words, which the extractor
+  gives in every language it makes (`--setup-words`), and how the extractor's counts are shown
   (`Game.ExtractorAssets`): its Android build makes them on the device from the ROM the player chooses
   (`Game.RomAssets`); its Windows build has the extractor's program shipped beside it make them
   (`Game.ExtractorProgramAssets`), and carries nothing of the extractor itself. The Android game is compiled ahead of

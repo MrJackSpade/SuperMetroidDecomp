@@ -71,6 +71,7 @@ public sealed partial class EngineAssetWriter
     /// <exception cref="InvalidDataException">A translation lacks a name the English has, has one it has not, or is built on none of the cartridge's languages.</exception>
     private void WriteWords()
     {
+        GiveSetupWords();
         var english = new SortedDictionary<string, string>(_words, StringComparer.Ordinal);
         WriteLanguage("english", english);
         var japanese = new SortedDictionary<string, string>(_words, StringComparer.Ordinal);
@@ -78,15 +79,8 @@ public sealed partial class EngineAssetWriter
             japanese[name] = words;
         WriteLanguage("japanese", japanese);
 
-        System.Reflection.Assembly carrier = typeof(EngineAssetWriter).Assembly;
-        foreach (string resource in carrier.GetManifestResourceNames().Where(name => name.StartsWith(TranslationResource, StringComparison.Ordinal)))
+        foreach ((string resource, string language, SortedDictionary<string, string> translated) in CarriedTranslations())
         {
-            string language = Path.GetFileNameWithoutExtension(resource[TranslationResource.Length..]);
-            if (CartridgeLanguages.Contains(language))
-                throw new InvalidDataException($"The translation {resource} is named for one of the cartridge's own languages.");
-            using Stream stream = carrier.GetManifestResourceStream(resource) ?? throw new InvalidOperationException($"The extractor's resource {resource} could not be opened.");
-            using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
-            SortedDictionary<string, string> translated = ReadTranslation(resource, reader.ReadToEnd());
             string[] missing = [.. english.Keys.Where(name => !translated.ContainsKey(name))];
             string[] extra = [.. translated.Keys.Where(name => !english.ContainsKey(name))];
             if (missing.Length > 0 || extra.Length > 0)
@@ -99,6 +93,22 @@ public sealed partial class EngineAssetWriter
             if (!CartridgeLanguages.Contains(translated["cartridge_language"]))
                 throw new InvalidDataException($"The translation {resource} is built on \"{translated["cartridge_language"]}\", none of the cartridge's languages ({string.Join(", ", CartridgeLanguages)}).");
             WriteLanguage(language, translated);
+        }
+    }
+
+    /// <summary>Each translation the extractor carries in itself: its resource's name, its language and its words by name.</summary>
+    /// <exception cref="InvalidDataException">A translation is named for one of the cartridge's own languages, or is not one object of words by name.</exception>
+    private static IEnumerable<(string Resource, string Language, SortedDictionary<string, string> Words)> CarriedTranslations()
+    {
+        System.Reflection.Assembly carrier = typeof(EngineAssetWriter).Assembly;
+        foreach (string resource in carrier.GetManifestResourceNames().Where(name => name.StartsWith(TranslationResource, StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        {
+            string language = Path.GetFileNameWithoutExtension(resource[TranslationResource.Length..]);
+            if (CartridgeLanguages.Contains(language))
+                throw new InvalidDataException($"The translation {resource} is named for one of the cartridge's own languages.");
+            using Stream stream = carrier.GetManifestResourceStream(resource) ?? throw new InvalidOperationException($"The extractor's resource {resource} could not be opened.");
+            using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
+            yield return (resource, language, ReadTranslation(resource, reader.ReadToEnd()));
         }
     }
 

@@ -16,6 +16,9 @@ public sealed partial class EngineAssetWriter
         ["language"] = "ENGLISH",
         ["cartridge_language"] = "english",
 
+        // The language's locale, as Godot names locales: the game's setup is shown in the language nearest the device's.
+        ["locale"] = "en",
+
         // The options menu's pages, by their headings.
         ["menu_options"] = "OPTIONS",
         ["menu_configuration"] = "CONFIGURATION",

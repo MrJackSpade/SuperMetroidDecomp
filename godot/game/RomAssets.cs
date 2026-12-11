@@ -16,15 +16,18 @@ public sealed class RomAssets : ExtractorAssets
     public override string Version => Made.Version;
 
     /// <inheritdoc/>
-    public override void Make(string source, string folder, IProgress<MakingProgress> steps)
+    protected override string SetupWords() => Made.SetupWords();
+
+    /// <inheritdoc/>
+    public override void Make(string source, string folder, Engine.Shared.GameText words, IProgress<MakingProgress> steps)
     {
         try
         {
-            Made.Make(source, folder, new Told(new Bar(steps)), refuseCopies: false);
+            Made.Make(source, folder, new Told(new Bar(words, steps)), refuseCopies: false);
         }
         catch (global::SuperMetroid.AssetExtraction.Cartridge.UnsupportedCartridgeException notTheRom)
         {
-            throw new WrongSourceException(notTheRom.Message);
+            throw new WrongSourceException(words.Get(Made.RefusalWords(notTheRom)));
         }
     }
 

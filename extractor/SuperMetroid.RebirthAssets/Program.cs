@@ -13,7 +13,9 @@ namespace SuperMetroid.RebirthAssets;
 /// <remarks>
 /// <para>
 /// Usage: <c>SuperMetroidRebirthAssets --version</c> prints the version of the extractor, which tells the assets it
-/// makes from another build's. <c>SuperMetroidRebirthAssets &lt;rom&gt; &lt;assets folder&gt;</c> makes the assets
+/// makes from another build's. <c>SuperMetroidRebirthAssets --setup-words</c> prints the words the game's setup shows,
+/// in every language, as one object of JSON (<see cref="AssetExtraction.Engine.RebirthAssets.SetupWords"/>).
+/// <c>SuperMetroidRebirthAssets &lt;rom&gt; &lt;assets folder&gt;</c> makes the assets
 /// into the folder, printing each report of its progress as one line of JSON (the fields of
 /// <see cref="RebirthAssetsProgress"/>). The ROM is read and never changed.
 /// </para>
@@ -22,8 +24,9 @@ namespace SuperMetroid.RebirthAssets;
 /// and the program ends. What a making leaves half-done is removed by the next.
 /// </para>
 /// <para>
-/// It exits with 0 when the assets are made; with <see cref="NotTheRom"/>, its error a line for the player alone, when
-/// the file is not the supported ROM (#4672); with 1 and the whole failure on any other.
+/// It exits with 0 when the assets are made; with <see cref="NotTheRom"/> when the file is not the supported ROM
+/// (#4672), its error one line, the name among the setup's words of those that say why (#4834); with 1 and the whole
+/// failure on any other.
 /// </para>
 /// </remarks>
 internal static partial class Program
@@ -42,15 +45,26 @@ internal static partial class Program
             _ = SetErrorMode(0x0001 | 0x0002 | 0x8000);
         try
         {
+            // What it prints is read by the game as UTF-8, whatever the console's own code page: the setup's words are
+            // in every language (#4834).
+            var utf8 = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+            Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), utf8) { AutoFlush = true });
+            Console.SetError(new StreamWriter(Console.OpenStandardError(), utf8) { AutoFlush = true });
             if (args is ["--version"])
             {
                 Console.WriteLine(AssetExtraction.Engine.RebirthAssets.Version);
                 return 0;
             }
 
+            if (args is ["--setup-words"])
+            {
+                Console.WriteLine(AssetExtraction.Engine.RebirthAssets.SetupWords());
+                return 0;
+            }
+
             if (args.Length != 2)
             {
-                Console.Error.WriteLine("Usage: SuperMetroidRebirthAssets --version | SuperMetroidRebirthAssets <rom> <assets folder>");
+                Console.Error.WriteLine("Usage: SuperMetroidRebirthAssets --version | SuperMetroidRebirthAssets --setup-words | SuperMetroidRebirthAssets <rom> <assets folder>");
                 return 2;
             }
 
@@ -64,7 +78,7 @@ internal static partial class Program
             {
                 if (cause is AssetExtraction.Cartridge.UnsupportedCartridgeException notTheRom)
                 {
-                    Console.Error.WriteLine(notTheRom.Message);
+                    Console.Error.WriteLine(AssetExtraction.Engine.RebirthAssets.RefusalWords(notTheRom));
                     return NotTheRom;
                 }
             }

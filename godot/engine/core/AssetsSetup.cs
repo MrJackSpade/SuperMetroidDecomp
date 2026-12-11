@@ -1,4 +1,5 @@
 using Engine.Content;
+using Engine.Shared;
 using Godot;
 
 namespace Engine.Core;
@@ -11,13 +12,14 @@ namespace Engine.Core;
 /// showed it that the game can begin. With the file kept from an earlier time it asks nothing and makes them at
 /// once: a new version of the game makes its assets again by itself. A making that fails is written to the log in
 /// full and said on the screen, and the player may choose a file again. What it keeps and makes is the
-/// <see cref="InstalledAssets"/>'.
+/// <see cref="InstalledAssets"/>'. Its words are the maker's (<see cref="AssetsMaker.Words"/>), in the player's language.
 /// </summary>
 public partial class AssetsSetup : Control
 {
     private InstalledAssets? _assets;
+    private GameText? _words;
     private Action? _made;
-    private Label? _words;
+    private Label? _lines;
     private ProgressBar? _bar;
 
     /// <summary>The making under way; null while there is none.</summary>
@@ -32,17 +34,21 @@ public partial class AssetsSetup : Control
     /// <summary>The step last written to the log.</summary>
     private string _logged = "";
 
-    /// <summary>A setup that makes <paramref name="assets"/> and then calls <paramref name="made"/>.</summary>
+    /// <summary>A setup that makes <paramref name="assets"/>, saying so in <paramref name="words"/>, and then calls <paramref name="made"/>.</summary>
     /// <param name="assets">The game's assets, and how they are made.</param>
+    /// <param name="words">The setup's words, as the assets' maker gives them (<see cref="AssetsMaker.Words"/>).</param>
     /// <param name="made">Called on the main thread once the assets are there; the setup has taken itself away by then.</param>
-    public static AssetsSetup Of(InstalledAssets assets, Action made)
+    public static AssetsSetup Of(InstalledAssets assets, GameText words, Action made)
     {
         ArgumentNullException.ThrowIfNull(assets);
+        ArgumentNullException.ThrowIfNull(words);
         ArgumentNullException.ThrowIfNull(made);
-        return new AssetsSetup { Name = "AssetsSetup", _assets = assets, _made = made };
+        return new AssetsSetup { Name = "AssetsSetup", _assets = assets, _words = words, _made = made };
     }
 
     private InstalledAssets Assets => _assets ?? throw new InvalidOperationException("The assets' setup was given no assets.");
+
+    private GameText Words => _words ?? throw new InvalidOperationException("The assets' setup was given no words.");
 
     private AssetsMaker Maker => Assets.Maker;
 
@@ -52,18 +58,18 @@ public partial class AssetsSetup : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
         // The words fill the screen above the bar, which lies across its lower part.
-        _words = new Label
+        _lines = new Label
         {
             Name = "Words",
-            AutowrapMode = TextServer.AutowrapMode.Arbitrary,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             ClipText = true,
             AnchorRight = 1,
             AnchorBottom = 0.75f,
         };
-        _words.AddThemeFontSizeOverride("font_size", 8);
-        AddChild(_words);
+        _lines.AddThemeFontSizeOverride("font_size", 8);
+        AddChild(_lines);
         _bar = new ProgressBar
         {
             Name = "Bar",
@@ -85,18 +91,18 @@ public partial class AssetsSetup : Control
         }
 
         // The chooser opens at once, over the screen that says what it is for, once the window is up to show it.
-        Say("The game's assets are not installed.", Maker.Asks);
+        Say(Words.Get(SetupWords.NotInstalled), Words.Get(SetupWords.Asks));
         Callable.From(Choose).CallDeferred();
     }
 
     /// <summary>Shows what the player is asked for, once they have left the chooser without a file.</summary>
-    private void Ask() => Say("The game's assets are not installed.", Maker.Asks, "Press any button.");
+    private void Ask() => Say(Words.Get(SetupWords.NotInstalled), Words.Get(SetupWords.Asks), Words.Get(SetupWords.PressAnyButton));
 
     /// <summary>Shows lines of words, a blank line between each two.</summary>
     private void Say(params string[] lines)
     {
-        if (_words is not null)
-            _words.Text = string.Join("\n\n", lines.Where(line => line.Length > 0));
+        if (_lines is not null)
+            _lines.Text = string.Join("\n\n", lines.Where(line => line.Length > 0));
     }
 
     /// <inheritdoc/>
@@ -115,11 +121,11 @@ public partial class AssetsSetup : Control
     {
         _choosing = true;
         Error shown = DisplayServer.FileDialogShow(
-            Maker.Asks, "", "", false, DisplayServer.FileDialogMode.OpenFile, [.. Maker.Filters], Callable.From<bool, string[], int>(Chosen));
+            Words.Get(SetupWords.Asks), "", "", false, DisplayServer.FileDialogMode.OpenFile, [.. Maker.Filters], Callable.From<bool, string[], int>(Chosen));
         if (shown != Error.Ok)
         {
             _choosing = false;
-            Fail($"The file chooser could not be shown: {shown}.");
+            Fail(Words.Get(SetupWords.ChooserFailed, ("error", shown.ToString())));
         }
     }
 
@@ -139,7 +145,7 @@ public partial class AssetsSetup : Control
         byte[] source = Godot.FileAccess.GetFileAsBytes(files[0]);
         if (source.Length == 0)
         {
-            Fail($"The chosen file could not be read: {Godot.FileAccess.GetOpenError()}.");
+            Fail(Words.Get(SetupWords.Unreadable, ("error", Godot.FileAccess.GetOpenError().ToString())));
             return;
         }
 
@@ -151,8 +157,9 @@ public partial class AssetsSetup : Control
     private void Make()
     {
         InstalledAssets assets = Assets;
+        GameText words = Words;
         _progress = null;
-        _making = System.Threading.Tasks.Task.Run(() => assets.Make(new Steps(this)));
+        _making = System.Threading.Tasks.Task.Run(() => assets.Make(words, new Steps(this)));
     }
 
     /// <inheritdoc/>
@@ -187,7 +194,7 @@ public partial class AssetsSetup : Control
     /// <summary>Shows how far the making has come: the bar, the step under way and its count.</summary>
     private void ShowProgress(MakingProgress? progress)
     {
-        const string what = "Making the game's assets. This is done once for each version of the game.";
+        string what = Words.Get(SetupWords.Making);
         if (progress is null)
         {
             Say(what);
@@ -214,7 +221,7 @@ public partial class AssetsSetup : Control
     private void Fail(string what)
     {
         GD.PrintErr($"The assets could not be made: {what}");
-        Say("The assets could not be made.", what, "Press any button to choose the file again.");
+        Say(Words.Get(SetupWords.Failed), what, Words.Get(SetupWords.ChooseAgain));
     }
 
     /// <summary>Keeps how far the making last said it had come, for the main thread to show.</summary>

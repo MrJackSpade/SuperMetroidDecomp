@@ -84,6 +84,23 @@ The room scenes place each of the old code's enemies where the old code placed i
 the old code placed on a block, stands on that block's top-left corner, and its data's colliders and pictures are
 measured from there; an item stands on the middle of its block.
 
+## The pictures' tags
+
+Beside the pictures' names, the extractor writes `pictures.tags.json` (#4755), which the game never reads: it is for a
+tool to edit pictures by, and tells, of each stored file, every name that shows it and what an edit of it must keep.
+`{ "files": { id: { "names": [ ... ] } } }`, by the id the names give (`pictures.json`), each name:
+
+| Tag | What it is |
+| --- | --- |
+| `name` | The name, the path the game asks for the picture by. |
+| `size` | `[width, height]`, the size the game draws it at, in its pixels. |
+| `turn` | How the name shows the stored file: `flip_x`, `flip_y` and `swap_axes`, in that order; none for the file as it is. An edit of the file changes every name of it. |
+| `category`, `owner` | Whose picture it is: its name's first folder (`samus`, `enemies`, `bosses`, `tiles`, `backdrops`, `menus`, ...), and its folder whole. |
+| `kind` | `picture`, a picture drawn; `map`, one that goes with a picture, beside it or over a layout (its front part, what of it gives off light, what glows, ...); or `regions`, a picture's map of regions. |
+| `map`, `of` | For a map, which it is (`front`, `emission`, `glow`, `regions`, ...), and the picture it lies beside, `null` for one over a layout. |
+| `maps` | For a picture, its maps by which, which an edit of it keeps in step. |
+| `drawn_by` | Each place a data file names it: `data`, the file; `at`, the names and numbers within it that lead to the name (a timeline's `steps/2/picture` is its third step); and `offset`, `[x, y]`, the offset it is drawn at there, where one is given: where its anchor lies, which an edit keeps for it to line up. |
+
 ## Mods
 
 A mod (#4860) is a folder of files that lie at the paths the assets tree's do, with its manifest, `mod.json`, at its

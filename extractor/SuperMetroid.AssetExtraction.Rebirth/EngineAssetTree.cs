@@ -305,6 +305,7 @@ internal sealed partial class EngineAssetTree : IDisposable
             }
         }
 
+        NoteKind(path, PictureKind.Picture);
         GiveColours(path, width, height, pixels);
     }
 
@@ -318,6 +319,7 @@ internal sealed partial class EngineAssetTree : IDisposable
     internal void WriteMap(string path, int width, int height, ReadOnlySpan<RgbaPixel> pixels)
     {
         CheckPicture(path, width, height, pixels.Length);
+        NoteKind(path, PictureKind.Map);
         GiveColours(path, width, height, pixels);
     }
 
@@ -480,15 +482,18 @@ internal sealed partial class EngineAssetTree : IDisposable
         }
 
         var pictures = new PictureNamesData();
+        var tagged = new List<(string Name, string Id, PictureTurn FromFile, (int Width, int Height) Size)>();
         foreach ((string name, string id, PictureTurn turn) in shown.OrderBy(each => each.Name, StringComparer.Ordinal))
         {
             // The name shows its picture turned from the least turn; the file holds it turned another way: undone, then turned.
             PictureTurn fromFile = PictureTurns.After(turn, PictureTurns.Undoing(_stored[id].Kept));
             (int width, int height) = sizes[name];
             pictures.Pictures[name] = new PictureNameData { Id = id, Turn = (int)fromFile, Size = [width, height] };
+            tagged.Add((name, id, fromFile, (width, height)));
         }
 
         Write(PictureNamesPath, Encoding.UTF8.GetBytes(pictures.Serialize()));
+        WritePictureTags(tagged);
     }
 
     /// <summary>
@@ -564,6 +569,8 @@ internal sealed partial class EngineAssetTree : IDisposable
             _regionMaps[path] = (width, height, greys, content);
         }
 
+        NoteKind(path, PictureKind.Regions);
+
         GiveStored(path, width, height, grey: true, greys, greys.Length, (turnedSize, turned) => RgbaPng.EncodeGrey(turnedSize, turned, Buffers), static () => { });
     }
 
@@ -572,6 +579,7 @@ internal sealed partial class EngineAssetTree : IDisposable
     internal void WriteData(string path, string json)
     {
         ArgumentNullException.ThrowIfNull(json);
+        NoteDrawn(path, json);
         Write(path, Encoding.UTF8.GetBytes(json));
     }
 

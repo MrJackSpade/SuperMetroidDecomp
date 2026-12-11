@@ -577,7 +577,9 @@ public partial class OptionsMode : GameMode
             // One line in the game's font, where the cartridge's page names its own controller's button.
             var name = new ChoiceList { Name = $"Button{row + 1}", Font = Session.Font, Mark = "", Position = new Vector2(places[row].X, places[row].Y) };
             names.AddChild(name);
-            name.Present([InFont(string.Join(", ", options.ButtonsOf(PlayActions[row])))]);
+            // A binding is named by its kind and its button apart ("KEY Z", "PAD 3"), as the page has always shown it:
+            // the font once lacked the colon between them, and has every stop its style draws since #4834.
+            name.Present([InFont(string.Join(", ", options.ButtonsOf(PlayActions[row]).Select(button => button.Replace(':', ' '))))]);
         }
     }
 

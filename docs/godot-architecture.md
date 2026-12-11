@@ -336,7 +336,10 @@ it is remembered.
 - The controls on the screen over play are `ScreenControl`s laid out by the HUD: each holds actions while a finger is
   on it, and for the update the pointer is pressed on it, each newly pressed as a button's are; play is then played
   with them (`GameHud.WithControlsHeld`). An action held only so is given by no button. The HUD's own parts are the
-  simplest (`AreaControl`); the controls laid over play on a touch screen are this game's (`TouchOverlay`).
+  simplest (`AreaControl`); the controls laid over play on a touch screen are this game's (`TouchOverlay`). A control's
+  actions are asked for each time it is read, so they can follow play: MODERN's SHOT uses what is in Samus's hand as
+  an item's own button does (`ControlStyle.UsedBy`), the X-ray scope by the run it is held by, which MODERN has no
+  button for (#4858).
 - A finger is the pointer's too (#4836-#4838, #4844): let go soon and hardly moved, a tap, which presses where it let go
   (`Pointer.Tapped`); as it moves, a swipe a step the way it has moved most each time it has moved a step's length, an
   update at a time (`Pointer.Swiped`), which asks for the menus' direction that way (`GameInput.WasAsked`, which the menus

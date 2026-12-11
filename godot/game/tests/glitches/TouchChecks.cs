@@ -205,6 +205,30 @@ public sealed class TouchChecks
         return play;
     }
 
+    /// <summary>
+    /// MODERN's SHOT uses what is in her hand (#4858): with the X-ray scope, the run, so that held at rest it opens the
+    /// scope; with the beam, the shot.
+    /// </summary>
+    [Check]
+    public void ModernShotHoldsTheXrayScopeWhileItIsInHand()
+    {
+        using GlitchPlay play = Play();
+        play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchControls.Name] = "true";
+        play.Steps(5);
+        Control shot = Overlay(play, "SHOT");
+        play.TouchAt(shot, shot.Size / 2, 1);
+        Expect.True(play.Samus.Input.IsHeld(GameAction.Attack) && !play.Samus.Input.IsHeld(Actions.Run), "with the beam in hand, SHOT shoots");
+
+        play.Steps(20);
+        play.Samus.Inventory.Grant(Equipment.XrayScope);
+        play.Samus.Select(Equipment.XrayScope);
+        play.Steps(2);
+        play.TouchAt(shot, shot.Size / 2, 1);
+        Expect.True(play.Samus.Input.IsHeld(Actions.Run) && !play.Samus.Input.IsHeld(GameAction.Attack), "with the scope in hand, SHOT holds the run");
+        play.TouchAt(shot, shot.Size / 2, 10);
+        Expect.True(play.Samus.State is XrayState, $"held, it opened the scope, in {play.Samus.State.GetType().Name}");
+    }
+
     /// <summary>Until the player sets the scheme, the touch controls are MODERN (#4839).</summary>
     [Check]
     public void ModernIsTheSchemeUntilSet() =>

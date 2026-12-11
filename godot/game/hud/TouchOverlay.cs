@@ -75,7 +75,9 @@ public partial class TouchOverlay : CanvasLayer
         {
             Add(new TouchStick { Name = "Stick" }, new Vector2(Edge + TouchStick.Reach, height - Edge - TouchStick.Reach));
             // SHOT and JUMP half as large again as they were (#4851), about the same middles.
-            Add(Button("SHOT", "touch_shot", 27, () => [GameAction.Attack]), new Vector2(width - Edge - 92, height - Edge - 22));
+            // SHOT uses what is in her hand: the X-ray scope by the run it is held by, which MODERN has no button for
+            // (#4858), and every other item by the shot.
+            Add(Button("SHOT", "touch_shot", 27, () => [ControlStyle.UsedBy(((Samus)_session.Player).Selected)]), new Vector2(width - Edge - 92, height - Edge - 22));
             Add(Button("JUMP", "touch_jump", 33, () => [GameAction.Jump]), new Vector2(width - Edge - 26, height - Edge - 44));
             return;
         }

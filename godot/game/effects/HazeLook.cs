@@ -40,17 +40,24 @@ public static class HazeLook
         uniform bool low = false;
         uniform sampler2D ground : filter_nearest;
         uniform float tile_size = 16.0;
-        varying vec2 world;
+        // Full precision throughout (#4850): the room's pixels and the drift carry the noise's places far from nought, and a
+        // phone's GPU, working them at half precision, broke the fog into flat blocks.
+        varying highp vec2 world;
         void vertex() {
             world = VERTEX;
         }
-        float hash(vec2 p) {
-            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        // A whole-number hash of a place of the noise's lattice (#4850): exact on any GPU however far the drift has carried
+        // the fog, where the sine of a great number that it replaces is not.
+        float hash(highp vec2 p) {
+            highp uint h = uint(int(p.x)) * 1597334677u ^ uint(int(p.y)) * 3812015801u;
+            h = (h ^ (h >> 16u)) * 2246822519u;
+            h ^= h >> 13u;
+            return float(h & 16777215u) / 16777215.0;
         }
-        float noise(vec2 p) {
-            vec2 i = floor(p);
-            vec2 f = fract(p);
-            vec2 u = f * f * (3.0 - 2.0 * f);
+        float noise(highp vec2 p) {
+            highp vec2 i = floor(p);
+            highp vec2 f = fract(p);
+            highp vec2 u = f * f * (3.0 - 2.0 * f);
             return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
         }
         // Where the ground lies beneath a column of tiles in a row, at a pixel across: along a slope's surface, level
@@ -77,7 +84,7 @@ public static class HazeLook
             float own = ground_under(int(floor(at.x / tile_size)), row, at.x);
             return mix(lying_over(left, row, at), lying_over(left + 1, row, at), fract(across)) * (1.0 - smoothstep(own, own + 4.0, at.y));
         }
-        float fbm(vec2 p) {
+        float fbm(highp vec2 p) {
             float v = 0.0;
             float a = 0.5;
             for (int k = 0; k < 5; k++) {
@@ -89,8 +96,8 @@ public static class HazeLook
         }
         void fragment() {
             // The banks drift as the cartridge's fog does; the wisps a little faster, so the two pass each other.
-            vec2 banked = (world - drift * TIME) / 110.0;
-            vec2 wisped = (world - drift * 1.4 * TIME) / 110.0;
+            highp vec2 banked = (world - drift * TIME) / 110.0;
+            highp vec2 wisped = (world - drift * 1.4 * TIME) / 110.0;
             float banks = fbm(banked * vec2(0.7, 1.4));
             float wisps = fbm(wisped * 2.1 + vec2(7.3, 2.1));
             float thick = smoothstep(0.32, 0.82, banks * 0.65 + wisps * 0.35);

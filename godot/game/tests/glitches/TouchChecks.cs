@@ -64,12 +64,12 @@ public sealed class TouchChecks
     {
         Expect.Equal("", Names(TouchStick.HeldPulled(new Vector2(1, 0))), "pulled hardly at all, nothing");
         Expect.Equal("face_left", Names(TouchStick.HeldPulled(new Vector2(-8, 0))), "inner, left");
-        Expect.Equal("face_left", Names(TouchStick.HeldPulled(new Vector2(-15, 0))), "inner, left, a fifth further out than it reached (#4847)");
+        Expect.Equal("face_left", Names(TouchStick.HeldPulled(new Vector2(-18, 0))), "inner, left, a fifth further out twice over (#4847, #4852)");
         Expect.Equal("angle_up,face_right", Names(TouchStick.HeldPulled(new Vector2(6, -6))), "inner, up and right");
         Expect.Equal("angle_down,face_left", Names(TouchStick.HeldPulled(new Vector2(-6, 6))), "inner, down and left");
         Expect.Equal("up", Names(TouchStick.HeldPulled(new Vector2(0, -9))), "inner, up");
         Expect.Equal("down", Names(TouchStick.HeldPulled(new Vector2(0, 9))), "inner, down");
-        Expect.Equal("left", Names(TouchStick.HeldPulled(new Vector2(-20, 0))), "middle, left");
+        Expect.Equal("left", Names(TouchStick.HeldPulled(new Vector2(-22, 0))), "middle, left");
         Expect.Equal("right,up", Names(TouchStick.HeldPulled(new Vector2(15, -15))), "middle, up and right");
         Expect.Equal("left,run", Names(TouchStick.HeldPulled(new Vector2(-38, 0))), "outer, left");
     }
@@ -94,7 +94,7 @@ public sealed class TouchChecks
         Expect.True(play.Samus.State is StandingState, $"the inner zone left her standing, in {play.Samus.State.GetType().Name}");
 
         int turned = play.Samus.Position.X.Whole;
-        play.TouchAt(stick, middle + new Vector2(-20, 0), 30);
+        play.TouchAt(stick, middle + new Vector2(-23, 0), 30);
         Expect.True(play.Samus.Position.X.Whole < turned, "the middle zone moved her left");
 
         play.Steps(20);
@@ -143,6 +143,40 @@ public sealed class TouchChecks
         play.TouchAt(stick, stick.Size / 2 + new Vector2(-200, 0), 40);
         Expect.True(play.Samus.Position.X.Whole < x - 40, $"slid off the stick, the finger still moved her left, from {x} to {play.Samus.Position.X.Whole}");
         Expect.True(play.Samus.Input.IsHeld(Actions.Run), "and all the way: she runs");
+    }
+
+    /// <summary>
+    /// With the touch controls shown, a fresh jump spinning toward a wall within reach jumps off it, turned from it, with
+    /// no press of the way away to ready the spin (#4853); with them off, the same presses spin on, as on the cartridge.
+    /// </summary>
+    [Check]
+    public void WithTouchControlsAJumpSpinningTowardAWallJumpsOffIt()
+    {
+        Expect.True(SpunAtWall(touch: true) is { State: WallJumpingState, Facing: Rebirth.Shared.Facing.Left },
+            "with the touch controls, she jumped off the wall, facing from it");
+        Expect.False(SpunAtWall(touch: false).State is WallJumpingState, "without them, she spun on");
+    }
+
+    /// <summary>
+    /// Samus run at a wall, spun into a jump toward it, and, once near it, her jump pressed again with the way toward it
+    /// held throughout: her state and the way she faces as the press is played, with the touch controls or without.
+    /// </summary>
+    private static (PlayerState State, Rebirth.Shared.Facing Facing) SpunAtWall(bool touch)
+    {
+        const int Wall = 24 * 16;
+        using var play = new GlitchPlay(GlitchRoom.Open("wall", 32, 16, (column, row) => row == 12 || column == 24), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right);
+        Game.Settings.PlayerSettings.TasSync.Set(play.Session.GameLayer, false);
+        play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchControls.Name] = touch ? "true" : "false";
+        play.Steps(5);
+        for (int update = 0; update < 60 && play.Samus.Position.X.Whole < Wall - 70; update++)
+            play.Step(GameAction.Right);
+        // Spun into the wall: carried until it stops her.
+        for (int update = 0; update < 60 && play.Samus.Position.X.Whole < Wall - 12; update++)
+            play.Step(GameAction.Right, GameAction.Jump);
+        play.Step(GameAction.Right);
+        Expect.True(play.Samus.State is SpinJumpingState, $"she spins at the wall, in {play.Samus.State.GetType().Name} at {play.Samus.Position}");
+        play.Step(GameAction.Right, GameAction.Jump);
+        return (play.Samus.State, play.Samus.Facing);
     }
 
     /// <summary>Until the player sets the scheme, the touch controls are MODERN (#4839).</summary>

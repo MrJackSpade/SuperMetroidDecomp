@@ -329,7 +329,9 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// <summary>
     /// Whether she jumps off a wall this update. A wall within reach on the side away from the direction held makes
     /// the spin ready from the next update, for as long as its ready picture lasts; ready, a fresh press of the jump
-    /// with the wall still there jumps off it.
+    /// with the wall still there jumps off it. With the touch controls shown, a fresh press of the jump as she spins
+    /// toward a wall within reach jumps off it at once, turned from it, with no press of the way away to ready the spin
+    /// (#4853): too hard on a touch screen. Not while play is held to the cartridge's.
     /// </summary>
     private OffWall JumpsOffWall(Player owner)
     {
@@ -342,34 +344,52 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         // ready frame starts the animation over.
         if (ready && _ready.IsOver && !IsOfWallJump)
             BeginPictures(samus, asChangeBegins: false);
-        if (!_looksForWalls || FeelForWall(owner, out Enemy? enemy) is not { } gap)
+
+        // With the touch controls, toward a wall: launched at once, turned from it, whether or not the spin looks for
+        // walls, as one held steadily toward the wall from the ground does not, and on a touch screen the stick is.
+        if (owner.JumpPressed && WallJumpsByTouch(samus)
+            && FeelForWall(owner, owner.Facing, out Enemy? ahead) is { } toward && toward < samus.WallJumpReachNow)
+        {
+            OffWall turned = Launch(owner, ahead);
+            if (turned != OffWall.No)
+                owner.TurnAround();
+            return turned;
+        }
+
+        if (!_looksForWalls || AwayFromHeld(owner) is not { } away || FeelForWall(owner, away, out Enemy? enemy) is not { } gap)
             return OffWall.No;
 
         // Ready, a fresh press of the jump launches her if the wall is nearer than her reach; something solid found
-        // at her reach's very end is felt but not jumped from. An enemy she launches from, solid or frozen, is
-        // shaken for a while where it is shown.
+        // at her reach's very end is felt but not jumped from.
         if (ready)
-        {
-            if (!owner.JumpPressed || gap >= ((Samus)owner).WallJumpReachNow)
-                return OffWall.No;
-
-            // The wall jump's taller body is fitted as the cartridge fits it: with room she launches; blocked above
-            // and below, where the fitting answers with the crouch, she takes the crouch; blocked otherwise she
-            // spins on.
-            string body = owner.FormOr(Player.Jumping);
-            string? answered = owner.FormAnsweredFor(body, aroundMiddle: true);
-            if (answered is null)
-                return OffWall.No;
-            if (answered != body)
-                return OffWall.NoRoom;
-            enemy?.ShakeFor(LaunchShakeUpdates);
-            return OffWall.Launched;
-        }
+            return !owner.JumpPressed || gap >= samus.WallJumpReachNow ? OffWall.No : Launch(owner, enemy);
 
         _ready = PictureCount.Begin(samus, samus.Values.WallJumpReadyPictures, asChangeBegins: false);
         _pictureLeft = 0;
         return OffWall.No;
     }
+
+    /// <summary>
+    /// Launches her off the wall, as far as her body lets her: the wall jump's taller body is fitted as the cartridge fits
+    /// it, so that with room she launches, blocked above and below, where the fitting answers with the crouch, she takes
+    /// the crouch, and blocked otherwise she spins on. An enemy she launches from, solid or frozen, is shaken for a while
+    /// where it is shown.
+    /// </summary>
+    private static OffWall Launch(Player owner, Enemy? from)
+    {
+        string body = owner.FormOr(Player.Jumping);
+        string? answered = owner.FormAnsweredFor(body, aroundMiddle: true);
+        if (answered is null)
+            return OffWall.No;
+        if (answered != body)
+            return OffWall.NoRoom;
+        from?.ShakeFor(LaunchShakeUpdates);
+        return OffWall.Launched;
+    }
+
+    /// <summary>Whether a jump spinning toward a wall jumps off it, as with the touch controls shown it does, unless play is held to the cartridge's (#4853).</summary>
+    private static bool WallJumpsByTouch(Samus samus) =>
+        Game.Settings.PlayerSettings.TouchControlsShown(samus.Room.Session.Settings) && !Game.Settings.CartridgePlay.Holds(samus.Room.Session);
 
     /// <summary>Shows the spin's first picture, held as long as her pictures are held as it begins.</summary>
     private void BeginPictures(Samus samus, bool asChangeBegins) =>
@@ -415,22 +435,21 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// <summary>For how many updates an enemy she launches a wall jump from is shown shaken.</summary>
     private const int LaunchShakeUpdates = 64;
 
+    /// <summary>The side away from the direction held, which the cartridge feels for a wall on: right when left is held, and otherwise left when right is; none with neither.</summary>
+    private static Facing? AwayFromHeld(Player owner) =>
+        owner.Input.IsHeld(GameAction.Left) ? Facing.Right : owner.Input.IsHeld(GameAction.Right) ? Facing.Left : null;
+
     /// <summary>
-    /// Feels for a wall as the cartridge does: by trying a move of her reach to the side away from the direction
-    /// held, to the right when left is held and otherwise to the left when right is. Returns the whole pixels
-    /// between her and what would stop that move, or null when nothing would or no direction is held. The trying
+    /// Feels for a wall as the cartridge does: by trying a move of her reach to <paramref name="side"/>. Returns the
+    /// whole pixels between her and what would stop that move, or null when nothing would. The trying
     /// leaves her where she is but for her part of a pixel: terrain that would stop her leaves it across as a stop
     /// against it would, and a solid she lies exactly against takes it away up and down. It is tried as her move across
     /// is made, as the cartridge's is: a block her body power breaks, as the screw attack does a bomb block, is broken
     /// by it and stops nothing.
     /// </summary>
-    private static int? FeelForWall(Player owner, out Enemy? enemy)
+    private static int? FeelForWall(Player owner, Facing side, out Enemy? enemy)
     {
         enemy = null;
-        bool left = owner.Input.IsHeld(GameAction.Left);
-        if (!left && !owner.Input.IsHeld(GameAction.Right))
-            return null;
-        Facing side = left ? Facing.Right : Facing.Left;
         MoveResult tried = owner.TryBodyAcross(side.Toward(Pixels.FromWhole(((Samus)owner).WallJumpReachNow)), owner.BodyMoves, out PixelPosition rest, clearsWay: true);
         if (!tried.Blocked)
             return null;

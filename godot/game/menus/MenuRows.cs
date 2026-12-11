@@ -16,7 +16,13 @@ namespace Game.Menus;
 public partial class MenuRows : Control
 {
     /// <summary>One row: its name, and whether it is a sub-item of the row above it.</summary>
-    public readonly record struct Row(string Name, bool Sub = false);
+    /// <param name="Name">The row's name.</param>
+    /// <param name="Sub">Whether it is a sub-item of the row above it.</param>
+    /// <param name="AtFoot">
+    /// Whether it stands at the foot of the page, in the last of its slots, apart from the rows above it, as the file
+    /// select's EXIT does (#4849); only the last rows of a page that shows all of them at once do.
+    /// </param>
+    public readonly record struct Row(string Name, bool Sub = false, bool AtFoot = false);
 
     /// <summary>Where a page's first row's slot stands down, under its heading.</summary>
     public const int PageFirstRowY = 40;
@@ -58,6 +64,9 @@ public partial class MenuRows : Control
         _valuesAt = values;
         _firstRowY = firstRowY;
         _bottom = bottom;
+        _footFrom = Array.FindIndex(_rows, row => row.AtFoot) is var foot and >= 0 ? foot : _rows.Length;
+        if (_rows.Skip(_footFrom).Any(row => !row.AtFoot) || (_footFrom < _rows.Length && _rows.Length > Fitting))
+            throw new ArgumentException("Only the last rows of a page that shows all its rows at once stand at its foot.", nameof(rows));
         Name = "Rows";
         MouseFilter = MouseFilterEnum.Ignore;
         _names = new Label[_rows.Length];
@@ -171,7 +180,11 @@ public partial class MenuRows : Control
         label.Position = OptionsMenuLook.PlaceOf(lettering, x, SlotY(row) + (SlotHeight - OptionsMenuLook.CellHeight(lettering)) / 2);
     }
 
-    private int SlotY(int row) => _firstRowY + (row - _top) * RowStep;
+    /// <summary>The first of the rows that stand at the page's foot, or past the last row where none does.</summary>
+    private readonly int _footFrom;
+
+    /// <summary>Where row <paramref name="row"/>'s slot stands down the screen: the rows at the foot in the page's last slots.</summary>
+    private int SlotY(int row) => _firstRowY + ((row >= _footFrom ? Fitting - (_rows.Length - row) : row) - _top) * RowStep;
 
     private OptionsMenuLook.Lettering LetteringOf(int row) => _rows[row].Sub ? OptionsMenuLook.Lettering.Small : OptionsMenuLook.Lettering.Large;
 

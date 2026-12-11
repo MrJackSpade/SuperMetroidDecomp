@@ -74,8 +74,9 @@ public partial class TouchOverlay : CanvasLayer
         if (laid.Scheme == Modern)
         {
             Add(new TouchStick { Name = "Stick" }, new Vector2(Edge + TouchStick.Reach, height - Edge - TouchStick.Reach));
-            Add(Button("SHOT", "touch_shot", 18, () => [GameAction.Attack]), new Vector2(width - Edge - 92, height - Edge - 22));
-            Add(Button("JUMP", "touch_jump", 22, () => [GameAction.Jump]), new Vector2(width - Edge - 26, height - Edge - 44));
+            // SHOT and JUMP half as large again as they were (#4851), about the same middles.
+            Add(Button("SHOT", "touch_shot", 27, () => [GameAction.Attack]), new Vector2(width - Edge - 92, height - Edge - 22));
+            Add(Button("JUMP", "touch_jump", 33, () => [GameAction.Jump]), new Vector2(width - Edge - 26, height - Edge - 44));
             return;
         }
 
@@ -305,10 +306,10 @@ public partial class TouchPad : ScreenControl
 public partial class TouchStick : ScreenControl
 {
     /// <summary>
-    /// How far from its middle the inner zone reaches (a fifth wider than it was, for aiming without moving, #4847), the
-    /// middle zone, and the stick itself, a finger beyond it pulling it all the way.
+    /// How far from its middle the inner zone reaches (a fifth wider, twice over, for aiming without moving: #4847,
+    /// #4852), the middle zone, and the stick itself, a finger beyond it pulling it all the way.
     /// </summary>
-    public const int Inner = 16, Middle = 28, Reach = 44;
+    public const int Inner = 19, Middle = 28, Reach = 44;
 
     /// <summary>How near its middle a finger holds nothing.</summary>
     private const int Still = 3;

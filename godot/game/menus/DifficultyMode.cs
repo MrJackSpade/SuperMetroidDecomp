@@ -53,7 +53,8 @@ public partial class DifficultyMode : GameMode
         _layer = layer;
         // Its heading wrapped in the cartridge's frame over its choices in the large white lettering, as the options' (#4458).
         layer.AddChild(OptionsMenuLook.Heading(Session, data, Session.Text.Get("difficulty_heading"), 0, OptionsMenuLook.ScreenWidth));
-        _rows = new MenuRows([.. Choices.Select(choice => new MenuRows.Row(Session.Text.Get(choice)))], OptionsMenuLook.NameX, values: null);
+        // BACK stands at the page's foot, below the description, as the file select's EXIT does (#4849).
+        _rows = new MenuRows([.. Choices.Select((choice, row) => new MenuRows.Row(Session.Text.Get(choice), AtFoot: row == BackRow))], OptionsMenuLook.NameX, values: null);
         layer.AddChild(_rows);
 
         PlaceCursor();

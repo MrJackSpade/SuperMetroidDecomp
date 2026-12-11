@@ -267,6 +267,11 @@ public partial class FxShots : Node
         ("t4834e_escapetimer_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
         ("pauseequip_t4834p_powerbombs_lang-brazilian_portuguese_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("savemap_t4834p_lang-brazilian_portuguese_at180", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 181),
+        ("difficulty_t4849_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("touch_t4851_modern_set-touch_controls=true+touch_scheme=MODERN_at30", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 31),
+        ("pit_t4850_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
+        ("pit_t4850_fogfar300_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
+        ("pit_t4850_fogfar3000_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
     ];
 
     private int _index = -1;
@@ -1476,6 +1481,17 @@ public partial class FxShots : Node
                 foreach (string pair in set.Groups[1].Value.Split('+'))
                     _loop.Session.Options.Settings[pair.Split('=')[0]] = pair.Split('=')[1].Replace('~', '/');
                 Game.Settings.ShownSettings.Apply(_loop.Session);
+            }
+
+            // A row "_fogfar<N>" has the fog drift N times as fast from its second update, so that seconds of it carry the fog
+            // as far as minutes of play do (#4850).
+            if (System.Text.RegularExpressions.Regex.Match(name, "_fogfar([0-9]+)") is { Success: true } fogFar && _frames == 2)
+            {
+                foreach (CanvasItem fogged in Everything(_loop).OfType<CanvasItem>().Where(item => item.Material is ShaderMaterial { Shader.Code: var code } && code.Contains("fbm(", StringComparison.Ordinal)))
+                {
+                    var look = (ShaderMaterial)fogged.Material;
+                    look.SetShaderParameter("drift", (Vector2)look.GetShaderParameter("drift") * int.Parse(fogFar.Groups[1].Value));
+                }
             }
 
             // A row "_msg-<message>" asks for that message on its 20th update.

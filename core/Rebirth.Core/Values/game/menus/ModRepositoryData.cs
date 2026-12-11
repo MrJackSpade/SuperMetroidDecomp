@@ -1,0 +1,32 @@
+namespace Rebirth.Values;
+
+/// <summary>
+/// A repository's version manifest, <c>Mods/mods.json</c> (#4860): each mod it holds, by its id, with the versions of it
+/// the repository holds and the game versions each is made for. A version's files are in <c>Mods/&lt;id&gt;/&lt;version&gt;/</c>.
+/// </summary>
+[Rebirth.Json.JsonSerializable]
+public sealed partial class ModRepositoryData
+{
+    /// <summary>Each mod, by its id.</summary>
+    public Dictionary<string, RepositoryModData> Mods { get; set; } = [];
+}
+
+/// <summary>A mod a repository holds: what it is, who made it, and its versions there.</summary>
+[Rebirth.Json.JsonSerializable]
+public sealed partial class RepositoryModData
+{
+    /// <summary>Its name, as the MODS page shows it.</summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>Who made it.</summary>
+    public string Author { get; set; } = "";
+
+    /// <summary>What it does, as the page shows it among its details; none for a mod that does not say.</summary>
+    public string? Description { get; set; }
+
+    /// <summary>
+    /// Each version the repository holds, to the game versions it is made for, a range written as NuGet writes one
+    /// (<see cref="ModManifestData.GameVersions"/>).
+    /// </summary>
+    public Dictionary<string, string> Versions { get; set; } = [];
+}

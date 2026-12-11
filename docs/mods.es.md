@@ -3,31 +3,37 @@
 [English](mods.md) · **Español**
 
 Un mod cambia lo que el juego muestra, reproduce o usa: sus imágenes, su música, sus sonidos, sus textos, sus filtros o
-los valores de los que está hecho su juego. Los mods se instalan, se activan y desactivan, se ordenan y se desinstalan
-en la página **MODS** de la pantalla de título. Se guardan en los datos propios del juego, así que una actualización del
-juego, y los recursos creados de nuevo a partir de tu ROM, los dejan tal como están.
+los valores de los que está hecho su juego. Los mods se buscan, se instalan, se activan y desactivan, se ordenan, se
+actualizan y se desinstalan en la página **MODS** de la pantalla de título. Se guardan en los datos propios del juego,
+así que una actualización del juego, y los recursos creados de nuevo a partir de tu ROM, los dejan tal como están.
 
-## Instalar un mod
+## La página MODS
 
 En la pantalla de título, elige **MODS**.
 
+- **INSTALLED** lista los mods que has instalado, de arriba abajo del orden, cada uno **ON** u **OFF**. Elige uno para
+  ver sus detalles, y:
+  - **ENABLED** lo activa o lo desactiva.
+  - **MOVE UP** y **MOVE DOWN** cambian su puesto en el orden. Un mod más arriba en la lista gana a los de debajo.
+  - **UPDATE**, para un mod de un repositorio, instala la versión más reciente de allí hecha para tu juego, si es más
+    nueva que la instalada.
+  - **UNINSTALL** lo quita.
+- **BROWSE** lista los mods que los repositorios ofrecen a tu juego: el repositorio propio del juego, siempre, y los que
+  añadas. Elige uno para ver sus detalles, e instálalo con **INSTALL**, actualízalo a una versión más nueva con
+  **UPDATE**, o quítalo con **UNINSTALL**.
+  - **SEARCH** reduce la lista a los mods cuyo nombre, autor o descripción contiene lo que escribas.
+  - **REPOSITORIES** lista los repositorios. **ADD REPOSITORY** pide un repositorio de GitHub, como
+    `propietario/repositorio` (también sirve una dirección `https://github.com/...`); elige uno que añadiste para
+    quitarlo con **REMOVE**. Los mods que instalaste de él se quedan.
 - **IMPORT** abre el selector de archivos de tu sistema. Elige el archivo de un mod (`.zip`), o una hoja de sprites de
   SpriteSomething (`.png`), que el juego convierte en un conjunto de sprites y instala como un mod propio.
-- **FROM GITHUB** pide un repositorio de GitHub, como `propietario/repositorio` (también sirve una dirección
-  `https://github.com/...`), e instala el mod que lleva su versión más reciente.
 
-Un mod instalado con el mismo id que uno ya instalado ocupa su lugar, y conserva su puesto en el orden y si está activado.
-Si un mod no se puede instalar, la página dice por qué, y lo que estaba instalado queda como estaba.
+Los detalles de un mod dan su versión y su autor, las versiones del juego para las que está hecho, el repositorio del
+que viene, si cambia el juego, y lo que hace.
 
-Elige un mod de la lista para ver sus propias opciones:
-
-- **ENABLED** lo activa o lo desactiva.
-- **MOVE UP** y **MOVE DOWN** cambian su puesto en el orden. Un mod más arriba en la lista gana a los de debajo.
-- **UPDATE**, para un mod cuyo manifiesto nombra su repositorio, instala la versión más reciente de allí si es más
-  nueva que la instalada.
-- **UNINSTALL** lo quita.
-
-No se descarga nada a menos que lo pidas.
+Un mod instalado con el mismo id que uno ya instalado ocupa su lugar, y conserva su puesto en el orden y si está
+activado. Si un mod no se puede instalar, la página dice por qué, y lo que estaba instalado queda como estaba. No se
+descarga nada a menos que lo pidas: un repositorio se lee cuando abres **BROWSE**.
 
 ## Cómo se ponen los mods sobre el juego
 
@@ -52,11 +58,79 @@ siguen activos con TAS SYNC:
 - filtros (`filters/`);
 - los colores de Samus (`samus/colours.json`), que da un conjunto de sprites.
 
-La página MODS dice CHANGES PLAY de un mod que lleva cualquier otra cosa.
+Los detalles de un mod dicen CHANGES PLAY de un mod que lleva cualquier otra cosa.
+
+## Versiones del juego
+
+Un mod dice para qué versiones del juego está hecho como NuGet escribe un rango de versiones:
+
+| Rango | Versiones del juego |
+| --- | --- |
+| `1.5.0` | la 1.5.0 y todas las posteriores |
+| `[1.5.0, 2.0.0)` | desde la 1.5.0, hasta la 2.0.0 sin incluirla |
+| `[1.5.0, 2.0.0]` | desde la 1.5.0 hasta la 2.0.0 |
+| `(, 2.0.0]` | hasta la 2.0.0 |
+| `[1.5.0]` | solo la 1.5.0 |
+
+Un corchete incluye su extremo, y un paréntesis lo deja fuera. Una versión de prueba va antes que su versión final, así
+que `1.5.0-test.3` va antes que `1.5.0`: escribe `1.5.0-test` para incluir también las versiones de prueba de la 1.5.0.
+**BROWSE** ofrece cada mod en su versión más reciente hecha para tu juego, e **IMPORT** instala solo un mod hecho para
+él. Un juego que hayas compilado tú no tiene versión, y acepta cualquier mod.
 
 ## Crear un mod
 
-Un mod es un zip. Sus archivos van en las mismas rutas que los recursos del juego, con un manifiesto, `mod.json`, en la
+Un mod es una carpeta de archivos que van en las mismas rutas que los recursos del juego. Para cambiar un archivo de
+datos, da solo los valores que cambias. Para cambiar la altura de un salto en el agua, por ejemplo, el
+`samus/samus.json` de un mod da solo ese valor dentro de sus `mediums`, y todos los demás valores del archivo siguen
+siendo los del juego.
+
+### Publicarlo en un repositorio
+
+Todo repositorio de GitHub guarda sus mods como el propio del juego, en una carpeta `Mods` en su raíz:
+
+```
+Mods/
+├── mods.json
+└── mi-mod/
+    ├── 1.0.0/
+    │   └── music/
+    │       └── crateria_arrival.pcm
+    └── 1.1.0/
+        └── music/
+            └── crateria_arrival.pcm
+```
+
+`Mods/mods.json`, el manifiesto de versiones del repositorio, nombra cada mod por su id, y cada versión suya con las
+versiones del juego para las que está hecha. Los archivos de una versión están en `Mods/<id>/<versión>/`.
+
+```json
+{
+  "mods": {
+    "mi-mod": {
+      "name": "Mi mod",
+      "author": "Yo",
+      "description": "La llegada a Crateria, tocada por una orquesta.",
+      "versions": {
+        "1.0.0": "[1.5.0, 1.6.0)",
+        "1.1.0": "1.6.0"
+      }
+    }
+  }
+}
+```
+
+- **id**: letras minúsculas, cifras, `-` y `_`, empezando por una letra o una cifra.
+- **name**, **author**, **description** (opcional): como los muestra la página MODS.
+- **versions**: cada versión, escrita como la escribe NuGet, con el rango de versiones del juego para las que está hecha.
+
+El juego lee el repositorio en su commit más reciente, y comprueba cada archivo que descarga con el hash que GitHub da de
+él. La carpeta de una versión no lleva `mod.json` (el juego escribe uno a partir del manifiesto de versiones), ni
+submódulos, ni archivos guardados con Git LFS. La carpeta [`Mods`](../Mods) del repositorio propio del juego tiene un
+ejemplo.
+
+### Compartirlo como archivo
+
+Para compartir un mod como archivo para **IMPORT**, comprime su carpeta en un zip con un manifiesto, `mod.json`, en la
 raíz del zip o en la raíz de su única carpeta:
 
 ```
@@ -66,35 +140,22 @@ mi-mod.zip
     └── crateria_arrival.pcm
 ```
 
-`mod.json`:
-
 ```json
 {
   "id": "mi-mod",
   "name": "Mi mod",
-  "version": "1.0",
+  "version": "1.0.0",
   "author": "Yo",
-  "game_versions": "1.4",
-  "source": "yo/mi-mod"
+  "description": "La llegada a Crateria, tocada por una orquesta.",
+  "game_versions": "[1.5.0, 1.6.0)",
+  "source": "yo/mis-mods"
 }
 ```
 
-- **id**: letras minúsculas, cifras, `-` y `_`, empezando por una letra o una cifra. Nombra la carpeta del mod; un mod
-  instalado con el mismo id sustituye al instalado.
-- **name**, **version**, **author**: como los muestra la página MODS. Hacen falta un nombre y una versión.
-- **game_versions**: las versiones del juego para las que está hecho el mod, como tú las escribas.
-- **source** (opcional): el repositorio de GitHub, `propietario/repositorio`, cuyas versiones llevan el mod, para que
-  **UPDATE** encuentre las más nuevas.
-
-Para cambiar un archivo de datos, da solo los valores que cambias. Para cambiar la altura de un salto en el agua, por
-ejemplo, el `samus/samus.json` de un mod da solo ese valor dentro de sus `mediums`, y todos los demás valores del archivo
-siguen siendo los del juego.
-
-## Publicar un mod en GitHub
-
-Cada versión (release) del repositorio lleva el mod como **exactamente un archivo `.zip`**. GitHub publica una suma
-SHA-256 de cada archivo de una versión, y el juego instala el zip solo si el archivo que descarga tiene esa suma.
-**UPDATE** instala una versión más nueva cuando la etiqueta de la versión más reciente es distinta de la instalada.
+- **version**: escrita como la escribe NuGet.
+- **game_versions**: el rango de versiones del juego para las que está hecho.
+- **source** (opcional): el repositorio de GitHub cuya carpeta `Mods` lleva el mod, para que **UPDATE** encuentre allí
+  versiones más nuevas.
 
 ## Tipos de mods
 

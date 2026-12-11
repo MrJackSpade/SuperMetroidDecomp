@@ -5,16 +5,19 @@ using HttpClient = Godot.HttpClient;
 namespace Game.Menus;
 
 /// <summary>
-/// Asks GitHub for what the game reads of it: the project's releases (<see cref="ReleaseCheck"/>), and a mod's release
-/// and its archive (#4860). Each request goes through Godot's own HTTP and TLS, not .NET's: on Android the game is .NET
+/// Asks GitHub for what the game reads of it: the project's releases (<see cref="ReleaseCheck"/>), and the mods a
+/// repository holds and their files (<see cref="ModRepository"/>, #4860). Each request goes through Godot's own HTTP and TLS, not .NET's: on Android the game is .NET
 /// compiled for linux-bionic, whose TLS loads OpenSSL's libssl, which Android gives no app, and it aborts the game where
 /// it finds none (#4794). It is worked on as each of the tree's frames is drawn, as Godot's own HTTP requests are, so
-/// nothing waits for it. A redirect, as GitHub answers for a release's file, is followed to where it points.
+/// nothing waits for it. A redirect, as GitHub answers for a repository renamed, is followed to where it points.
 /// </summary>
 public static class GitHub
 {
     /// <summary>GitHub's API.</summary>
     public const string Api = "https://api.github.com";
+
+    /// <summary>The project's own repository: its releases, and its base mods (<see cref="ModRepository"/>).</summary>
+    public const string Project = "MrJackSpade/SuperMetroidDecomp";
 
     /// <summary>What the game says of itself and of the answer it wants.</summary>
     private static readonly string[] Headers = ["User-Agent: SuperMetroidRebirth", "Accept: application/vnd.github+json"];

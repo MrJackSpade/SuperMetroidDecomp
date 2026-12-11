@@ -3,31 +3,36 @@
 **English** · [Español](mods.es.md)
 
 A mod changes what the game shows, plays or uses: its pictures, music, sounds, words, filters, or the values its play
-is made of. Mods are installed, switched on and off, ordered and uninstalled on the **MODS** page of the title screen.
-They are kept in the game's own data, so an update of the game, and the assets being made again from your ROM, leave
-them as they are.
+is made of. Mods are found, installed, switched on and off, ordered, updated and uninstalled on the **MODS** page of the
+title screen. They are kept in the game's own data, so an update of the game, and the assets being made again from your
+ROM, leave them as they are.
 
-## Installing a mod
+## The MODS page
 
 On the title screen, choose **MODS**.
 
+- **INSTALLED** lists the mods you have installed, from the top of the order down, each **ON** or **OFF**. Choose one
+  for its details, and:
+  - **ENABLED** switches it on or off.
+  - **MOVE UP** and **MOVE DOWN** change its place in the order. A mod higher in the list wins over the mods below it.
+  - **UPDATE**, for a mod from a repository, installs the newest version there made for your game, if it is newer than
+    the one installed.
+  - **UNINSTALL** takes it away.
+- **BROWSE** lists the mods the repositories offer your game: the game's own repository, always, and those you add.
+  Choose one for its details, and **INSTALL** it, **UPDATE** it to a newer version, or **UNINSTALL** it.
+  - **SEARCH** narrows the list to the mods whose name, maker or description holds what you type.
+  - **REPOSITORIES** lists the repositories. **ADD REPOSITORY** asks for a GitHub repository, as `owner/repository` (a
+    `https://github.com/...` address works too); choose one you added to **REMOVE** it. The mods you installed from it
+    stay.
 - **IMPORT** opens your system's file chooser. Choose a mod's archive (`.zip`), or a SpriteSomething sprite sheet
   (`.png`), which the game makes into a sprite set and installs as a mod of its own.
-- **FROM GITHUB** asks for a GitHub repository, as `owner/repository` (a `https://github.com/...` address works too),
-  and installs the mod its newest release carries.
+
+A mod's details give its version and maker, the game versions it is made for, the repository it is from, whether it
+changes play, and what it does.
 
 A mod installed under the same id as one already installed takes its place, keeping its place in the order and whether
-it is switched on. If a mod cannot be installed, the page says why, and what was installed stays as it was.
-
-Choose a mod in the list for its own rows:
-
-- **ENABLED** switches it on or off.
-- **MOVE UP** and **MOVE DOWN** change its place in the order. A mod higher in the list wins over the mods below it.
-- **UPDATE**, for a mod whose manifest names its repository, installs the newest release there if it is newer than
-  the one installed.
-- **UNINSTALL** takes it away.
-
-Nothing is downloaded unless you ask.
+it is switched on. If a mod cannot be installed, the page says why, and what was installed stays as it was. Nothing is
+downloaded unless you ask: a repository is read when you open **BROWSE**.
 
 ## How mods are laid over the game
 
@@ -51,12 +56,78 @@ then. A mod is only look or sound when every file in it is one of these, and onl
 - filters (`filters/`);
 - Samus's colours (`samus/colours.json`), which a sprite set gives.
 
-The MODS page says CHANGES PLAY of a mod that holds anything else.
+A mod's details say CHANGES PLAY of a mod that holds anything else.
+
+## Game versions
+
+A mod says which game versions it is made for as NuGet writes a range of versions:
+
+| Range | Game versions |
+| --- | --- |
+| `1.5.0` | 1.5.0 and every later one |
+| `[1.5.0, 2.0.0)` | from 1.5.0, up to but not 2.0.0 |
+| `[1.5.0, 2.0.0]` | from 1.5.0 to 2.0.0 |
+| `(, 2.0.0]` | up to 2.0.0 |
+| `[1.5.0]` | 1.5.0 alone |
+
+A square bracket takes its end in, and a round one leaves it out. A test version comes before its release, so
+`1.5.0-test.3` is before `1.5.0`: write `1.5.0-test` to take in 1.5.0's test versions too. **BROWSE** offers each mod at
+its newest version made for your game, and **IMPORT** installs only a mod made for it. A game you built yourself has no
+version, and takes every mod.
 
 ## Making a mod
 
-A mod is a zip. Its files lie at the same paths as the game's assets do, with a manifest, `mod.json`, at the top of the
-zip, or at the top of its one folder:
+A mod is a folder of files that lie at the same paths as the game's assets do. To change a data file, give only the
+values you change. To change a jump's height in water, for one, a mod's `samus/samus.json` gives just that value inside
+its `mediums`, and every other value of the file stays the game's.
+
+### Publishing it in a repository
+
+Every GitHub repository holds its mods as the game's own does, in a folder `Mods` at its top:
+
+```
+Mods/
+├── mods.json
+└── my-mod/
+    ├── 1.0.0/
+    │   └── music/
+    │       └── crateria_arrival.pcm
+    └── 1.1.0/
+        └── music/
+            └── crateria_arrival.pcm
+```
+
+`Mods/mods.json`, the repository's version manifest, names each mod by its id, and each version of it with the game
+versions it is made for. A version's files are in `Mods/<id>/<version>/`.
+
+```json
+{
+  "mods": {
+    "my-mod": {
+      "name": "My Mod",
+      "author": "Me",
+      "description": "Crateria's arrival, played by an orchestra.",
+      "versions": {
+        "1.0.0": "[1.5.0, 1.6.0)",
+        "1.1.0": "1.6.0"
+      }
+    }
+  }
+}
+```
+
+- **id**: lower-case letters, figures, `-` and `_`, beginning with a letter or figure.
+- **name**, **author**, **description** (optional): as the MODS page shows them.
+- **versions**: each version, written as NuGet writes one, to the range of game versions it is made for.
+
+The game reads the repository at its newest commit, and checks every file it downloads against the hash GitHub gives of
+it. A version's folder holds no `mod.json` (the game writes one from the version manifest), no submodules and no files
+kept by Git LFS. The game's own repository's [`Mods`](../Mods) folder holds an example.
+
+### Sharing it as a file
+
+To share a mod as a file for **IMPORT**, zip its folder with a manifest, `mod.json`, at the top of the zip, or at the
+top of its one folder:
 
 ```
 my-mod.zip
@@ -65,34 +136,22 @@ my-mod.zip
     └── crateria_arrival.pcm
 ```
 
-`mod.json`:
-
 ```json
 {
   "id": "my-mod",
   "name": "My Mod",
-  "version": "1.0",
+  "version": "1.0.0",
   "author": "Me",
-  "game_versions": "1.4",
-  "source": "me/my-mod"
+  "description": "Crateria's arrival, played by an orchestra.",
+  "game_versions": "[1.5.0, 1.6.0)",
+  "source": "me/my-mods"
 }
 ```
 
-- **id**: lower-case letters, figures, `-` and `_`, beginning with a letter or figure. It names the mod's folder; a mod
-  installed with the same id replaces the one installed.
-- **name**, **version**, **author**: as the MODS page shows them. A name and a version are needed.
-- **game_versions**: the game versions the mod is made for, as you write them.
-- **source** (optional): the GitHub repository, `owner/repository`, whose releases carry the mod, so that **UPDATE**
-  can find newer ones.
-
-To change a data file, give only the values you change. To change a jump's height in water, for one, a mod's
-`samus/samus.json` gives just that value inside its `mediums`, and every other value of the file stays the game's.
-
-## Publishing a mod on GitHub
-
-Each release of the repository carries the mod as **exactly one `.zip` file**. GitHub publishes a SHA-256 checksum of
-every file of a release, and the game installs the zip only if the file it downloads has that checksum. **UPDATE**
-installs a newer release when the newest release's tag differs from the one installed.
+- **version**: written as NuGet writes one.
+- **game_versions**: the range of game versions it is made for.
+- **source** (optional): the GitHub repository whose `Mods` folder holds the mod, so that **UPDATE** can find newer
+  versions there.
 
 ## Kinds of mods
 

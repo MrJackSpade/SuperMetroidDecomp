@@ -10,46 +10,77 @@ using Godot;
 namespace Game.Menus;
 
 /// <summary>
-/// The page of mods (#4860), MODS on the title's own menu, in the look of the Godot game's own menus
-/// (<see cref="OptionsMenuLook"/>). It lists the mods installed (<see cref="InstalledMods"/>) in the player's order, each
-/// switched ON or OFF, and below them IMPORT, FROM GITHUB and BACK:
+/// The page of mods (#4860), MODS on the title's own menu, a mod manager in the look of the Godot game's own menus
+/// (<see cref="OptionsMenuLook"/>): INSTALLED, BROWSE, IMPORT and BACK.
 /// <list type="bullet">
-/// <item>IMPORT opens the system's file chooser for a mod's archive (a zip) to install, or a SpriteSomething sprite sheet
-/// (a PNG), which is made into a sprite set and installed as a mod of its own.</item>
-/// <item>FROM GITHUB asks for a GitHub repository, <c>owner/repository</c>, and installs the mod its newest release
-/// carries: the release's one zip, checked against the SHA-256 GitHub publishes for it.</item>
+/// <item>INSTALLED lists the mods installed (<see cref="InstalledMods"/>) in the player's order, each switched ON or OFF.
+/// A mod chosen shows its details, and rows to switch it, move it in the order, update it from the repository it came
+/// from, and uninstall it.</item>
+/// <item>BROWSE lists the mods the repositories offer the running game (<see cref="ModRepository"/>): the project's own,
+/// always, and those the player added. SEARCH narrows the list to the mods whose name, maker, id or description holds what
+/// is typed, and REPOSITORIES adds and removes the player's. A mod chosen shows its details, and INSTALL, UPDATE where a
+/// newer version than the one installed is offered, and UNINSTALL.</item>
+/// <item>IMPORT opens the system's file chooser for a mod's archive (a zip) made for the running game, or a SpriteSomething
+/// sprite sheet (a PNG), which is made into a sprite set and installed as a mod of its own.</item>
 /// </list>
-/// A mod chosen opens its own rows: ENABLED, MOVE UP and MOVE DOWN in the order, UPDATE from the repository its manifest
-/// names (where it names one) to the newest release there, UNINSTALL, and BACK. Beneath the rows, a line or two say what
-/// the mod the cursor is on is, what is under way, and what came of it; a failure says why and leaves what was installed
-/// as it was. Whatever changes the mods lays them again over the assets at once (<see cref="ShownSettings.Apply"/>).
-/// Nothing is downloaded but as the player asks. Cancel, or BACK, goes back; from the list, to the title at its rest. The
-/// pointer marks the row it moves onto and chooses the one it presses (#4627), and a tap flashes what it takes (#4838).
+/// Beneath the rows, a line or two say what the row the cursor is on is, what is under way, and what came of it; a failure
+/// says why and leaves what was installed as it was. Whatever changes the mods lays them again over the assets at once
+/// (<see cref="ShownSettings.Apply"/>). Nothing is downloaded but as the player asks: a repository is read as BROWSE opens.
+/// Cancel, or BACK, goes back a page; from the first, to the title at its rest. The pointer marks the row it moves onto and
+/// chooses the one it presses (#4627), and a tap flashes what it takes (#4838).
 /// </summary>
 public partial class ModsMode : GameMode
 {
     /// <summary>Where the values stand across, where the rows end, and where the lines beneath them stand and how far apart.</summary>
     private const int ValueX = 200, RowsBottom = 184, LinesY = 192, LineStep = 10;
 
-    /// <summary>How many characters of the small lettering fit across the screen, and of a mod's name before its value.</summary>
-    private const int LineLetters = OptionsMenuLook.ScreenWidth / OptionsMenuLook.CellWidth, NameLetters = (ValueX - OptionsMenuLook.NameX) / OptionsMenuLook.CellWidth - 1;
+    /// <summary>Where a mod's details stand, how many lines of them, and where the rows under them begin.</summary>
+    private const int DetailsX = 16, DetailsY = MenuRows.PageFirstRowY, DetailLines = 6, DetailRowsY = DetailsY + DetailLines * LineStep + 4;
+
+    /// <summary>
+    /// How many characters fit: of the small lettering across the screen, and of its details; of a row's name before its
+    /// value, and of one with none; and of a heading.
+    /// </summary>
+    private const int LineLetters = OptionsMenuLook.ScreenWidth / OptionsMenuLook.CellWidth, DetailLetters = LineLetters - 2 * DetailsX / OptionsMenuLook.CellWidth,
+        NameLetters = (ValueX - OptionsMenuLook.NameX) / OptionsMenuLook.CellWidth - 1, WideLetters = (OptionsMenuLook.ScreenWidth - OptionsMenuLook.NameX) / OptionsMenuLook.CellWidth - 1,
+        HeadingLetters = LineLetters - 4;
+
+    /// <summary>The pages.</summary>
+    private enum Page
+    {
+        Top,
+        Installed,
+        InstalledMod,
+        Browse,
+        Offered,
+        Repositories,
+        Repository,
+    }
 
     /// <summary>What a row does.</summary>
     private enum Act
     {
-        OpenMod,
+        Installed,
+        Browse,
         Import,
-        FromGitHub,
         Back,
+        OpenInstalled,
         Switch,
         MoveUp,
         MoveDown,
         Update,
         Uninstall,
+        Search,
+        Repositories,
+        OpenOffered,
+        Install,
+        OpenRepository,
+        AddRepository,
+        RemoveRepository,
     }
 
-    /// <summary>A row: what it does, and on the list, the mod it opens.</summary>
-    private readonly record struct Row(Act Act, string? Mod = null);
+    /// <summary>A row: what it does, and what it names: a mod installed, a mod offered, or a repository.</summary>
+    private readonly record struct Row(Act Act, string? Key = null);
 
     private OptionsMenuData? _data;
     private ScreenLayer? _layer;
@@ -60,21 +91,30 @@ public partial class ModsMode : GameMode
     private Func<GameMode>? _afterFade;
     private readonly TapTake _tapTake = new();
     private readonly List<Label> _lines = [];
+    private readonly List<Label> _details = [];
 
-    /// <summary>The rows shown, and the one the cursor is on.</summary>
+    /// <summary>The page shown, what it is of (a mod installed's id, a mod offered's key, a repository), its rows, and the one the cursor is on.</summary>
+    private Page _page;
+    private string? _key;
     private Row[] _shown = [];
     private int _row;
 
-    /// <summary>The mod whose rows are shown; null while the list is.</summary>
-    private string? _mod;
+    /// <summary>The version of the game running; null for a developer's build, which every mod is made for.</summary>
+    private NuGetVersion? _running;
+
+    /// <summary>The mods the repositories offer, once read; null until BROWSE reads them, and again when the repositories change.</summary>
+    private IReadOnlyList<RepositoryMod>? _offered;
+
+    /// <summary>What BROWSE is narrowed to; empty for every mod.</summary>
+    private string _search = "";
 
     /// <summary>What was last done, said beneath the rows until the cursor moves; null for what the cursor's row is.</summary>
     private string? _said;
 
-    /// <summary>The work under way (an install, a download), whose end says what came of it; null while none is.</summary>
-    private Task<string>? _work;
+    /// <summary>The work under way (an install, a download), whose end gives what the page does with what came of it; null while none is.</summary>
+    private Task<Action>? _work;
 
-    /// <summary>Where the repository is typed, while FROM GITHUB asks for one.</summary>
+    /// <summary>Where words are typed, while a repository or a search is asked for.</summary>
     private LineEdit? _entry;
 
     private InstalledMods Mods => Session.Mods;
@@ -82,11 +122,12 @@ public partial class ModsMode : GameMode
     /// <inheritdoc/>
     protected override void Enter()
     {
+        _running = NuGetVersion.Running();
         OptionsMenuData data = _data = new OptionsMenuData();
         Session.Content.ReadData(OptionsMenuLook.DataFile, data.Deserialize);
         (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
         (_layer, _cursor) = (layer, cursor);
-        ShowRows(0);
+        Open(Page.Top, null, 0);
         _fade = new ScreenFade { Name = "Fade", Layer = 20, Levels = data.FadeLevels };
         AddChild(_fade);
         _fade.FadeIn(_fade.Levels);
@@ -106,7 +147,7 @@ public partial class ModsMode : GameMode
             return then();
         }
 
-        // While work is under way, or a repository is typed, the page waits for it.
+        // While work is under way, or words are typed, the page waits for it.
         if (_work is { } work)
         {
             if (work.IsCompleted)
@@ -147,67 +188,165 @@ public partial class ModsMode : GameMode
     {
         switch (row.Act)
         {
-            case Act.OpenMod:
-                _mod = row.Mod;
-                _said = null;
-                ShowRows(0);
+            case Act.Installed:
+                Open(Page.Installed, null, 0);
                 return;
-            case Act.Back:
-                GoBack();
+            case Act.Browse:
+                Open(Page.Browse, null, 0);
+                if (_offered is null)
+                    Begin(Browse());
                 return;
             case Act.Import:
                 ChooseFile();
                 return;
-            case Act.FromGitHub:
-                AskRepository();
+            case Act.Back:
+                GoBack();
+                return;
+            case Act.OpenInstalled:
+                Open(Page.InstalledMod, row.Key, 0);
                 return;
             case Act.Switch:
-                InstalledMod shown = Mods.Find(ModShown());
+                InstalledMod shown = Mods.Find(KeyShown());
                 Mods.Switch(shown.Id, !shown.On);
                 Changed(null);
                 return;
             case Act.MoveUp:
             case Act.MoveDown:
-                Mods.Move(ModShown(), row.Act == Act.MoveUp ? -1 : 1);
+                Mods.Move(KeyShown(), row.Act == Act.MoveUp ? -1 : 1);
                 Changed(null);
                 return;
+            case Act.Update when _page == Page.InstalledMod:
+                InstalledMod updated = Mods.Find(KeyShown());
+                Begin(Then(ModRepository.Update(Mods, updated, _running, GetTree()), mod => Changed(mod is null ? Session.Text.Get("mods_up_to_date") : Installed(mod))));
+                return;
             case Act.Update:
-                InstalledMod updated = Mods.Find(ModShown());
-                Begin(InstallFromGitHub(updated.Manifest.Source ?? throw new InvalidOperationException("UPDATE is offered for a mod with no source."), updated.Release));
+            case Act.Install:
+                Begin(Then(ModRepository.Install(Mods, OfferedShown(), GetTree()), mod => Changed(Installed(mod))));
                 return;
             case Act.Uninstall:
-                InstalledMod gone = Mods.Find(ModShown());
-                Mods.Uninstall(gone.Id);
-                _mod = null;
-                Changed(Session.Text.Get("mods_uninstalled", ("name", NameOf(gone))));
+                string id = _page == Page.InstalledMod ? KeyShown() : OfferedShown().Id;
+                string name = NameOf(Mods.Find(id).Manifest);
+                Mods.Uninstall(id);
+                if (_page == Page.InstalledMod)
+                    _page = Page.Installed;
+                Changed(Session.Text.Get("mods_uninstalled", ("name", name)));
+                return;
+            case Act.Search:
+                Ask("Search", Session.Text.Get("mods_search_prompt"), _search, typed =>
+                {
+                    _search = typed.Trim();
+                    Open(Page.Browse, null, 0);
+                });
+                return;
+            case Act.Repositories:
+                Open(Page.Repositories, null, 0);
+                return;
+            case Act.OpenOffered:
+                Open(Page.Offered, row.Key, 0);
+                return;
+            case Act.OpenRepository:
+                Open(Page.Repository, row.Key, 0);
+                return;
+            case Act.AddRepository:
+                Ask("Repository", Session.Text.Get("mods_repository"), "", typed => Begin(AddRepository(RepositoryOf(typed))));
+                return;
+            case Act.RemoveRepository:
+                string removed = KeyShown();
+                Mods.RemoveSource(removed);
+                _offered = null;
+                _page = Page.Repositories;
+                Changed(Session.Text.Get("mods_removed", ("repository", removed.ToUpperInvariant())));
                 return;
         }
     }
 
-    /// <summary>Goes back: from a mod's rows to the list, the cursor on it; from the list to the title at its rest.</summary>
+    /// <summary>Goes back a page, the cursor on what it came from; from the first page, to the title at its rest.</summary>
     private ModsMode GoBack()
     {
         Sound(menu => menu.SelectSound);
-        if (_mod is { } mod)
+        string? from = _key;
+        Row[] Rows(Page page) => RowsOf(page, null);
+        int At(Page page, Func<Row, bool> came) => Math.Max(0, Array.FindIndex(Rows(page), row => came(row)));
+        switch (_page)
         {
-            _mod = null;
-            _said = null;
-            ShowRows(Math.Max(0, Array.FindIndex(ListRows(), row => row.Mod == mod)));
-            return this;
+            case Page.Top:
+                ScreenFade fade = _fade ?? throw NotShown();
+                fade.FadeOut(fade.Levels);
+                _afterFade = static () => new TitleMode(TitleMode.Beginning.FromMods);
+                return this;
+            case Page.Installed:
+                Open(Page.Top, null, At(Page.Top, row => row.Act == Act.Installed));
+                return this;
+            case Page.InstalledMod:
+                Open(Page.Installed, null, At(Page.Installed, row => row.Key == from));
+                return this;
+            case Page.Browse:
+                Open(Page.Top, null, At(Page.Top, row => row.Act == Act.Browse));
+                return this;
+            case Page.Offered:
+                Open(Page.Browse, null, At(Page.Browse, row => row.Key == from));
+                return this;
+            case Page.Repositories:
+                Open(Page.Browse, null, At(Page.Browse, row => row.Act == Act.Repositories));
+                if (_offered is null)
+                    Begin(Browse());
+                return this;
+            default:
+                Open(Page.Repositories, null, At(Page.Repositories, row => row.Key == from));
+                return this;
         }
-
-        ScreenFade fade = _fade ?? throw NotShown();
-        fade.FadeOut(fade.Levels);
-        _afterFade = static () => new TitleMode(TitleMode.Beginning.FromMods);
-        return this;
     }
 
-    /// <summary>Lays the mods again over the assets, as they now are, and shows the rows again, saying <paramref name="said"/>.</summary>
+    /// <summary>Shows <paramref name="page"/>, of <paramref name="key"/>, the cursor on <paramref name="row"/>; what was said goes.</summary>
+    private void Open(Page page, string? key, int row)
+    {
+        (_page, _key, _said) = (page, key, null);
+        ShowRows(row);
+    }
+
+    /// <summary>Lays the mods again over the assets, as they now are, and shows the page again, saying <paramref name="said"/>.</summary>
     private void Changed(string? said)
     {
         ShownSettings.Apply(Session);
         _said = said;
-        ShowRows(_mod is null ? Math.Min(_row, ListRows().Length - 1) : _row);
+        ShowRows(_row);
+    }
+
+    /// <summary>Reads the mods every repository offers: the project's, then the player's, in the order they were added.</summary>
+    private async Task<Action> Browse()
+    {
+        var offered = new List<RepositoryMod>();
+        foreach (string repository in Repositories())
+            offered.AddRange((await ModRepository.List(repository, _running, GetTree())).Mods);
+        return () =>
+        {
+            _offered = offered;
+            _said = null;
+            ShowRows(_row);
+        };
+    }
+
+    /// <summary>Reads <paramref name="repository"/>, and adds it, as GitHub writes its name, to the places mods are found in.</summary>
+    private async Task<Action> AddRepository(string repository)
+    {
+        (string found, _) = await ModRepository.List(repository, _running, GetTree());
+        return () =>
+        {
+            if (!Repositories().Contains(found, StringComparer.OrdinalIgnoreCase))
+                Mods.AddSource(found);
+            _offered = null;
+            Changed(Session.Text.Get("mods_added", ("repository", found.ToUpperInvariant())));
+        };
+    }
+
+    /// <summary>The repositories mods are found in: the project's, always, then the player's.</summary>
+    private IEnumerable<string> Repositories() => [GitHub.Project, .. Mods.Sources];
+
+    /// <summary>Work that ends by doing <paramref name="then"/> with what <paramref name="work"/> gives.</summary>
+    private static async Task<Action> Then<T>(Task<T> work, Action<T> then)
+    {
+        T done = await work;
+        return () => then(done);
     }
 
     /// <summary>Opens the system's file chooser for a mod's archive or a sprite sheet to install.</summary>
@@ -219,7 +358,10 @@ public partial class ModsMode : GameMode
             Say(Session.Text.Get("menu_chooser_failed", ("error", $"{shown}")));
     }
 
-    /// <summary>Installs the file the player chose, apart from play: an archive as it is, a sprite sheet as the sprite set it makes.</summary>
+    /// <summary>
+    /// Installs the file the player chose, apart from play: an archive as it is, where it is made for the running game; a
+    /// sprite sheet as the sprite set it makes.
+    /// </summary>
     private void FileChosen(bool chose, string[] files, int filter)
     {
         if (!chose || files.Length == 0)
@@ -233,43 +375,82 @@ public partial class ModsMode : GameMode
             return;
         }
 
+        NuGetVersion? running = _running;
         if (files[0].EndsWith(".png", StringComparison.OrdinalIgnoreCase))
         {
-            Rebirth.Values.ModManifestData manifest = SpriteManifest(files[0]);
-            Begin(Task.Run(() => Installed(Mods.InstallMade(manifest, folder => SamusSpriteImport.Make(bytes, ContentLibrary.ForProject(), folder)))));
+            string manifest = SpriteManifest(files[0]).Serialize();
+            Begin(Then(Task.Run(() => Mods.Install(folder =>
+            {
+                SamusSpriteImport.Make(bytes, ContentLibrary.ForProject(), folder);
+                File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), manifest);
+            })), mod => Changed(Installed(mod))));
         }
         else
-            Begin(Task.Run(() => Installed(Mods.Install(bytes, release: null))));
+        {
+            Begin(Then(Task.Run(() => Mods.Install(folder =>
+            {
+                InstalledMods.Unpack(bytes, folder);
+                MadeFor(InstalledMods.ManifestOf(File.ReadAllText(Path.Combine(folder, InstalledMods.ManifestFile))), running);
+            })), mod => Changed(Installed(mod))));
+        }
+    }
+
+    /// <summary>
+    /// Checks that the mod <paramref name="manifest"/> describes gives its version as NuGet writes one, and is made for a
+    /// game of version <paramref name="running"/>.
+    /// </summary>
+    /// <exception cref="InvalidDataException">Its version is not a version, its game versions are not a range, or they do not take that version in.</exception>
+    private static void MadeFor(Rebirth.Values.ModManifestData manifest, NuGetVersion? running)
+    {
+        VersionRange range;
+        try
+        {
+            NuGetVersion.Parse(manifest.Version);
+            range = VersionRange.Parse(manifest.GameVersions);
+        }
+        catch (FormatException wrong)
+        {
+            throw new InvalidDataException($"The mod's {InstalledMods.ManifestFile} is wrong: {wrong.Message}", wrong);
+        }
+
+        if (!range.Takes(running))
+            throw new InvalidDataException($"{manifest.Name} is made for game versions {range}, not {running}.");
     }
 
     /// <summary>
     /// The manifest of the sprite set made from the sheet at <paramref name="file"/>: named for the sheet, its id the sheet's
-    /// name in lower case with whatever an id cannot hold made '-', after "sprite-".
+    /// name in lower case with whatever an id cannot hold made '-', after "sprite-", made for every game version.
     /// </summary>
     private static Rebirth.Values.ModManifestData SpriteManifest(string file)
     {
         string name = Path.GetFileNameWithoutExtension(Uri.UnescapeDataString(file[(file.LastIndexOfAny(['/', '\\']) + 1)..]));
         string id = new([.. name.ToLowerInvariant().Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '-')]);
-        return new Rebirth.Values.ModManifestData { Id = $"sprite-{id}", Name = name, Version = "1" };
+        return new Rebirth.Values.ModManifestData { Id = $"sprite-{id}", Name = name, Version = "1", GameVersions = "0" };
     }
 
-    /// <summary>Shows where the repository is typed, beneath the rows; typed and entered, its mod is installed, and cancel puts it away.</summary>
-    private void AskRepository()
+    /// <summary>
+    /// Asks for words, saying <paramref name="prompt"/>, beneath the rows, <paramref name="typed"/> already there; entered,
+    /// they go to <paramref name="entered"/>, and cancel puts the asking away.
+    /// </summary>
+    private void Ask(string name, string prompt, string typed, Action<string> entered)
     {
         ScreenLayer layer = _layer ?? throw NotShown();
-        Say(Session.Text.Get("mods_repository"));
-        LineEdit entry = _entry = OptionsMenuLook.Entry("Repository", OptionsMenuLook.NameX, LinesY + LineStep, OptionsMenuLook.ScreenWidth - 2 * OptionsMenuLook.NameX);
-        entry.TextSubmitted += typed =>
+        Say(prompt);
+        LineEdit entry = _entry = OptionsMenuLook.Entry(name, OptionsMenuLook.NameX / 2, LinesY + LineStep, OptionsMenuLook.ScreenWidth - OptionsMenuLook.NameX);
+        entry.Text = typed.ToUpperInvariant();
+        entry.CaretColumn = entry.Text.Length;
+        entry.TextSubmitted += words =>
         {
             PutEntryAway();
-            Begin(InstallFromGitHub(RepositoryOf(typed), installed: null));
+            _said = null;
+            entered(words);
         };
         entry.GuiInput += pressed =>
         {
             if (pressed.IsActionPressed("ui_cancel"))
             {
                 PutEntryAway();
-                ShowLines();
+                Say(null);
             }
         };
         layer.AddChild(entry);
@@ -295,60 +476,102 @@ public partial class ModsMode : GameMode
         return repository.TrimEnd('/');
     }
 
-    /// <summary>
-    /// Installs the mod the newest release of <paramref name="repository"/> carries (<see cref="ModRelease.InstallNewest"/>),
-    /// saying what came of it: the mod installed, or that the release installed is the newest.
-    /// </summary>
-    private async Task<string> InstallFromGitHub(string repository, string? installed) =>
-        await ModRelease.InstallNewest(Mods, repository, installed, GetTree()) is { } mod ? Installed(mod) : Session.Text.Get("mods_up_to_date");
-
     /// <summary>What is said of a mod installed.</summary>
-    private string Installed(InstalledMod mod) => Session.Text.Get("mods_installed", ("name", NameOf(mod)), ("version", mod.Manifest.Version.ToUpperInvariant()));
+    private string Installed(InstalledMod mod) => Session.Text.Get("mods_installed", ("name", NameOf(mod.Manifest)), ("version", mod.Manifest.Version.ToUpperInvariant()));
 
     /// <summary>Begins <paramref name="work"/>, saying so until it ends.</summary>
-    private void Begin(Task<string> work)
+    private void Begin(Task<Action> work)
     {
         _work = work;
         Say(Session.Text.Get("mods_working"));
     }
 
-    /// <summary>Says what came of the work that ended, laying the mods again; a failure is said and written to the log in full.</summary>
-    private void Finish(Task<string> work)
+    /// <summary>Does with what came of the work that ended what it asks; a failure is said and written to the log in full.</summary>
+    private void Finish(Task<Action> work)
     {
         _work = null;
         if (work.Exception is { } failed)
         {
             Exception why = failed.InnerException ?? failed;
-            GD.PushError($"The mod could not be installed: {why}");
+            GD.PushError($"The mods could not be worked on: {why}");
             Changed(Session.Text.Get("mods_failed", ("why", why.Message.ToUpperInvariant())));
             return;
         }
 
-        Changed(work.Result);
+        work.Result();
     }
 
-    /// <summary>The id of the mod whose rows are shown.</summary>
-    private string ModShown() => _mod ?? throw new InvalidOperationException("No mod's rows are shown.");
+    /// <summary>What the page shown is of.</summary>
+    private string KeyShown() => _key ?? throw new InvalidOperationException($"The page {_page} is of nothing.");
 
-    /// <summary>The list's rows: each mod, then IMPORT, FROM GITHUB and BACK.</summary>
-    private Row[] ListRows() => [.. Mods.All.Select(mod => new Row(Act.OpenMod, mod.Id)), new(Act.Import), new(Act.FromGitHub), new(Act.Back)];
+    /// <summary>The mod offered whose details are shown.</summary>
+    private RepositoryMod OfferedShown() => OfferedOf(KeyShown());
 
-    /// <summary>A mod's rows; UPDATE only where its manifest names a repository to update from.</summary>
-    private static Row[] ModRows(InstalledMod mod) =>
-        [new(Act.Switch), new(Act.MoveUp), new(Act.MoveDown), .. mod.Manifest.Source is null ? Array.Empty<Row>() : [new(Act.Update)], new(Act.Uninstall), new(Act.Back)];
+    /// <summary>The mod offered that <paramref name="key"/> names.</summary>
+    private RepositoryMod OfferedOf(string key) =>
+        (_offered ?? throw new InvalidOperationException("No mods offered have been read.")).FirstOrDefault(mod => KeyOf(mod) == key)
+        ?? throw new KeyNotFoundException($"No mod offered is {key}.");
 
-    /// <summary>Lays the rows of the list, or of the mod shown, the cursor on <paramref name="row"/>, under their heading.</summary>
+    /// <summary>What names a mod offered: its repository and its id, as one repository's mod is not another's.</summary>
+    private static string KeyOf(RepositoryMod mod) => $"{mod.Repository}|{mod.Id}";
+
+    /// <summary>The mod installed under <paramref name="id"/>; none where none is.</summary>
+    private InstalledMod? InstalledAs(string id) => Mods.All.FirstOrDefault(mod => mod.Id == id);
+
+    /// <summary>The rows of <paramref name="page"/>, of <paramref name="key"/>.</summary>
+    private Row[] RowsOf(Page page, string? key) => page switch
+    {
+        Page.Top => [new(Act.Installed), new(Act.Browse), new(Act.Import), new(Act.Back)],
+        Page.Installed => [.. Mods.All.Select(mod => new Row(Act.OpenInstalled, mod.Id)), new(Act.Back)],
+        Page.InstalledMod => key is { } id && Mods.Find(id) is var mod
+            ? [new(Act.Switch), new(Act.MoveUp), new(Act.MoveDown), .. mod.Manifest.Source is null ? Array.Empty<Row>() : [new(Act.Update)], new(Act.Uninstall), new(Act.Back)]
+            : throw new InvalidOperationException("A mod's page is of no mod."),
+        Page.Browse => [new(Act.Search), new(Act.Repositories), .. Found().Select(mod => new Row(Act.OpenOffered, KeyOf(mod))), new(Act.Back)],
+        Page.Offered => OfferedRows(OfferedOf(key ?? throw new InvalidOperationException("A mod's page is of no mod."))),
+        Page.Repositories => [.. Repositories().Select(repository => new Row(Act.OpenRepository, repository)), new(Act.AddRepository), new(Act.Back)],
+        _ => IsProject(key) ? [new(Act.Back)] : [new(Act.RemoveRepository), new(Act.Back)],
+    };
+
+    /// <summary>The rows of a mod offered: INSTALL where none of its id is installed; else UPDATE where it is newer, and UNINSTALL.</summary>
+    private Row[] OfferedRows(RepositoryMod offered) => InstalledAs(offered.Id) is { } installed
+        ? [.. NewerThan(offered, installed) ? [new Row(Act.Update)] : Array.Empty<Row>(), new(Act.Uninstall), new(Act.Back)]
+        : [new(Act.Install), new(Act.Back)];
+
+    /// <summary>
+    /// Whether <paramref name="offered"/> is newer than <paramref name="installed"/>, the mod of its id: never where that
+    /// one came from another repository, or from none.
+    /// </summary>
+    private static bool NewerThan(RepositoryMod offered, InstalledMod installed) =>
+        string.Equals(installed.Manifest.Source, offered.Repository, StringComparison.OrdinalIgnoreCase) && offered.IsNewerThan(installed);
+
+    /// <summary>The mods offered that BROWSE shows: those whose name, maker, id or description holds what was searched for.</summary>
+    private IEnumerable<RepositoryMod> Found() => (_offered ?? []).Where(mod => _search.Length == 0
+        || new[] { mod.Manifest.Name, mod.Manifest.Author, mod.Id, mod.Manifest.Description }.Any(words => words?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true));
+
+    private static bool IsProject(string? repository) => string.Equals(repository, GitHub.Project, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The manifest of the mod whose details the page shows; none on a page of no mod.</summary>
+    private Rebirth.Values.ModManifestData? ManifestShown() => _page switch
+    {
+        Page.InstalledMod => Mods.Find(KeyShown()).Manifest,
+        Page.Offered => OfferedShown().Manifest,
+        _ => null,
+    };
+
+    /// <summary>Lays the rows of the page shown, the cursor on <paramref name="row"/>, under their heading, with its details.</summary>
     private void ShowRows(int row)
     {
         ScreenLayer layer = _layer ?? throw NotShown();
         OptionsMenuData data = _data ?? throw NotShown();
-        InstalledMod? mod = _mod is { } id ? Mods.Find(id) : null;
-        _shown = mod is null ? ListRows() : ModRows(mod);
+        _shown = RowsOf(_page, _key);
         _heading?.QueueFree();
-        _heading = OptionsMenuLook.Heading(Session, data, mod is null ? Session.Text.Get("mods_heading") : NameOf(mod), 0, OptionsMenuLook.ScreenWidth);
+        _heading = OptionsMenuLook.Heading(Session, data, Fitted(HeadingOf(), HeadingLetters), 0, OptionsMenuLook.ScreenWidth);
         layer.AddChild(_heading);
+        ShowDetails();
+        bool detailed = _page is Page.InstalledMod or Page.Offered or Page.Repository;
         _rows?.QueueFree();
-        _rows = new MenuRows([.. _shown.Select(each => new MenuRows.Row(RowWords(each)))], OptionsMenuLook.NameX, new MenuRows.Column(ValueX), bottom: RowsBottom);
+        _rows = new MenuRows([.. _shown.Select(each => new MenuRows.Row(RowWords(each)))], OptionsMenuLook.NameX, new MenuRows.Column(ValueX),
+            firstRowY: detailed ? DetailRowsY : MenuRows.PageFirstRowY, bottom: RowsBottom);
         layer.AddChild(_rows);
         for (int at = 0; at < _shown.Length; at++)
         {
@@ -360,32 +583,109 @@ public partial class ModsMode : GameMode
         PlaceCursor();
     }
 
+    /// <summary>The heading of the page shown.</summary>
+    private string HeadingOf() => _page switch
+    {
+        Page.Top => Session.Text.Get("mods_heading"),
+        Page.Installed => Session.Text.Get("mods_installed_list"),
+        Page.Browse => Session.Text.Get("mods_browse"),
+        Page.Repositories => Session.Text.Get("mods_repositories"),
+        Page.Repository => KeyShown().ToUpperInvariant(),
+        _ => NameOf(ManifestShown() ?? throw new InvalidOperationException("A mod's page is of no mod.")),
+    };
+
+    /// <summary>
+    /// Writes, under the heading of a page of a mod, its details: its version and maker, the game versions it is made for,
+    /// the repository it is from, that it changes play (which TAS SYNC sets aside), and what it does, as much as fits; on a
+    /// repository's page, its name whole.
+    /// </summary>
+    private void ShowDetails()
+    {
+        ScreenLayer layer = _layer ?? throw NotShown();
+        foreach (Label line in _details)
+            line.QueueFree();
+        _details.Clear();
+        var lines = new List<string>();
+        if (ManifestShown() is { } manifest)
+        {
+            lines.Add(About(manifest));
+            lines.Add(Session.Text.Get("mods_game_versions", ("versions", manifest.GameVersions.ToUpperInvariant())));
+            if (manifest.Source is { } source)
+                lines.Add(Session.Text.Get("mods_source", ("repository", source.ToUpperInvariant())));
+            if (_page == Page.InstalledMod && Mods.Find(KeyShown()).ChangesPlay)
+                lines.Add(Session.Text.Get("mods_changes_play"));
+            if (manifest.Description is { } description)
+                lines.AddRange(OptionsMenuLook.Wrapped(description.ToUpperInvariant(), DetailLetters));
+        }
+        else if (_page == Page.Repository)
+        {
+            lines.AddRange(OptionsMenuLook.Wrapped(KeyShown().ToUpperInvariant(), DetailLetters));
+            if (IsProject(_key))
+                lines.Add(Session.Text.Get("mods_default"));
+        }
+
+        for (int at = 0; at < Math.Min(lines.Count, DetailLines); at++)
+        {
+            Label line = OptionsMenuLook.Words($"Detail{at}", Fitted(lines[at], DetailLetters), OptionsMenuLook.Lettering.Small, DetailsX, DetailsY + at * LineStep);
+            layer.AddChild(line);
+            _details.Add(line);
+        }
+    }
+
+    /// <summary>A mod installed's version and maker, and that it changes play, where it does.</summary>
+    private string Described(InstalledMod mod) => mod.ChangesPlay ? $"{About(mod.Manifest)} {Session.Text.Get("mods_changes_play")}" : About(mod.Manifest);
+
+    /// <summary>A mod's version, and its maker where it names one.</summary>
+    private string About(Rebirth.Values.ModManifestData manifest)
+    {
+        string about = Session.Text.Get("mods_version", ("version", manifest.Version.ToUpperInvariant()));
+        return manifest.Author.Length > 0 ? $"{about} {Session.Text.Get("mods_author", ("author", manifest.Author.ToUpperInvariant()))}" : about;
+    }
+
     /// <summary>The words a row is named by.</summary>
     private string RowWords(Row row) => row.Act switch
     {
-        Act.OpenMod => Fitted(NameOf(Mods.Find(row.Mod ?? throw new InvalidOperationException("A mod's row names no mod."))), NameLetters),
+        Act.Installed => Session.Text.Get("mods_installed_list"),
+        Act.Browse => Session.Text.Get("mods_browse"),
         Act.Import => Session.Text.Get("mods_import"),
-        Act.FromGitHub => Session.Text.Get("mods_from_github"),
         Act.Back => Session.Text.Get("menu_back"),
+        Act.OpenInstalled => Fitted(NameOf(Mods.Find(Key(row)).Manifest), NameLetters),
         Act.Switch => Session.Text.Get("mods_enabled"),
         Act.MoveUp => Session.Text.Get("mods_move_up"),
         Act.MoveDown => Session.Text.Get("mods_move_down"),
         Act.Update => Session.Text.Get("mods_update"),
-        _ => Session.Text.Get("mods_uninstall"),
+        Act.Uninstall => Session.Text.Get("mods_uninstall"),
+        Act.Search => Session.Text.Get("mods_search"),
+        Act.Repositories => Session.Text.Get("mods_repositories"),
+        Act.OpenOffered => Fitted(NameOf(OfferedOf(Key(row)).Manifest), NameLetters),
+        Act.Install => Session.Text.Get("mods_install"),
+        Act.OpenRepository => Fitted(Key(row).ToUpperInvariant(), IsProject(row.Key) ? NameLetters : WideLetters),
+        Act.AddRepository => Session.Text.Get("mods_add_repository"),
+        _ => Session.Text.Get("mods_remove"),
     };
 
-    /// <summary>What a row shows beside its name: whether a mod is switched on; nothing for the rest.</summary>
+    /// <summary>
+    /// What a row shows beside its name: whether a mod installed is switched on; what was searched for; of a mod offered,
+    /// that it is installed, or that a newer version is; that the project's repository is the default.
+    /// </summary>
     private string? ValueOf(Row row) => row.Act switch
     {
-        Act.OpenMod => OnOff(Mods.Find(row.Mod ?? throw new InvalidOperationException("A mod's row names no mod.")).On),
-        Act.Switch => OnOff(Mods.Find(ModShown()).On),
+        Act.OpenInstalled => OnOff(Mods.Find(Key(row)).On),
+        Act.Switch => OnOff(Mods.Find(KeyShown()).On),
+        Act.Search => _search.Length == 0 ? null : Fitted(_search.ToUpperInvariant(), (OptionsMenuLook.ScreenWidth - ValueX) / OptionsMenuLook.CellWidth),
+        Act.OpenOffered => OfferedOf(Key(row)) is var offered && InstalledAs(offered.Id) is { } installed
+            ? Session.Text.Get(NewerThan(offered, installed) ? "mods_update" : "mods_installed_list")
+            : null,
+        Act.OpenRepository => IsProject(row.Key) ? Session.Text.Get("mods_default") : null,
         _ => null,
     };
+
+    private static string Key(Row row) => row.Key ?? throw new InvalidOperationException($"A row {row.Act} names nothing.");
 
     private string OnOff(bool on) => Session.Text.Get(on ? "menu_on" : "menu_off");
 
     /// <summary>A mod's name as the page shows it, in capitals, as the lettering draws them.</summary>
-    private static string NameOf(InstalledMod mod) => mod.Manifest.Name.ToUpperInvariant();
+    private static string NameOf(Rebirth.Values.ModManifestData manifest) => manifest.Name.ToUpperInvariant();
 
     /// <summary>As much of <paramref name="words"/> as <paramref name="letters"/> characters hold.</summary>
     private static string Fitted(string words, int letters) => words.Length <= letters ? words : words[..letters];
@@ -407,16 +707,16 @@ public partial class ModsMode : GameMode
         ShowLines();
     }
 
-    /// <summary>Says <paramref name="said"/> beneath the rows.</summary>
-    private void Say(string said)
+    /// <summary>Says <paramref name="said"/> beneath the rows; null for what the cursor's row is.</summary>
+    private void Say(string? said)
     {
         _said = said;
         ShowLines();
     }
 
     /// <summary>
-    /// Writes beneath the rows what was last said, or else what the cursor's row is: a mod's version and maker, and that it
-    /// changes play, which TAS SYNC sets aside; on the list with none installed, that none are.
+    /// Writes beneath the rows what was last said, or else what the cursor's row is: of a mod listed, its version and
+    /// maker; of a repository, its name whole; on a list with nothing in it, that it has nothing.
     /// </summary>
     private void ShowLines()
     {
@@ -424,19 +724,16 @@ public partial class ModsMode : GameMode
         foreach (Label line in _lines)
             line.QueueFree();
         _lines.Clear();
-        string? words = _said;
-        string? described = _shown[_row] is { Act: Act.OpenMod, Mod: { } listed } ? listed : _mod;
-        if (words is null && described is { } id)
+        Row row = _shown[_row];
+        string? words = _said ?? row.Act switch
         {
-            InstalledMod mod = Mods.Find(id);
-            string about = Session.Text.Get("mods_version", ("version", mod.Manifest.Version.ToUpperInvariant()));
-            if (mod.Manifest.Author.Length > 0)
-                about += " " + Session.Text.Get("mods_author", ("author", mod.Manifest.Author.ToUpperInvariant()));
-            words = mod.ChangesPlay ? $"{about} {Session.Text.Get("mods_changes_play")}" : about;
-        }
-        else if (words is null && _mod is null && Mods.All.Count == 0)
-            words = Session.Text.Get("mods_none");
-
+            Act.OpenInstalled => Described(Mods.Find(Key(row))),
+            Act.OpenOffered => About(OfferedOf(Key(row)).Manifest),
+            Act.OpenRepository => Key(row).ToUpperInvariant(),
+            _ when _page == Page.Installed && Mods.All.Count == 0 => Session.Text.Get("mods_none"),
+            _ when _page == Page.Browse && _offered is not null && !Found().Any() => Session.Text.Get("mods_found_none"),
+            _ => null,
+        };
         if (words is null)
             return;
         IReadOnlyList<string> lines = OptionsMenuLook.Wrapped(words, LineLetters);

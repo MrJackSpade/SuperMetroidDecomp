@@ -61,7 +61,7 @@ public sealed class AssetsPreparationChecks
                     track.Write("MSU1"u8);
             }
 
-            mods.Install(bytes.ToArray(), release: null);
+            mods.Install(folder => InstalledMods.Unpack(bytes.ToArray(), folder));
         }
 
         place.Run("--prepare", $"--source={place.File("rom.bin", [1, 2, 3])}");

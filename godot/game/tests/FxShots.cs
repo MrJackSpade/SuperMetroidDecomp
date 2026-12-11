@@ -273,8 +273,15 @@ public partial class FxShots : Node
         // #4860: MODS on the title's menu, its page with two mods installed, and a mod's own rows.
         ("title_t4860_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("titlemods_t4860_mods_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
-        ("titlemods_t4860_mods_open_at160", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 161),
-        ("titlemods_t4860_none_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
+        ("titlemods_t4860_mods_then_c_at170", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 171),
+        ("titlemods_t4860_mods_then_cc_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
+        ("titlemods_t4860_mods_then_cdc_at230", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 231),
+        ("titlemods_t4860_none_then_c_at170", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 171),
+        ("titlemods_t4860_mods_then_dcw_at300", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 301),
+        ("titlemods_t4860_mods_then_dcwddc_at370", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 371),
+        ("titlemods_t4860_mods_then_dcwdc_at340", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 341),
+        ("titlemods_t4860_oldexample_then_dcwddccw_at520", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 521),
+        ("titlemods_t4860_oldexample_then_ccdddcw_at460", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 461),
         ("title_t4860_modwords_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("pit_t4850_fogfar300_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
         ("pit_t4850_fogfar3000_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
@@ -507,9 +514,7 @@ public partial class FxShots : Node
         // A row "_confirmat<N>" presses confirm on its Nth update.
         _loop.Start(probe, devices is not null ? new MouseInput(devices, MouseInput.ScriptOf(room.Name), MouseInput.FingersOf(room.Name))
             : System.Text.RegularExpressions.Regex.Match(room.Name, "_confirmat([0-9]+)") is { Success: true } confirmAt ? new TapsInput(new() { [int.Parse(confirmAt.Groups[1].Value)] = GameAction.Confirm })
-            : room.Name.StartsWith("titlemods", StringComparison.Ordinal) ? new TapsInput(room.Name.Contains("_open", StringComparison.Ordinal)
-                ? new() { [30] = GameAction.MenuDown, [34] = GameAction.MenuDown, [40] = GameAction.Confirm, [130] = GameAction.Confirm }
-                : new() { [30] = GameAction.MenuDown, [34] = GameAction.MenuDown, [40] = GameAction.Confirm })
+            : room.Name.StartsWith("titlemods", StringComparison.Ordinal) ? new TapsInput(ModsTaps(room.Name))
             : System.Text.RegularExpressions.Regex.Match(room.Name, "_shootfrom([0-9]+)to([0-9]+)") is { Success: true } shootSpan ? new TapsInput(Enumerable.Range(0, (int.Parse(shootSpan.Groups[2].Value) - int.Parse(shootSpan.Groups[1].Value)) / 12).ToDictionary(i => int.Parse(shootSpan.Groups[1].Value) + i * 12, _ => GameAction.Attack)) : room.Name.Contains("_tapfire", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(0, 30).ToDictionary(i => 30 + i * 15, _ => GameAction.Attack)) : room.Name.StartsWith("titleupdatedown", StringComparison.Ordinal) ? new TapsInput(new() { [150] = GameAction.MenuDown, [160] = GameAction.MenuDown }) : room.Name.StartsWith("tubebreak", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(75, 125).ToDictionary(i => i * 2, _ => GameAction.Right)) : room.Name.StartsWith("savetap", StringComparison.Ordinal) ? new TapsInput(new() { [60] = GameAction.Confirm, [90] = GameAction.Confirm, [120] = GameAction.Confirm }) : room.Name.Contains("_shootwalk", StringComparison.Ordinal) ? new HoldsInput(10, GameAction.Right, GameAction.Attack) : room.Name.Contains("_xray", StringComparison.Ordinal) ? new HoldsInput(10, Game.Data.Actions.Run) : room.Name.StartsWith("spin", StringComparison.Ordinal) ? new SpinInput() : room.Name.Contains("_tapdown", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Down }) : room.Name.Contains("_tapright", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Right }) : room.Name.Contains("_tapconfirm", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Confirm }) : room.Name.StartsWith("titledown", StringComparison.Ordinal) ? new TapsInput(new() { [40] = GameAction.MenuDown }) : room.Name.StartsWith("fileselectpick", StringComparison.Ordinal) ? new TapsInput(new() { [70] = GameAction.Confirm }) : room.Name.StartsWith("pauseequip", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleUp))) { [20] = GameAction.Pause }) : room.Name.StartsWith("pauseselect", StringComparison.Ordinal) ? new TapsInput(new() { [20] = GameAction.Pause, [110] = Game.Data.Actions.ItemSelect }) : room.Name.StartsWith("pauseoptsquit", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown))) { [20] = GameAction.Pause, [200] = GameAction.MenuUp, [230] = GameAction.Confirm }) : room.Name.StartsWith("pauseoptsstart", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown))) { [20] = GameAction.Pause, [220] = GameAction.Pause }) : room.Name.StartsWith("pauseoptsgfx", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown))) { [20] = GameAction.Pause, [170] = GameAction.Confirm }) : room.Name.StartsWith("pauseoptsturn", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown))) { [20] = GameAction.Pause, [230] = Game.Data.Actions.AngleDown }) : room.Name.StartsWith("pauseoptsdown", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown))) { [20] = GameAction.Pause, [160] = GameAction.MenuDown, [164] = GameAction.MenuDown, [168] = GameAction.MenuDown }): room.Name.StartsWith("pauseoptsup", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown))) { [20] = GameAction.Pause, [180] = GameAction.MenuUp }) : room.Name.StartsWith("pauseoptsmap", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown)).Concat(Enumerable.Range(0, 8).Select(i => KeyValuePair.Create(150 + 4 * i, GameAction.MenuDown)))) { [20] = GameAction.Pause, [190] = GameAction.Confirm }) : room.Name.StartsWith("pauseopts", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(100, 8).Select(i => KeyValuePair.Create(i, Game.Data.Actions.AngleDown))) { [20] = GameAction.Pause }) : System.Text.RegularExpressions.Regex.Match(room.Name, "_holdfire([0-9]+)(?:from([0-9]+))?") is { Success: true } holdFire ? new TapsInput(Enumerable.Range(holdFire.Groups[2].Success ? int.Parse(holdFire.Groups[2].Value) : 10, int.Parse(holdFire.Groups[1].Value) - 1).ToDictionary(i => i, _ => GameAction.Attack)) : room.Name.StartsWith("endingstart", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(2400, 900).Select(i => KeyValuePair.Create(i, GameAction.Attack)).Concat(Enumerable.Range(0, 300).Select(i => KeyValuePair.Create(3600 + i * 30, GameAction.Pause))))) : room.Name.StartsWith("introhold", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 400).ToDictionary(i => i, _ => GameAction.Attack)) : room.Name.StartsWith("pausemap", StringComparison.Ordinal) ? new TapsInput(room.Name.Contains("_switch", StringComparison.Ordinal) ? new Dictionary<int, GameAction>(Enumerable.Range(110, 6).Select(i => KeyValuePair.Create(i, GameAction.Jump))) { [20] = GameAction.Pause } : new() { [20] = GameAction.Pause }) : room.Name.StartsWith("intro", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 200).ToDictionary(i => i * 50, _ => GameAction.Jump)) : room.Name.StartsWith("bomb_far", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(0, 90).Select(i => KeyValuePair.Create(44 + i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [150] = GameAction.Attack }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^rollright([0-9]+)") is { Success: true } roll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(roll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^bomb_roll([0-9]+)") is { Success: true } bombRoll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(bombRoll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [int.Parse(bombRoll.Groups[1].Value) + 4] = GameAction.Attack }) : room.Name.StartsWith("boost_", StringComparison.Ordinal) ? new HoldsInput(14, GameAction.Jump, GameAction.Left) : room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal), room.Name.Contains("_shootonce", StringComparison.Ordinal) ? 20 : room.Name.Contains("_release", StringComparison.Ordinal) ? 100 : int.MaxValue), new ContentLibrary(Assets), ShotMods(room.Name, temp), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);
         AddChild(_loop);
         // Samus cannot die in a shot: a room's enemies or its lava would end her before it is taken.
@@ -1710,13 +1715,37 @@ public partial class FxShots : Node
     }
 
     /// <summary>
+    /// The taps of a row "titlemods": MODS chosen on the title, and once its page is shown, for a row "_then_&lt;taps&gt;",
+    /// each letter in turn, 30 updates apart: 'd' down, 'c' confirm, and 'w' a wait of 120 more, while a repository is read.
+    /// </summary>
+    private static Dictionary<int, GameAction> ModsTaps(string row)
+    {
+        var taps = new Dictionary<int, GameAction> { [30] = GameAction.MenuDown, [34] = GameAction.MenuDown, [40] = GameAction.Confirm };
+        int at = 130;
+        foreach (char tap in System.Text.RegularExpressions.Regex.Match(row, "_then_([dcw]+)") is { Success: true } then ? then.Groups[1].Value : "")
+        {
+            if (tap == 'w')
+            {
+                at += 120;
+                continue;
+            }
+
+            taps[at] = tap == 'd' ? GameAction.MenuDown : GameAction.Confirm;
+            at += 30;
+        }
+
+        return taps;
+    }
+
+    /// <summary>
     /// The mods a row plays with: for a row "_mods", two installed in a folder of the shot's own (#4860), one of look alone
-    /// and one that changes play; for a row "_modwords", the example mod, whose English words give the title's PLAY as
+    /// and one that changes play; for a row "_oldexample", the project's example mod at an older version, from the project's
+    /// repository; for a row "_modwords", the example mod, whose English words give the title's PLAY as
     /// START and nothing else; for every other, none.
     /// </summary>
     private static InstalledMods ShotMods(string row, string temp)
     {
-        if (!row.Contains("_mods", StringComparison.Ordinal) && !row.Contains("_modwords", StringComparison.Ordinal))
+        if (!row.Contains("_mods", StringComparison.Ordinal) && !row.Contains("_modwords", StringComparison.Ordinal) && !row.Contains("_oldexample", StringComparison.Ordinal))
             return InstalledMods.None;
         var mods = new InstalledMods(Path.Combine(temp, InstalledMods.Folder), ProjectDefinition.Loaded.IsLookOrSound);
         static byte[] Zip(string manifest, string file, string content)
@@ -1733,14 +1762,20 @@ public partial class FxShots : Node
             return bytes.ToArray();
         }
 
-        if (row.Contains("_modwords", StringComparison.Ordinal))
+        if (row.Contains("_oldexample", StringComparison.Ordinal))
         {
-            mods.Install(Zip("{\"id\": \"example\", \"name\": \"Example\", \"version\": \"1\", \"author\": \"MrJackSpade\", \"game_versions\": \"1.5\"}", "languages/english.json", "{\"title_menu_play\": \"START\"}"), release: null);
+            mods.Install(folder => InstalledMods.Unpack(Zip("{\"id\": \"example\", \"name\": \"Example\", \"version\": \"0.9.0\", \"author\": \"MrJackSpade\", \"game_versions\": \"1.5.0-test\", \"source\": \"MrJackSpade/SuperMetroidDecomp\"}", "languages/english.json", "{}"), folder));
             return mods;
         }
 
-        mods.Install(Zip("{\"id\": \"shiny-samus\", \"name\": \"Shiny Samus\", \"version\": \"1.2\", \"author\": \"Someone\", \"game_versions\": \"1.4\"}", "languages/unused.txt", ""), release: null);
-        mods.Install(Zip("{\"id\": \"moon-physics\", \"name\": \"Moon Physics\", \"version\": \"0.3\", \"author\": \"Another\", \"game_versions\": \"1.4\", \"source\": \"someone/moon-physics\"}", "samus/unused.json", "{}"), release: "v0.3");
+        if (row.Contains("_modwords", StringComparison.Ordinal))
+        {
+            mods.Install(folder => InstalledMods.Unpack(Zip("{\"id\": \"example\", \"name\": \"Example\", \"version\": \"1\", \"author\": \"MrJackSpade\", \"game_versions\": \"1.5\"}", "languages/english.json", "{\"title_menu_play\": \"START\"}"), folder));
+            return mods;
+        }
+
+        mods.Install(folder => InstalledMods.Unpack(Zip("{\"id\": \"shiny-samus\", \"name\": \"Shiny Samus\", \"version\": \"1.2\", \"author\": \"Someone\", \"description\": \"Samus's suit shines as polished metal, in every room and every light.\", \"game_versions\": \"[1.4.0, 2.0.0)\"}", "languages/unused.txt", ""), folder));
+        mods.Install(folder => InstalledMods.Unpack(Zip("{\"id\": \"moon-physics\", \"name\": \"Moon Physics\", \"version\": \"0.3\", \"author\": \"Another\", \"description\": \"Samus jumps higher and falls slower, as on the moon.\", \"game_versions\": \"1.4\", \"source\": \"someone/moon-physics\"}", "samus/unused.json", "{}"), folder));
         mods.Switch("moon-physics", on: false);
         return mods;
     }

@@ -21,8 +21,9 @@ my-music.zip
         └── samus_theme.pcm
 ```
 
-`mod.json` gives the pack's id, name and version (see [Mods](mods.md#making-a-mod)). Install it on the title screen's
-**MODS** page with **IMPORT**, or from GitHub with **FROM GITHUB**. It is kept in the game's own data, so updates of the
+`mod.json` gives the pack's id, name, version and game versions (see [Mods](mods.md#sharing-it-as-a-file)). Install it
+on the title screen's **MODS** page with **IMPORT**, or publish it in a repository's `Mods` folder for **BROWSE**
+([Mods](mods.md#publishing-it-in-a-repository)). It is kept in the game's own data, so updates of the
 game leave it as it is; uninstall it and the game's own music plays again.
 
 ## Naming

@@ -9,7 +9,9 @@ row between clear; the cedilla below; a mark as wide a stroke as the font's lett
 top two rows of its exclamation mark, and one without a colon its full stop and the full stop again half a capital
 higher. One without a slash gets a diagonal of its stroke across its capital E's height and width, rising to the right,
 and one without an underscore its E's bottom bar: a GitHub repository is typed and named with them on the page of mods
-(#4860). A character the font already has is left as it is, so the tool may be run again.
+(#4860). One without square brackets gets, for an opening one, its E's upright stroke and its top and bottom bars cut
+to three strokes wide, and the same turned about for a closing one: the page of mods shows a mod's game versions as
+NuGet writes a range of them (#4860). A character the font already has is left as it is, so the tool may be run again.
 
     python tools/fonts/add_accents.py        (from the root of the working tree)
 """
@@ -190,6 +192,18 @@ def main():
             stops.append(('/', 'E', slash))
         if ord('_') not in cmap:
             stops.append(('_', 'E', {(x, row) for x, row in letter_e if row == e_bottom}))
+        if ord('[') not in cmap or ord(']') not in cmap:
+            # E's upright is its leftmost stroke; its top and bottom bars are the rows of its top and bottom half that
+            # reach its right edge.
+            middle = (e_top + e_bottom) / 2
+            reach = {row for x, row in letter_e if x == e_right}
+            bars = {row for row in reach if row < middle} | {row for row in reach if row > middle}
+            wide = 3 * stroke
+            opening = {(x, row) for x, row in letter_e if x < e_left + stroke} | {(x, row) for row in bars for x in range(e_left, e_left + wide)}
+            if ord('[') not in cmap:
+                stops.append(('[', 'E', opening))
+            if ord(']') not in cmap:
+                stops.append((']', 'E', {(e_left + wide - 1 - (x - e_left), row) for x, row in opening}))
         for character, base, drawn in stops:
             pen = TTGlyphPen(glyphs)
             for x, row in sorted(drawn):

@@ -41,8 +41,9 @@ mis-shaders.zip
         └── ...
 ```
 
-`mod.json` da el id, el nombre y la versión del paquete (consulta [Mods](mods.es.md#crear-un-mod)). Instálalo en la
-página **MODS** de la pantalla de título con **IMPORT**, o desde GitHub con **FROM GITHUB**. Funciona en todas las
+`mod.json` da el id, el nombre, la versión y las versiones del juego del paquete (consulta
+[Mods](mods.es.md#compartirlo-como-archivo)). Instálalo en la página **MODS** de la pantalla de título con **IMPORT**, o
+publícalo en la carpeta `Mods` de un repositorio para **BROWSE** ([Mods](mods.es.md#publicarlo-en-un-repositorio)). Funciona en todas las
 plataformas, Android incluido, y las actualizaciones del juego lo dejan como está.
 
 Puedes instalar un paquete o los dos, en un mod o en dos. Con los dos, las carpetas con el mismo nombre (`crt`, por

@@ -1,8 +1,8 @@
 namespace Rebirth.Values;
 
 /// <summary>
-/// A mod's manifest, <c>mod.json</c> at the top of its archive (#4860): what the mod is, who made it, the game versions it
-/// is made for, and where newer releases of it are found.
+/// A mod's manifest, <c>mod.json</c> at the top of its archive or folder (#4860): what the mod is, who made it, the game
+/// versions it is made for, and where newer versions of it are found.
 /// </summary>
 [Rebirth.Json.JsonSerializable]
 public sealed partial class ModManifestData
@@ -22,9 +22,18 @@ public sealed partial class ModManifestData
     /// <summary>Who made it.</summary>
     public string Author { get; set; } = "";
 
-    /// <summary>The game versions it is made for, as its maker writes them.</summary>
+    /// <summary>What it does, as the MODS page shows it among its details; none for a mod that does not say.</summary>
+    public string? Description { get; set; }
+
+    /// <summary>
+    /// The game versions it is made for, a range written as NuGet writes one: <c>1.5.0</c> that version and every later
+    /// one, <c>[1.5.0, 2.0.0)</c> from the one up to but not the other, <c>[1.5.0]</c> that one alone.
+    /// </summary>
     public string GameVersions { get; set; } = "";
 
-    /// <summary>The GitHub repository whose releases carry it, <c>owner/repository</c>; none for a mod with no source to update from.</summary>
+    /// <summary>
+    /// The GitHub repository whose <c>Mods</c> folder holds it, <c>owner/repository</c>, which it is updated from; none for
+    /// a mod with no source to update from. The game writes it for a mod it installs from a repository.
+    /// </summary>
     public string? Source { get; set; }
 }

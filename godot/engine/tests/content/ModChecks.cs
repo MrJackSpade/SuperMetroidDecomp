@@ -98,7 +98,7 @@ public sealed class ModChecks
         using var store = new ModStore();
         var track = new byte[8 + 300 * 4];
         "MSU1"u8.CopyTo(track);
-        store.Mods.Install(Archive(Manifest("pack"), ("music/hum.pcm", track)), release: null);
+        store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("pack"), ("music/hum.pcm", track)), folder));
         assets.Library.LayOver(store.Mods.Layers(playHeld: false));
         Expect.True(assets.Library.LoadMusic("music/hum.ogg", loops: true) is AudioStreamWav, "the pack's MSU-1 track plays");
         store.Mods.Uninstall("pack");
@@ -110,8 +110,9 @@ public sealed class ModChecks
     public void AModIsInstalledSwitchedOrderedAndTakenAway()
     {
         using var store = new ModStore();
-        InstalledMod first = store.Mods.Install(Archive(Manifest("first"), ("data/a.txt", "1"u8.ToArray())), release: null);
-        store.Mods.Install(Archive(Manifest("second"), ("data/a.txt", "2"u8.ToArray())), release: "v2");
+        InstalledMod first = store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("first"), ("data/a.txt", "1"u8.ToArray())), folder));
+        store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("second"), ("data/a.txt", "2"u8.ToArray())), folder));
+        store.Mods.AddSource("someone/mods");
         Expect.Equal("first second", Ids(store.Mods));
         Expect.True(File.Exists(Path.Combine(first.Folder, "data", "a.txt")));
         Expect.Equal(2, store.Mods.Layers(playHeld: false).Count);
@@ -125,7 +126,7 @@ public sealed class ModChecks
         var again = new InstalledMods(store.Folder, _ => true);
         Expect.Equal("second first", Ids(again));
         Expect.False(again.Find("second").On);
-        Expect.Equal("v2", again.Find("second").Release);
+        Expect.Equal("someone/mods", again.Sources.Single());
 
         store.Mods.Uninstall("first");
         Expect.Equal("second", Ids(store.Mods));
@@ -137,13 +138,13 @@ public sealed class ModChecks
     public void AModInstalledAgainKeepsItsPlaceAndItsSwitch()
     {
         using var store = new ModStore();
-        store.Mods.Install(Archive(Manifest("a"), ("x.txt", "old"u8.ToArray())), release: "v1");
-        store.Mods.Install(Archive(Manifest("b")), release: null);
+        store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("a"), ("x.txt", "old"u8.ToArray())), folder));
+        store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("b")), folder));
         store.Mods.Switch("a", on: false);
-        InstalledMod updated = store.Mods.Install(Archive(Manifest("a", "2"), ("y.txt", "new"u8.ToArray())), release: "v2");
+        InstalledMod updated = store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("a", "2"), ("y.txt", "new"u8.ToArray())), folder));
         Expect.Equal("a b", Ids(store.Mods));
         Expect.False(updated.On);
-        Expect.Equal("v2", updated.Release);
+        Expect.Equal("2", updated.Manifest.Version);
         Expect.False(File.Exists(Path.Combine(updated.Folder, "x.txt")), "the old version's files are gone");
         Expect.True(File.Exists(Path.Combine(updated.Folder, "y.txt")));
     }
@@ -152,7 +153,7 @@ public sealed class ModChecks
     public void AnArchiveWithItsModInOneFolderIsInstalled()
     {
         using var store = new ModStore();
-        InstalledMod mod = store.Mods.Install(Archive(("pack-1.0/" + InstalledMods.ManifestFile, Manifest("pack").Bytes), ("pack-1.0/music/a.pcm", [1])), release: null);
+        InstalledMod mod = store.Mods.Install(folder => InstalledMods.Unpack(Archive(("pack-1.0/" + InstalledMods.ManifestFile, Manifest("pack").Bytes), ("pack-1.0/music/a.pcm", [1])), folder));
         Expect.True(File.Exists(Path.Combine(mod.Folder, "music", "a.pcm")));
     }
 
@@ -161,11 +162,13 @@ public sealed class ModChecks
     public void AnArchiveThatCannotBeInstalledChangesNothing()
     {
         using var store = new ModStore();
-        InstalledMod kept = store.Mods.Install(Archive(Manifest("a"), ("x.txt", "kept"u8.ToArray())), release: null);
-        Expect.Throws<InvalidDataException>(() => store.Mods.Install(Archive(("x.txt", "no manifest"u8.ToArray())), release: null));
-        Expect.Throws<InvalidDataException>(() => store.Mods.Install(Archive(Manifest("a"), ("../escaped.txt", [1])), release: null));
-        Expect.Throws<InvalidDataException>(() => store.Mods.Install(Archive(Manifest("Not An Id")), release: null));
-        Expect.Throws<InvalidDataException>(() => store.Mods.Install("not a zip"u8.ToArray(), release: null));
+        InstalledMod kept = store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("a"), ("x.txt", "kept"u8.ToArray())), folder));
+        Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => InstalledMods.Unpack(Archive(("x.txt", "no manifest"u8.ToArray())), folder)));
+        Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("a"), ("../escaped.txt", [1])), folder)));
+        Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("Not An Id")), folder)));
+        Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => InstalledMods.Unpack("not a zip"u8.ToArray(), folder)));
+        Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => File.WriteAllText(InstalledMods.PlaceIn(folder, "../out.txt"), "")));
+        Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => File.WriteAllText(InstalledMods.PlaceIn(folder, "x.txt"), "")));
         Expect.Equal("a", Ids(store.Mods));
         Expect.Equal("kept", File.ReadAllText(Path.Combine(kept.Folder, "x.txt")));
         Expect.False(File.Exists(Path.Combine(store.Folder, "escaped.txt")));
@@ -176,8 +179,8 @@ public sealed class ModChecks
     public void AModThatChangesPlayIsNotLaidWhilePlayIsHeld()
     {
         using var store = new ModStore(path => path.EndsWith(".png", StringComparison.Ordinal));
-        store.Mods.Install(Archive(Manifest("look"), ("samus/a.png", [1])), release: null);
-        store.Mods.Install(Archive(Manifest("physics"), ("samus/samus.json", "{}"u8.ToArray()), ("samus/b.png", [1])), release: null);
+        store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("look"), ("samus/a.png", [1])), folder));
+        store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("physics"), ("samus/samus.json", "{}"u8.ToArray()), ("samus/b.png", [1])), folder));
         Expect.False(store.Mods.Find("look").ChangesPlay);
         Expect.True(store.Mods.Find("physics").ChangesPlay);
         Expect.Equal(2, store.Mods.Layers(playHeld: false).Count);
@@ -189,7 +192,7 @@ public sealed class ModChecks
     {
         Expect.Equal(0, InstalledMods.None.All.Count);
         Expect.Equal(0, InstalledMods.None.Layers(playHeld: false).Count);
-        Expect.Throws<InvalidOperationException>(() => InstalledMods.None.Install(Archive(Manifest("a")), release: null));
+        Expect.Throws<InvalidOperationException>(() => InstalledMods.None.Install(folder => InstalledMods.Unpack(Archive(Manifest("a")), folder)));
     }
 
     private static string Ids(InstalledMods mods) => string.Join(" ", mods.All.Select(mod => mod.Id));

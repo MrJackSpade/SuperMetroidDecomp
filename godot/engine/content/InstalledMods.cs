@@ -4,9 +4,10 @@ using System.Text.RegularExpressions;
 namespace Engine.Content;
 
 /// <summary>
-/// The mods installed in the game's own data (#4860): each an archive of files laid out as the assets tree is, with its
-/// manifest (<c>mod.json</c>) at its top, unpacked into a folder of its own, and the list of them, in the player's order
-/// with each switched on or off, in <c>installed.json</c> beside them. They are installed, switched, ordered and taken
+/// The mods installed in the game's own data (#4860): each a folder of files laid out as the assets tree is, with its
+/// manifest (<c>mod.json</c>) at its top, unpacked from an archive or downloaded, and the list of them, in the player's
+/// order with each switched on or off, in <c>installed.json</c> beside them, with the places the player added to find
+/// mods in. They are installed, switched, ordered and taken
 /// away only through the game, and nothing else writes where they lie, so the assets made again with an update leave
 /// them as they are. The switched-on mods are laid over the assets (<see cref="ContentLibrary.LayOver"/>), the first over
 /// the rest.
@@ -42,6 +43,7 @@ public sealed partial class InstalledMods
     private readonly Func<string, bool> _isLookOrSound;
 
     private readonly List<InstalledMod> _mods = [];
+    private readonly List<string> _sources = [];
 
     /// <summary>No mods, kept nowhere (<see cref="None"/>).</summary>
     private InstalledMods()
@@ -70,7 +72,8 @@ public sealed partial class InstalledMods
         var installed = new Rebirth.Values.InstalledModsData();
         Read(list, installed.Deserialize);
         foreach (Rebirth.Values.InstalledModData mod in installed.Mods)
-            _mods.Add(Load(mod.Id, mod.On, mod.Release));
+            _mods.Add(Load(mod.Id, mod.On));
+        _sources.AddRange(installed.Sources);
     }
 
     /// <summary>Each mod installed, in the player's order: the first is laid over the rest.</summary>
@@ -84,22 +87,22 @@ public sealed partial class InstalledMods
         [.. _mods.Where(mod => mod.On && !(playHeld && mod.ChangesPlay)).Select(mod => mod.Folder)];
 
     /// <summary>
-    /// Installs the mod in <paramref name="archive"/>, a zip whose manifest lies at its top or at the top of its one
-    /// folder. A mod of an id already installed takes its place, its place in the order and its being switched on or off
-    /// kept; a new one goes last, switched on. Nothing is changed where the archive cannot be installed.
+    /// Installs the mod <paramref name="fill"/> puts in the empty folder it is given, its manifest at the top: a mod's files
+    /// downloaded, an archive unpacked, a sprite set made from a sheet. A mod of an id already installed takes its place,
+    /// its place in the order and its being switched on or off kept; a new one goes last, switched on. Nothing is changed
+    /// where the mod cannot be installed.
     /// </summary>
-    /// <param name="archive">The archive's bytes.</param>
-    /// <param name="release">The tag of the GitHub release it came from; null for one imported from a file.</param>
+    /// <param name="fill">Puts the mod's files in the folder, each at <see cref="PlaceIn"/>, or unpacks it there (<see cref="Unpack"/>).</param>
     /// <returns>The mod installed.</returns>
-    /// <exception cref="InvalidDataException">The archive is no zip, has no manifest, names a file outside itself, or its manifest is wrong.</exception>
-    public InstalledMod Install(byte[] archive, string? release)
+    /// <exception cref="InvalidDataException">A file of it lies outside it, or its manifest is missing or wrong.</exception>
+    public InstalledMod Install(Action<string> fill)
     {
-        ArgumentNullException.ThrowIfNull(archive);
+        ArgumentNullException.ThrowIfNull(fill);
         string staging = Fresh(Staging);
         try
         {
-            Unpack(archive, staging);
-            return Place(staging, release);
+            fill(staging);
+            return Place(staging);
         }
         finally
         {
@@ -109,26 +112,42 @@ public sealed partial class InstalledMods
     }
 
     /// <summary>
-    /// Installs a mod made in the folder <paramref name="make"/> is given, with <paramref name="manifest"/> as its manifest,
-    /// as <see cref="Install"/> installs one from an archive: a sprite set made from a sheet is installed so.
+    /// Where the file <paramref name="path"/>, a path in a mod with '/' between its folders, lies in the mod's folder
+    /// <paramref name="folder"/>, its folders made.
     /// </summary>
-    /// <exception cref="InvalidDataException">The manifest is wrong.</exception>
-    public InstalledMod InstallMade(Rebirth.Values.ModManifestData manifest, Action<string> make)
+    /// <exception cref="InvalidDataException">The path leads outside the mod.</exception>
+    public static string PlaceIn(string folder, string path)
     {
-        ArgumentNullException.ThrowIfNull(manifest);
-        ArgumentNullException.ThrowIfNull(make);
-        string staging = Fresh(Staging);
-        try
-        {
-            make(staging);
-            File.WriteAllText(Path.Combine(staging, ManifestFile), manifest.Serialize());
-            return Place(staging, release: null);
-        }
-        finally
-        {
-            if (Directory.Exists(staging))
-                Directory.Delete(staging, recursive: true);
-        }
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string top = Path.GetFullPath(folder);
+        string file = Path.GetFullPath(Path.Combine(top, path));
+        if (Path.IsPathRooted(path) || !file.StartsWith(top + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            throw new InvalidDataException($"The mod's {path} names a place outside the mod.");
+        Directory.CreateDirectory(Path.GetDirectoryName(file) ?? top);
+        return file;
+    }
+
+    /// <summary>The places the player added to find mods in, in the order they were added.</summary>
+    public IReadOnlyList<string> Sources => _sources;
+
+    /// <summary>Adds <paramref name="source"/> to the places mods are found in, last; one already there stays where it is.</summary>
+    public void AddSource(string source)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(source);
+        if (_sources.Contains(source, StringComparer.OrdinalIgnoreCase))
+            return;
+        _sources.Add(source);
+        Save();
+    }
+
+    /// <summary>Takes <paramref name="source"/> away from the places mods are found in; the mods installed from it stay.</summary>
+    /// <exception cref="KeyNotFoundException">It is not one of them.</exception>
+    public void RemoveSource(string source)
+    {
+        if (_sources.RemoveAll(each => string.Equals(each, source, StringComparison.OrdinalIgnoreCase)) == 0)
+            throw new KeyNotFoundException($"\"{source}\" is not a place mods are found in.");
+        Save();
     }
 
     /// <summary>Takes the mod <paramref name="id"/> away, its folder with it.</summary>
@@ -164,10 +183,14 @@ public sealed partial class InstalledMods
     public InstalledMod Find(string id) =>
         _mods.FirstOrDefault(mod => mod.Id == id) ?? throw new KeyNotFoundException($"No mod \"{id}\" is installed.");
 
-    /// <summary>Unpacks <paramref name="archive"/> into <paramref name="folder"/>, its manifest's folder its top.</summary>
+    /// <summary>
+    /// Unpacks the mod in <paramref name="archive"/>, a zip whose manifest lies at its top or at the top of its one folder,
+    /// into <paramref name="folder"/>, its manifest's folder its top.
+    /// </summary>
     /// <exception cref="InvalidDataException">The archive is no zip, has no manifest, or names a file outside itself.</exception>
-    private static void Unpack(byte[] archive, string folder)
+    public static void Unpack(byte[] archive, string folder)
     {
+        ArgumentNullException.ThrowIfNull(archive);
         using var zip = new ZipArchive(new MemoryStream(archive), ZipArchiveMode.Read);
         string[] manifests = [.. zip.Entries.Select(entry => entry.FullName.Replace('\\', '/'))
             .Where(name => name == ManifestFile || (name.EndsWith("/" + ManifestFile, StringComparison.Ordinal) && name.Count(c => c == '/') == 1))];
@@ -183,12 +206,7 @@ public sealed partial class InstalledMods
                 continue;
             if (!name.StartsWith(top, StringComparison.Ordinal))
                 throw new InvalidDataException($"The archive's {name} lies outside the folder of its manifest.");
-            string within = name[top.Length..];
-            string file = Path.GetFullPath(Path.Combine(folder, within));
-            if (!file.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.Ordinal) || Path.IsPathRooted(within))
-                throw new InvalidDataException($"The archive's {name} names a place outside the mod.");
-            Directory.CreateDirectory(Path.GetDirectoryName(file) ?? folder);
-            entry.ExtractToFile(file);
+            entry.ExtractToFile(PlaceIn(folder, name[top.Length..]));
         }
     }
 
@@ -197,7 +215,7 @@ public sealed partial class InstalledMods
     /// lists it.
     /// </summary>
     /// <exception cref="InvalidDataException">Its manifest is wrong.</exception>
-    private InstalledMod Place(string staging, string? release)
+    private InstalledMod Place(string staging)
     {
         Rebirth.Values.ModManifestData manifest = ReadManifest(Path.Combine(staging, ManifestFile));
         string folder = Path.Combine(_folder, manifest.Id);
@@ -206,7 +224,7 @@ public sealed partial class InstalledMods
         if (Directory.Exists(folder))
             Directory.Delete(folder, recursive: true);
         Directory.Move(staging, folder);
-        InstalledMod placed = Load(manifest.Id, on, release);
+        InstalledMod placed = Load(manifest.Id, on);
         if (at < 0)
             _mods.Add(placed);
         else
@@ -217,7 +235,7 @@ public sealed partial class InstalledMods
 
     /// <summary>The mod in its folder, as the list has it.</summary>
     /// <exception cref="ContentException">It has no folder, or its manifest cannot be read.</exception>
-    private InstalledMod Load(string id, bool on, string? release)
+    private InstalledMod Load(string id, bool on)
     {
         string folder = Path.Combine(_folder, id);
         if (!Directory.Exists(folder))
@@ -237,19 +255,23 @@ public sealed partial class InstalledMods
         bool changesPlay = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
             .Select(file => Path.GetRelativePath(folder, file).Replace(Path.DirectorySeparatorChar, '/'))
             .Any(path => path != ManifestFile && !_isLookOrSound(path));
-        return new InstalledMod(id, manifest, on, release, folder, changesPlay);
+        return new InstalledMod(id, manifest, on, folder, changesPlay);
     }
 
     /// <summary>The manifest at <paramref name="file"/>, checked.</summary>
     /// <exception cref="InvalidDataException">It is missing, not a manifest, or gives a wrong id, or no name or version.</exception>
-    private static Rebirth.Values.ModManifestData ReadManifest(string file)
+    private static Rebirth.Values.ModManifestData ReadManifest(string file) =>
+        File.Exists(file) ? ManifestOf(File.ReadAllText(file)) : throw new InvalidDataException($"The mod has no {ManifestFile}.");
+
+    /// <summary>The manifest <paramref name="text"/> gives, checked.</summary>
+    /// <exception cref="InvalidDataException">It is not a manifest, or gives a wrong id or source, or no name or version.</exception>
+    public static Rebirth.Values.ModManifestData ManifestOf(string text)
     {
-        if (!File.Exists(file))
-            throw new InvalidDataException($"The mod has no {ManifestFile}.");
+        ArgumentNullException.ThrowIfNull(text);
         var manifest = new Rebirth.Values.ModManifestData();
         try
         {
-            manifest.Deserialize(File.ReadAllText(file));
+            manifest.Deserialize(text);
         }
         catch (Rebirth.Json.JsonReadException wrong)
         {
@@ -270,7 +292,8 @@ public sealed partial class InstalledMods
     {
         var installed = new Rebirth.Values.InstalledModsData
         {
-            Mods = [.. _mods.Select(mod => new Rebirth.Values.InstalledModData { Id = mod.Id, On = mod.On, Release = mod.Release })],
+            Mods = [.. _mods.Select(mod => new Rebirth.Values.InstalledModData { Id = mod.Id, On = mod.On })],
+            Sources = [.. _sources],
         };
         File.WriteAllText(Path.Combine(_folder, ListFile), installed.Serialize());
     }
@@ -311,7 +334,6 @@ public sealed partial class InstalledMods
 /// <param name="Id">Its id, which names its folder.</param>
 /// <param name="Manifest">Its manifest.</param>
 /// <param name="On">Whether it is switched on.</param>
-/// <param name="Release">The tag of the GitHub release it was installed from; null for one imported from a file.</param>
 /// <param name="Folder">Its folder, an absolute path.</param>
 /// <param name="ChangesPlay">Whether it holds a file that is not only look or sound, and so is not laid while play is held to the game's own.</param>
-public sealed record InstalledMod(string Id, Rebirth.Values.ModManifestData Manifest, bool On, string? Release, string Folder, bool ChangesPlay);
+public sealed record InstalledMod(string Id, Rebirth.Values.ModManifestData Manifest, bool On, string Folder, bool ChangesPlay);

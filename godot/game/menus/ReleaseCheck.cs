@@ -22,10 +22,10 @@ namespace Game.Menus;
 public sealed partial class ReleaseCheck : ISessionService
 {
     /// <summary>The project's releases, newest first, as GitHub lists them.</summary>
-    private const string Releases = "/repos/MrJackSpade/SuperMetroidDecomp/releases?per_page=100";
+    private const string Releases = $"/repos/{GitHub.Project}/releases?per_page=100";
 
     /// <summary>The project setting a release's build carries its version in, stamped by the release (tools/release.py).</summary>
-    private const string VersionSetting = "application/config/version";
+    public const string VersionSetting = "application/config/version";
 
     /// <summary>The variable RecompLauncher sets to 1 for every game it starts.</summary>
     private const string LauncherSays = "RECOMPLAUNCHER";

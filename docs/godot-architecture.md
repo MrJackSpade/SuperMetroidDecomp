@@ -483,8 +483,11 @@ placed from the `ShownView` and fills the display, not the standard screen.
   not there fails the start.
 - Mods (#4860) are archives of files laid out as the assets are, with a manifest (`mod.json`), installed into the
   player's files (`mods`, `Engine.Content.InstalledMods`), never into the assets, which updates make again; they are
-  installed, switched, ordered and uninstalled only through the title's MODS page (`Game.Menus.ModsMode`), from a file
-  or from a GitHub release whose one zip has the SHA-256 GitHub publishes (`Game.Menus.GitHub`, `ModRelease`). The
+  found, installed, switched, ordered, updated and uninstalled only through the title's MODS page
+  (`Game.Menus.ModsMode`): from a file, or from a GitHub repository's `Mods` folder, the project's own always among them
+  and the player's added, each file checked against the git hash GitHub gives of it (`Game.Menus.ModRepository`,
+  `GitHub`); a repository's version manifest gives each version of a mod the game versions it is made for, a range as
+  NuGet writes one (`NuGetVersion`, `VersionRange`), and a mod is offered at its newest version for the running game. The
   folders of the mods switched on are laid over the assets, the first over the rest (`ContentLibrary.LayOver`): a file
   is read from the first that holds it; a data file key by key, the first to give a key giving its value, a key none
   gives the assets', and a key given as `null` null (`Rebirth.Json.JsonLayers`, the owner's ruling: "a missing key

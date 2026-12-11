@@ -86,12 +86,17 @@ measured from there; an item stands on the middle of its block.
 
 ## Mods
 
-A mod (#4860) is a zip whose files lie at the paths the assets tree's do, with its manifest, `mod.json`, at the top of
-the zip or of its one folder: `{ "id", "name", "version", "author", "game_versions", "source" }` (`ModManifestData`). The
-id is lower-case letters, figures, `-` and `_`, beginning with a letter or figure; a name and a version are given;
-`source`, where given, is the GitHub repository, `owner/repository`, whose releases carry it. A mod installed is unpacked
-into a folder named for its id in the player's `mods` folder, and `installed.json` beside them lists them in the player's
-order: `{ "mods": [ { "id", "on", "release" } ] }` (`InstalledModsData`; `release` the tag of the GitHub release it was
-installed from, `null` for one imported from a file). The folders of the mods switched on are laid over the tree
+A mod (#4860) is a folder of files that lie at the paths the assets tree's do, with its manifest, `mod.json`, at its
+top: `{ "id", "name", "version", "author", "description", "game_versions", "source" }` (`ModManifestData`). The id is
+lower-case letters, figures, `-` and `_`, beginning with a letter or figure; a name and a version are given; the
+description is optional; `game_versions` is the range of game versions it is made for, as NuGet writes one; `source`,
+where given, is the GitHub repository, `owner/repository`, whose `Mods` folder holds it. A mod imported is a zip of that
+folder, its manifest at the top of the zip or of its one folder. A GitHub repository holds its mods in a folder `Mods`
+at its top: its version manifest, `Mods/mods.json`, is `{ "mods": { id: { "name", "author", "description", "versions":
+{ version: range } } } }` (`ModRepositoryData`), and a version's files are in `Mods/<id>/<version>/`, with no manifest of
+their own: installing one writes its manifest from the version manifest, its source the repository. A mod installed lies
+in a folder named for its id in the player's `mods` folder, and `installed.json` beside them lists them in the player's
+order, with the repositories the player added: `{ "mods": [ { "id", "on" } ], "sources": [ "owner/repository" ] }`
+(`InstalledModsData`). The folders of the mods switched on are laid over the tree
 (`ContentLibrary.LayOver`): a file is read from the first that holds it, and a data file key by key through every object,
 the first to give a key giving its value, a key given as `null` null, and a key none gives the tree's (`JsonLayers`).

@@ -11,17 +11,19 @@ namespace Game.Menus;
 
 /// <summary>
 /// The page of mods (#4860), MODS on the title's own menu, a mod manager in the look of the Godot game's own menus
-/// (<see cref="OptionsMenuLook"/>): INSTALLED, BROWSE, IMPORT and BACK.
+/// (<see cref="OptionsMenuLook"/>): INSTALLED, BROWSE, SEARCH, REPOSITORIES, IMPORT and BACK.
 /// <list type="bullet">
 /// <item>INSTALLED lists the mods installed (<see cref="InstalledMods"/>) in the player's order, each switched ON or OFF.
 /// A mod chosen shows its details, and rows to switch it, to switch each of its options (#4859), named as the mod names
 /// them, what each does said beneath while the cursor is on it, to move it in the order, update it from the repository
 /// it came from, and uninstall it.</item>
-/// <item>BROWSE lists the mods the repositories offer the running game (<see cref="ModRepository"/>): the project's own,
-/// always, and those the player added. SEARCH narrows the list to the mods whose name, maker, id or description holds what
-/// is typed, and REPOSITORIES adds and removes the player's. A mod chosen shows its details, and INSTALL, UPDATE where a
-/// newer version than the one installed is offered, and UNINSTALL.</item>
-/// <item>A mod's TAGS are among its details, and its search goes by them, as BROWSE's TAG narrows the list to one of them.
+/// <item>BROWSE lists every mod the repositories offer the running game (<see cref="ModRepository"/>): the project's own,
+/// always, and those the player added. A mod chosen shows its details, and INSTALL, UPDATE where a newer version than the
+/// one installed is offered, and UNINSTALL.</item>
+/// <item>SEARCH finds among them the mods whose name, maker, id, description or a tag holds what is typed (SEARCH FOR), and
+/// those with one tag (TAG), listing none until either is given.</item>
+/// <item>REPOSITORIES lists the repositories, and adds and removes the player's.</item>
+/// <item>A mod's TAGS are among its details.
 /// DESCRIPTION shows what the mod says of itself whole, a page at a time (MORE), where its details have room for a line
 /// or two; PREVIEWS shows its preview pictures one at a time over the whole screen, as they are or enlarged a whole number
 /// of times, the next on a press, a tap or a swipe, a mod offered's downloaded as they are asked for.</item>
@@ -60,6 +62,7 @@ public partial class ModsMode : GameMode
         Installed,
         InstalledMod,
         Browse,
+        Search,
         Offered,
         Repositories,
         Repository,
@@ -72,6 +75,7 @@ public partial class ModsMode : GameMode
     {
         Installed,
         Browse,
+        OpenSearch,
         Import,
         Back,
         OpenInstalled,
@@ -132,8 +136,11 @@ public partial class ModsMode : GameMode
     /// <summary>Where words are typed, while a repository or a search is asked for.</summary>
     private LineEdit? _entry;
 
-    /// <summary>The tag BROWSE is narrowed to; null for every mod.</summary>
+    /// <summary>The tag SEARCH finds the mods with; null for none.</summary>
     private string? _tag;
+
+    /// <summary>The list a mod offered was opened from: BROWSE or SEARCH.</summary>
+    private Page _listFrom = Page.Browse;
 
     /// <summary>The page of the mod a page of its description or its previews was opened from: a mod installed's, or a mod offered's.</summary>
     private Page _from;
@@ -228,7 +235,8 @@ public partial class ModsMode : GameMode
                 Open(Page.Installed, null, 0);
                 return;
             case Act.Browse:
-                Open(Page.Browse, null, 0);
+            case Act.OpenSearch:
+                Open(row.Act == Act.Browse ? Page.Browse : Page.Search, null, 0);
                 if (_offered is null)
                     Begin(Browse());
                 return;
@@ -275,13 +283,14 @@ public partial class ModsMode : GameMode
                 Ask("Search", Session.Text.Get("mods_search_prompt"), _search, typed =>
                 {
                     _search = typed.Trim();
-                    Open(Page.Browse, null, 0);
+                    Open(Page.Search, null, 0);
                 });
                 return;
             case Act.Repositories:
                 Open(Page.Repositories, null, 0);
                 return;
             case Act.OpenOffered:
+                _listFrom = _page;
                 Open(Page.Offered, row.Key, 0);
                 return;
             case Act.OpenRepository:
@@ -294,7 +303,7 @@ public partial class ModsMode : GameMode
                 IReadOnlyList<string> tags = TagsOffered();
                 int next = _tag is null ? 0 : tags.ToList().FindIndex(tag => string.Equals(tag, _tag, StringComparison.OrdinalIgnoreCase)) + 1;
                 _tag = next < tags.Count ? tags[next] : null;
-                Open(Page.Browse, null, _row);
+                Open(Page.Search, null, _row);
                 return;
             case Act.Description:
                 (_from, _descriptionAt) = (_page, 0);
@@ -352,13 +361,14 @@ public partial class ModsMode : GameMode
             case Page.Browse:
                 Open(Page.Top, null, At(Page.Top, row => row.Act == Act.Browse));
                 return this;
+            case Page.Search:
+                Open(Page.Top, null, At(Page.Top, row => row.Act == Act.OpenSearch));
+                return this;
             case Page.Offered:
-                Open(Page.Browse, null, At(Page.Browse, row => row.Key == from));
+                Open(_listFrom, null, At(_listFrom, row => row.Key == from));
                 return this;
             case Page.Repositories:
-                Open(Page.Browse, null, At(Page.Browse, row => row.Act == Act.Repositories));
-                if (_offered is null)
-                    Begin(Browse());
+                Open(Page.Top, null, At(Page.Top, row => row.Act == Act.Repositories));
                 return this;
             case Page.Description:
             case Page.Preview:
@@ -595,12 +605,13 @@ public partial class ModsMode : GameMode
     /// <summary>The rows of <paramref name="page"/>, of <paramref name="key"/>.</summary>
     private Row[] RowsOf(Page page, string? key) => page switch
     {
-        Page.Top => [new(Act.Installed), new(Act.Browse), new(Act.Import), new(Act.Back)],
+        Page.Top => [new(Act.Installed), new(Act.Browse), new(Act.OpenSearch), new(Act.Repositories), new(Act.Import), new(Act.Back)],
         Page.Installed => [.. Mods.All.Select(mod => new Row(Act.OpenInstalled, mod.Id)), new(Act.Back)],
         Page.InstalledMod => key is { } id && Mods.Find(id) is var mod
             ? [new(Act.Switch), .. mod.Options.Select(option => new Row(Act.SwitchOption, option.Id)), .. AboutRows(mod.Manifest), new(Act.MoveUp), new(Act.MoveDown), .. mod.Manifest.Source is null ? Array.Empty<Row>() : [new(Act.Update)], new(Act.Uninstall), new(Act.Back)]
             : throw new InvalidOperationException("A mod's page is of no mod."),
-        Page.Browse => [new(Act.Search), .. TagsOffered().Count > 0 ? [new Row(Act.Tag)] : Array.Empty<Row>(), new(Act.Repositories),
+        Page.Browse => [.. (_offered ?? []).Select(mod => new Row(Act.OpenOffered, KeyOf(mod))), new(Act.Back)],
+        Page.Search => [new(Act.Search), .. TagsOffered().Count > 0 ? [new Row(Act.Tag)] : Array.Empty<Row>(),
             .. Found().Select(mod => new Row(Act.OpenOffered, KeyOf(mod))), new(Act.Back)],
         Page.Description => [.. DescriptionWrapped().Count > _descriptionAt + DescriptionLines ? [new Row(Act.More)] : Array.Empty<Row>(), new(Act.Back)],
         Page.Preview => [new(Act.Back)],
@@ -633,11 +644,11 @@ public partial class ModsMode : GameMode
         string.Equals(installed.Manifest.Source, offered.Repository, StringComparison.OrdinalIgnoreCase) && offered.IsNewerThan(installed);
 
     /// <summary>
-    /// The mods offered that BROWSE shows: those with the tag it is narrowed to, whose name, maker, id, description or a tag
-    /// holds what was searched for.
+    /// The mods offered that SEARCH finds: none until something is searched for or a tag chosen; then those with the tag,
+    /// whose name, maker, id, description or a tag holds what was searched for.
     /// </summary>
-    private IEnumerable<RepositoryMod> Found() => (_offered ?? []).Where(mod =>
-        (_tag is null || (mod.Manifest.Tags ?? []).Contains(_tag, StringComparer.OrdinalIgnoreCase))
+    private IEnumerable<RepositoryMod> Found() => (_offered ?? []).Where(mod => (_search.Length > 0 || _tag is not null)
+        && (_tag is null || (mod.Manifest.Tags ?? []).Contains(_tag, StringComparer.OrdinalIgnoreCase))
         && (_search.Length == 0 || new[] { mod.Manifest.Name, mod.Manifest.Author, mod.Id, mod.Manifest.Description }.Concat(mod.Manifest.Tags ?? [])
             .Any(words => words?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true)));
 
@@ -691,6 +702,7 @@ public partial class ModsMode : GameMode
         Page.Top => Session.Text.Get("mods_heading"),
         Page.Installed => Session.Text.Get("mods_installed_list"),
         Page.Browse => Session.Text.Get("mods_browse"),
+        Page.Search => Session.Text.Get("mods_search"),
         Page.Repositories => Session.Text.Get("mods_repositories"),
         Page.Repository => KeyShown().ToUpperInvariant(),
         _ => NameOf(ManifestShown() ?? throw new InvalidOperationException("A mod's page is of no mod.")),
@@ -755,6 +767,7 @@ public partial class ModsMode : GameMode
     {
         Act.Installed => Session.Text.Get("mods_installed_list"),
         Act.Browse => Session.Text.Get("mods_browse"),
+        Act.OpenSearch => Session.Text.Get("mods_search"),
         Act.Import => Session.Text.Get("mods_import"),
         Act.Back => Session.Text.Get("menu_back"),
         Act.OpenInstalled => Fitted(NameOf(Mods.Find(Key(row)).Manifest), NameLetters),
@@ -911,7 +924,8 @@ public partial class ModsMode : GameMode
             Act.OpenOffered => About(OfferedOf(Key(row)).Manifest),
             Act.OpenRepository => IsProject(row.Key) ? $"{Key(row).ToUpperInvariant()} {Session.Text.Get("mods_default")}" : Key(row).ToUpperInvariant(),
             _ when _page == Page.Installed && Mods.All.Count == 0 => Session.Text.Get("mods_none"),
-            _ when _page == Page.Browse && _offered is not null && !Found().Any() => Session.Text.Get("mods_found_none"),
+            _ when _page == Page.Browse && _offered is { Count: 0 } => Session.Text.Get("mods_found_none"),
+            _ when _page == Page.Search && _offered is not null && (_search.Length > 0 || _tag is not null) && !Found().Any() => Session.Text.Get("mods_found_none"),
             _ => null,
         };
         if (words is null)

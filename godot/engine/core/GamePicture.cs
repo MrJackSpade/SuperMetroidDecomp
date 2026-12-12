@@ -91,6 +91,18 @@ public partial class GamePicture : SubViewport
             _filterLeaving = LetFilterGo;
         }
 
+        /// <summary>
+        /// Gives what the picture holds the keys and the controllers' buttons pressed in the window, which the window gives
+        /// its own canvas alone: a line typed into in the game, as the page of mods asks for a search or a repository
+        /// (#4859), takes them from here, and is put away by a controller's cancel as by Escape. The game's own controls
+        /// read the window's input themselves (<see cref="Input.DeviceInputSource"/>).
+        /// </summary>
+        public override void _Input(InputEvent @event)
+        {
+            if (@event is InputEventKey or InputEventJoypadButton)
+                _picture.PushInput(@event);
+        }
+
         public PictureFilter? Filter
         {
             get => _filter;

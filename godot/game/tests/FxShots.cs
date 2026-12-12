@@ -286,6 +286,11 @@ public partial class FxShots : Node
         ("titlemods_t4859_redux_then_cc_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("titlemods_t4859_redux_then_ccd_at230", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 231),
         ("titlemods_t4859_redux_then_ccdc_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
+        ("titlemods_t4859_top_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
+        ("titlemods_t4859_browse_then_dcw_at300", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 301),
+        ("titlemods_t4859_search_then_ddcw_at330", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 331),
+        ("titlemods_t4859_search_then_ddcwc_at370", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 371),
+        ("titlemods_t4859_search_then_ddcwc_type-redux_at420", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 421),
         ("titlemods_t4859_previews_then_cc_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("titlemods_t4859_previews_then_ccdc_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
         ("titlemods_t4859_previews_then_ccdcc_at290", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 291),
@@ -1570,6 +1575,33 @@ public partial class FxShots : Node
                 Game.Menus.OptionsMenuMode menu = Everything(_loop).OfType<Game.Menus.OptionsMenuMode>().First();
                 int row = page.Groups[3].Success ? int.Parse(page.Groups[3].Value) - 1 : 0;
                 typeof(Game.Menus.OptionsMenuMode).GetMethod("ShowPage", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, [int.Parse(page.Groups[2].Value), row]);
+            }
+
+            // A row "titlemods..._type-<letters>" types the letters on the keyboard, and Enter, as real key presses through
+            // Godot's input, 30 updates after its last tap, and says what the page of mods made of them (#4859).
+            if (System.Text.RegularExpressions.Regex.Match(name, "_type-([a-z]+)") is { Success: true } typed && name.StartsWith("titlemods", StringComparison.Ordinal))
+            {
+                int at = ModsTaps(name).Keys.Max() + 30;
+                if (_frames == at)
+                {
+                    foreach (char letter in typed.Groups[1].Value)
+                    {
+                        foreach (bool down in new[] { true, false })
+                            Input.ParseInputEvent(new InputEventKey { Keycode = Key.A + (letter - 'a'), PhysicalKeycode = Key.A + (letter - 'a'), Unicode = letter, Pressed = down });
+                    }
+
+                    foreach (bool down in new[] { true, false })
+                        Input.ParseInputEvent(new InputEventKey { Keycode = Key.Enter, PhysicalKeycode = Key.Enter, Pressed = down });
+                    Input.FlushBufferedEvents();
+                }
+
+                if (_frames == at + 1 || _frames == at + 10)
+                {
+                    Game.Menus.ModsMode mods = Everything(_loop).OfType<Game.Menus.ModsMode>().First();
+                    object? entry = typeof(Game.Menus.ModsMode).GetField("_entry", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mods);
+                    object? search = typeof(Game.Menus.ModsMode).GetField("_search", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(mods);
+                    GD.Print($"[type] f{_frames} entry {(entry is LineEdit line ? $"open, text \"{line.Text}\", focused {line.HasFocus()}, in {line.GetViewport().GetType().Name} {line.GetViewport().Name}, its focus {line.GetViewport().GuiGetFocusOwner()?.Name}, its input off {line.GetViewport().GuiDisableInput}, path {line.GetPath()}" : "closed")}, search \"{search}\"");
+                }
             }
 
             // A row "_opengate" works every gate in the room on its twentieth update, as its switch would.

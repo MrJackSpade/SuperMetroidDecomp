@@ -23,14 +23,17 @@ En la pantalla de título, elige **MODS**.
   - **UPDATE**, para un mod de un repositorio, instala la versión más reciente de allí hecha para tu juego, si es más
     nueva que la instalada.
   - **UNINSTALL** lo quita.
-- **BROWSE** lista los mods que los repositorios ofrecen a tu juego: el repositorio propio del juego, siempre, y los que
-  añadas. Elige uno para ver sus detalles, su **DESCRIPTION** y sus **PREVIEWS**, e instálalo con **INSTALL**,
+- **BROWSE** lista todos los mods que los repositorios ofrecen a tu juego: el repositorio propio del juego, siempre, y
+  los que añadas. Elige uno para ver sus detalles, su **DESCRIPTION** y sus **PREVIEWS**, e instálalo con **INSTALL**,
   actualízalo a una versión más nueva con **UPDATE**, o quítalo con **UNINSTALL**.
-  - **SEARCH** reduce la lista a los mods cuyo nombre, autor, descripción o alguna etiqueta contiene lo que escribas.
-  - **TAG** la reduce a los mods con una etiqueta; elígelo otra vez para la siguiente, y tras la última, **ALL**.
-  - **REPOSITORIES** lista los repositorios. **ADD REPOSITORY** pide un repositorio de GitHub, como
-    `propietario/repositorio` (también sirve una dirección `https://github.com/...`); elige uno que añadiste para
-    quitarlo con **REMOVE**. Los mods que instalaste de él se quedan.
+- **SEARCH** busca mods entre ellos:
+  - **SEARCH** pide palabras, y encuentra los mods cuyo nombre, autor, descripción o alguna etiqueta las contiene.
+    Escríbelas y pulsa Intro; Escape, o cancelar en un mando, deja de pedirlas.
+  - **TAG** encuentra los mods con una etiqueta; elígelo otra vez para la siguiente, y tras la última, **ALL**.
+  - Hasta que des una de las dos, no lista ninguno. Elige un mod de los que encuentra como en BROWSE.
+- **REPOSITORIES** lista los repositorios. **ADD REPOSITORY** pide un repositorio de GitHub, como
+  `propietario/repositorio` (también sirve una dirección `https://github.com/...`); elige uno que añadiste para quitarlo
+  con **REMOVE**. Los mods que instalaste de él se quedan.
 - **IMPORT** abre el selector de archivos de tu sistema. Elige el archivo de un mod (`.zip`), o una hoja de sprites de
   SpriteSomething (`.png`), que el juego convierte en un conjunto de sprites y instala como un mod propio.
 

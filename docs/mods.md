@@ -23,14 +23,17 @@ On the title screen, choose **MODS**.
   - **UPDATE**, for a mod from a repository, installs the newest version there made for your game, if it is newer than
     the one installed.
   - **UNINSTALL** takes it away.
-- **BROWSE** lists the mods the repositories offer your game: the game's own repository, always, and those you add.
+- **BROWSE** lists every mod the repositories offer your game: the game's own repository, always, and those you add.
   Choose one for its details, its **DESCRIPTION** and **PREVIEWS**, and **INSTALL** it, **UPDATE** it to a newer
   version, or **UNINSTALL** it.
-  - **SEARCH** narrows the list to the mods whose name, maker, description or a tag holds what you type.
-  - **TAG** narrows it to the mods with one tag; choose it again for the next tag, and after the last, **ALL**.
-  - **REPOSITORIES** lists the repositories. **ADD REPOSITORY** asks for a GitHub repository, as `owner/repository` (a
-    `https://github.com/...` address works too); choose one you added to **REMOVE** it. The mods you installed from it
-    stay.
+- **SEARCH** finds mods among them:
+  - **SEARCH** asks for words, and finds the mods whose name, maker, description or a tag holds them. Type them and press
+    Enter; Escape, or cancel on a controller, puts the asking away.
+  - **TAG** finds the mods with one tag; choose it again for the next tag, and after the last, **ALL**.
+  - Until you give either, it lists none. Choose a mod it finds as on BROWSE.
+- **REPOSITORIES** lists the repositories. **ADD REPOSITORY** asks for a GitHub repository, as `owner/repository` (a
+  `https://github.com/...` address works too); choose one you added to **REMOVE** it. The mods you installed from it
+  stay.
 - **IMPORT** opens your system's file chooser. Choose a mod's archive (`.zip`), or a SpriteSomething sprite sheet
   (`.png`), which the game makes into a sprite set and installs as a mod of its own.
 

@@ -26,6 +26,12 @@ public sealed class LayoutCapture
     /// <summary>How many updates a control is waited for before it is left out: five seconds, the owner's.</summary>
     public const int Wait = 5 * 60;
 
+    /// <summary>
+    /// How far from where it rests an axis is pushed before it answers a control: half a stick's reach. A stick knocked
+    /// as it is clicked (#4877) moves less, and is no answer; a stick, trigger or D-pad pushed to answer goes further.
+    /// </summary>
+    public const float Answering = 0.5f;
+
     private readonly IPadState _pad;
     private readonly float _least;
     private readonly Dictionary<string, PadSource> _layout = [];
@@ -34,7 +40,10 @@ public sealed class LayoutCapture
     private float[]? _rest;
     private int _at, _waited;
 
-    /// <summary>Asks <paramref name="pad"/>, as Godot gives it, for each of <see cref="Controls"/>, an axis counting as pushed once it is <paramref name="least"/> from where it rests.</summary>
+    /// <summary>The button that answered the last control, while it is held: the next control is asked for once it is let go.</summary>
+    private int? _answeredBy;
+
+    /// <summary>Asks <paramref name="pad"/>, as Godot gives it, for each of <see cref="Controls"/>, an axis counting as held until it is back within <paramref name="least"/> of where it rests.</summary>
     public LayoutCapture(IPadState pad, float least)
     {
         _pad = pad ?? throw new ArgumentNullException(nameof(pad));
@@ -56,7 +65,9 @@ public sealed class LayoutCapture
     /// <summary>
     /// One update: on the first, notes where each axis rests and what is held then; after it, takes for the control
     /// asked for a button pressed or an axis pushed that was not held as it was asked for, or leaves it out once it has
-    /// waited long enough. Says whether it went on to the next control.
+    /// waited long enough. While the button that answered the last control is held, the next is not yet asked for, and
+    /// what else is pressed or pushed meanwhile is part of that press: a stick clicked is knocked as it is pressed
+    /// (#4877). Says whether it went on to the next control.
     /// </summary>
     /// <exception cref="InvalidOperationException">Every control has been asked for.</exception>
     public bool Step()
@@ -70,15 +81,28 @@ public sealed class LayoutCapture
             return false;
         }
 
+        if (_answeredBy is { } answer)
+        {
+            if (_pad.IsPressed(answer))
+            {
+                NoteHeld(now);
+                return false;
+            }
+
+            _answeredBy = null;
+        }
+
         // What was held as the control was asked for counts once it has been let go.
         _heldButtons.RemoveWhere(button => !_pad.IsPressed(button));
         _pushedAxes.RemoveWhere(axis => !IsPushed(now, axis));
-        PadSource? source = Taken(control, now);
+        int? pressed = IsStick(control) ? null : NewlyPressed();
+        PadSource? source = pressed is { } button ? new PadSource($"pad:{button}") : FurthestPushed(now);
         if (source is null && ++_waited < Wait)
             return false;
 
         if (source is not null)
             _layout[control] = source;
+        _answeredBy = pressed;
         _at++;
         _waited = 0;
         NoteHeld(now);
@@ -89,23 +113,26 @@ public sealed class LayoutCapture
     private static bool IsStick(string control) => control.StartsWith("axis:", StringComparison.Ordinal)
         && StickReading.IsStickAxis(int.Parse(control["axis:".Length..], System.Globalization.CultureInfo.InvariantCulture));
 
-    /// <summary>What gives <paramref name="control"/> this update: a button newly pressed, else the axis newly pushed furthest from rest; none if neither.</summary>
-    private PadSource? Taken(string control, float[] now)
+    /// <summary>The first button pressed that was not held as the control was asked for; null if none.</summary>
+    private int? NewlyPressed()
     {
-        float[] rest = _rest ?? throw new InvalidOperationException("Where the axes rest is noted on the first update.");
-        if (!IsStick(control))
+        for (int button = 0; button < ControllerInput.Buttons; button++)
         {
-            for (int button = 0; button < ControllerInput.Buttons; button++)
-            {
-                if (_pad.IsPressed(button) && !_heldButtons.Contains(button))
-                    return new PadSource($"pad:{button}");
-            }
+            if (_pad.IsPressed(button) && !_heldButtons.Contains(button))
+                return button;
         }
 
+        return null;
+    }
+
+    /// <summary>The axis, not held as the control was asked for, pushed furthest from rest and at least <see cref="Answering"/>, the way it is pushed; null if none.</summary>
+    private PadSource? FurthestPushed(float[] now)
+    {
+        float[] rest = _rest ?? throw new InvalidOperationException("Where the axes rest is noted on the first update.");
         int? furthest = null;
         for (int axis = 0; axis < ControllerInput.Axes; axis++)
         {
-            if (IsPushed(now, axis) && !_pushedAxes.Contains(axis)
+            if (Math.Abs(now[axis] - rest[axis]) >= Answering && !_pushedAxes.Contains(axis)
                 && (furthest is not { } far || Math.Abs(now[axis] - rest[axis]) > Math.Abs(now[far] - rest[far])))
                 furthest = axis;
         }

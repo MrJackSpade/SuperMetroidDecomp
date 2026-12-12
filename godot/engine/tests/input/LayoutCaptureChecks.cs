@@ -128,6 +128,39 @@ public sealed class LayoutCaptureChecks
     }
 
     [Check]
+    public void AStickClickedForL3AnswersL3AloneThoughTheStickIsKnocked()
+    {
+        // #4877: one press of L3 answered several controls in turn, each taking the stick knocked by the click.
+        var pad = new Pad();
+        var capture = new LayoutCapture(pad, 0.2f);
+        capture.Step();
+        Skip(capture);
+        Skip(capture);
+        Expect.Equal("pad:7", capture.Current);
+
+        pad.Axes[0] = 0.3f;
+        Expect.True(!capture.Step(), "the stick knocked past the deadzone before the click closes answers nothing");
+        pad.Pressed.Add(7);
+        pad.Axes[1] = 0.25f;
+        Expect.True(capture.Step(), "the click answers L3");
+        pad.Axes[0] = 0.7f;
+        pad.Axes[1] = -0.6f;
+        for (int update = 0; update < 10; update++)
+            Expect.True(!capture.Step(), $"while the click is held, the stick knocked further answers nothing ({update})");
+        pad.Pressed.Remove(7);
+        Expect.True(!capture.Step(), "let go, the stick still knocked answers nothing");
+        pad.Axes[0] = 0;
+        pad.Axes[1] = 0;
+        Expect.True(!capture.Step(), "nor the stick come back to rest");
+        Expect.Equal("pad:10", capture.Current, "R1 is still asked for");
+        Expect.Equal("pad:7=pad:7", string.Join(",", capture.Layout.Select(each => $"{each.Key}={each.Value.Input}")), "L3 alone is taken, from the click");
+
+        pad.Pressed.Add(5);
+        Expect.True(capture.Step(), "R1 is answered by its own press");
+        Expect.Equal("pad:5", capture.Layout["pad:10"].Input);
+    }
+
+    [Check]
     public void AStickIsAnsweredByAnAxisAloneAndReadTheWayItWasPushed()
     {
         var pad = new Pad();

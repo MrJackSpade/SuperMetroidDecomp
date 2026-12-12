@@ -41,6 +41,13 @@ public partial class ModsMode : GameMode
     /// <summary>Where the values stand across, where the rows end, and where the lines beneath them stand and how far apart.</summary>
     private const int ValueX = 200, RowsBottom = 184, LinesY = 192, LineStep = 10;
 
+    /// <summary>
+    /// Where the values stand across on the pages whose values are only ON or OFF, the mods installed and a mod's own
+    /// rows, so that their names have the room of the rest; and how many characters of a name fit before it.
+    /// </summary>
+    private const int SwitchValueX = OptionsMenuLook.ScreenWidth - 4 * OptionsMenuLook.CellWidth,
+        SwitchNameLetters = (SwitchValueX - OptionsMenuLook.NameX) / OptionsMenuLook.CellWidth - 1;
+
     /// <summary>Where a mod's details stand, how many lines of them, and where the rows under them begin.</summary>
     private const int DetailsX = 8, DetailsY = MenuRows.PageFirstRowY, DetailLines = 6, DetailRowsY = DetailsY + DetailLines * LineStep + 4;
 
@@ -48,11 +55,11 @@ public partial class ModsMode : GameMode
     private const int DescriptionRowsY = RowsBottom - 2 * MenuRows.RowStep, DescriptionLines = (DescriptionRowsY - 4 - DetailsY) / LineStep;
 
     /// <summary>
-    /// How many characters fit: of the small lettering across the screen, and of its details; of a row's name before its
-    /// value, and of one with none; and of a heading.
+    /// How many characters fit: of the small lettering across the screen, and of its details; of a row's name with no
+    /// value; and of a heading.
     /// </summary>
     private const int LineLetters = OptionsMenuLook.ScreenWidth / OptionsMenuLook.CellWidth, DetailLetters = LineLetters - 2 * DetailsX / OptionsMenuLook.CellWidth,
-        NameLetters = (ValueX - OptionsMenuLook.NameX) / OptionsMenuLook.CellWidth - 1, WideLetters = (OptionsMenuLook.ScreenWidth - OptionsMenuLook.NameX) / OptionsMenuLook.CellWidth - 1,
+        WideLetters = (OptionsMenuLook.ScreenWidth - OptionsMenuLook.NameX) / OptionsMenuLook.CellWidth - 1,
         HeadingLetters = LineLetters - 4;
 
     /// <summary>The pages.</summary>
@@ -683,7 +690,8 @@ public partial class ModsMode : GameMode
         ShowDetails();
         bool detailed = _page is Page.InstalledMod or Page.Offered or Page.Repository;
         _rows?.QueueFree();
-        _rows = new MenuRows([.. _shown.Select(each => new MenuRows.Row(RowWords(each)))], OptionsMenuLook.NameX, new MenuRows.Column(ValueX),
+        _rows = new MenuRows([.. _shown.Select(each => new MenuRows.Row(RowWords(each)))], OptionsMenuLook.NameX,
+            new MenuRows.Column(_page is Page.Installed or Page.InstalledMod ? SwitchValueX : ValueX),
             firstRowY: _page == Page.Description ? DescriptionRowsY : detailed ? DetailRowsY : MenuRows.PageFirstRowY, bottom: RowsBottom);
         layer.AddChild(_rows);
         for (int at = 0; at < _shown.Length; at++)
@@ -770,16 +778,16 @@ public partial class ModsMode : GameMode
         Act.OpenSearch => Session.Text.Get("mods_search"),
         Act.Import => Session.Text.Get("mods_import"),
         Act.Back => Session.Text.Get("menu_back"),
-        Act.OpenInstalled => Fitted(NameOf(Mods.Find(Key(row)).Manifest), NameLetters),
+        Act.OpenInstalled => Shortened(NameOf(Mods.Find(Key(row)).Manifest), SwitchNameLetters),
         Act.Switch => Session.Text.Get("mods_enabled"),
-        Act.SwitchOption => Fitted(OptionOf(row).Name.ToUpperInvariant(), NameLetters),
+        Act.SwitchOption => Shortened(OptionOf(row).Name.ToUpperInvariant(), SwitchNameLetters),
         Act.MoveUp => Session.Text.Get("mods_move_up"),
         Act.MoveDown => Session.Text.Get("mods_move_down"),
         Act.Update => Session.Text.Get("mods_update"),
         Act.Uninstall => Session.Text.Get("mods_uninstall"),
         Act.Search => Session.Text.Get("mods_search"),
         Act.Repositories => Session.Text.Get("mods_repositories"),
-        Act.OpenOffered => Fitted(NameOf(OfferedOf(Key(row)).Manifest), NameLetters),
+        Act.OpenOffered => Shortened(NameOf(OfferedOf(Key(row)).Manifest), WideLetters),
         Act.Install => Session.Text.Get("mods_install"),
         Act.Tag => Session.Text.Get("mods_tag"),
         Act.Description => Session.Text.Get("mods_description"),
@@ -792,7 +800,8 @@ public partial class ModsMode : GameMode
 
     /// <summary>
     /// What a row shows beside its name: whether a mod installed, or an option of it, is switched on; what was searched
-    /// for; of a mod offered, that it is installed, or that a newer version is.
+    /// for, and the tag. A mod offered shows none, its name taking the row: that it is installed, or that a newer version
+    /// is, is said beneath it (<see cref="ShowLines"/>).
     /// </summary>
     private string? ValueOf(Row row) => row.Act switch
     {
@@ -801,9 +810,6 @@ public partial class ModsMode : GameMode
         Act.SwitchOption => OnOff(OptionOf(row).On),
         Act.Tag => Fitted((_tag ?? Session.Text.Get("mods_all")).ToUpperInvariant(), (OptionsMenuLook.ScreenWidth - ValueX) / OptionsMenuLook.CellWidth),
         Act.Search => _search.Length == 0 ? null : Fitted(_search.ToUpperInvariant(), (OptionsMenuLook.ScreenWidth - ValueX) / OptionsMenuLook.CellWidth),
-        Act.OpenOffered => OfferedOf(Key(row)) is var offered && InstalledAs(offered.Id) is { } installed
-            ? Session.Text.Get(NewerThan(offered, installed) ? "mods_update" : "mods_installed_list")
-            : null,
         _ => null,
     };
 
@@ -881,6 +887,20 @@ public partial class ModsMode : GameMode
     /// <summary>As much of <paramref name="words"/> as <paramref name="letters"/> characters hold.</summary>
     private static string Fitted(string words, int letters) => words.Length <= letters ? words : words[..letters];
 
+    /// <summary>
+    /// A name in <paramref name="letters"/> characters: whole where it fits, else as many of its whole words as fit with
+    /// "..." after them, so that no word is cut into another; a first word longer than the room is cut, with "...".
+    /// </summary>
+    private static string Shortened(string name, int letters)
+    {
+        if (name.Length <= letters)
+            return name;
+        const string Cut = "...";
+        int room = letters - Cut.Length;
+        int space = name.LastIndexOf(' ', Math.Min(room, name.Length - 1));
+        return (space > 0 ? name[..space] : name[..room]).TrimEnd() + Cut;
+    }
+
     /// <summary>Moves the cursor onto <paramref name="row"/>, with the sound of it moving; what was said goes.</summary>
     private void MoveTo(int row)
     {
@@ -921,7 +941,9 @@ public partial class ModsMode : GameMode
         {
             Act.OpenInstalled => Described(Mods.Find(Key(row))),
             Act.SwitchOption => OptionOf(row).Description?.ToUpperInvariant(),
-            Act.OpenOffered => About(OfferedOf(Key(row)).Manifest),
+            Act.OpenOffered => OfferedOf(Key(row)) is var offered && InstalledAs(offered.Id) is { } installed
+                ? $"{About(offered.Manifest)} {Session.Text.Get(NewerThan(offered, installed) ? "mods_update" : "mods_installed_list")}"
+                : About(offered.Manifest),
             Act.OpenRepository => IsProject(row.Key) ? $"{Key(row).ToUpperInvariant()} {Session.Text.Get("mods_default")}" : Key(row).ToUpperInvariant(),
             _ when _page == Page.Installed && Mods.All.Count == 0 => Session.Text.Get("mods_none"),
             _ when _page == Page.Browse && _offered is { Count: 0 } => Session.Text.Get("mods_found_none"),

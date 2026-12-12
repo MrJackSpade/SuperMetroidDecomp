@@ -33,6 +33,26 @@ public sealed class PlayerSettingsChecks
     }
 
     [Check]
+    public void TheRendererIsTheComputersOwnUntilChosenAndStepsThroughAutoAndTheRenderersOffered()
+    {
+        var layer = new Dictionary<string, string>();
+        var settings = new LayeredSettings(layer);
+        Expect.True(PlayerSettings.ChosenRenderer(settings) is null);
+
+        // Stepped on from AUTO, each renderer this computer's game offers is chosen in turn, and then AUTO again.
+        foreach (Renderer offered in Renderer.Offered)
+        {
+            PlayerSettings.StepRenderer(settings, layer, 1);
+            Expect.Equal(offered, PlayerSettings.ChosenRenderer(settings));
+        }
+
+        PlayerSettings.StepRenderer(settings, layer, 1);
+        Expect.True(PlayerSettings.ChosenRenderer(settings) is null);
+        PlayerSettings.StepRenderer(settings, layer, -1);
+        Expect.Equal(Renderer.Offered[^1], PlayerSettings.ChosenRenderer(settings));
+    }
+
+    [Check]
     public void ALevelIsKeptBetweenNoneAndTheMost()
     {
         var layer = new Dictionary<string, string>();

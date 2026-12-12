@@ -83,6 +83,41 @@ public static class PlayerSettings
     /// </summary>
     public static readonly FlagSetting FullScreen = new("full_screen", fallback: false);
 
+    /// <summary>Each renderer a game may offer, by the name <see cref="RendererChoice"/> gives it: before it, which is made from it.</summary>
+    private static readonly Dictionary<string, Renderer> RendererNames = new()
+    {
+        ["OPENGL"] = Renderer.OpenGl, ["D3D11"] = Renderer.Direct3D11, ["VULKAN"] = Renderer.Vulkan, ["D3D12"] = Renderer.Direct3D12,
+    };
+
+    /// <summary>
+    /// RENDERER: what the game is drawn with on a computer, from its next start: AUTO by default, the
+    /// computer's own (<see cref="Renderer.ForMachine"/>), or one of the renderers its game offers
+    /// (<see cref="Renderer.Offered"/>), each by its name in <see cref="RendererNames"/>. The machine's, as
+    /// <see cref="Resolution"/>.
+    /// </summary>
+    public static readonly ChoiceSetting RendererChoice = new("renderer", [Auto, .. RendererNames.Keys]);
+
+    /// <summary>The computer's own renderer, as <see cref="RendererChoice"/> names it.</summary>
+    private const string Auto = "AUTO";
+
+    /// <summary>The renderer chosen, or none for the computer's own.</summary>
+    public static Renderer? ChosenRenderer(LayeredSettings settings) =>
+        RendererChoice.In(settings) is var chosen && chosen != Auto ? RendererNames[chosen] : null;
+
+    /// <summary>The name <see cref="RendererChoice"/> gives <paramref name="renderer"/>, or none for one it does not name.</summary>
+    public static string? NameOf(Renderer renderer) => RendererNames.FirstOrDefault(named => named.Value == renderer).Key;
+
+    /// <summary>
+    /// Sets in <paramref name="layer"/> the renderer <paramref name="by"/> steps on from the one chosen, among AUTO and
+    /// those this computer's game offers, round again past either end.
+    /// </summary>
+    public static void StepRenderer(LayeredSettings settings, Dictionary<string, string> layer, int by)
+    {
+        string[] offered = [Auto, .. Renderer.Offered.Select(renderer => NameOf(renderer)!)];
+        int at = Array.IndexOf(offered, RendererChoice.In(settings));
+        RendererChoice.Set(layer, offered[(((at + by) % offered.Length) + offered.Length) % offered.Length]);
+    }
+
     /// <summary>The window's size the aspect ratio set and its resolution name.</summary>
     public static Godot.Vector2I WindowSize(LayeredSettings settings)
     {

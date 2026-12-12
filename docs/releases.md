@@ -53,8 +53,10 @@ turned out to be the device's GPU hanging on one of our shaders, not Godot.)
 **What it is.** Godot's C# Windows release template, x86_64, built from the branch `rebirth-4.7.2` of our fork,
 MrJackSpade/godot: Godot's `4.7.2-stable` with one change, that a native file dialog is modal to the window that opened
 it. Godot showed it over a hidden window owned by no window of the game's, so the game's window stayed enabled and in
-front, and the dialog could open unseen behind it. It is built as Godot builds its official one, without Direct3D 12,
-which the game's Compatibility renderer never uses.
+front, and the dialog could open unseen behind it. It is built as Godot builds its official one, with every renderer
+the official one carries: OpenGL, Direct3D 11 through ANGLE, Vulkan and Direct3D 12, which the game's RENDERER offers
+(#4875). Godot's build leaves out quietly a driver whose files it does not find (v1.4.0's template had neither ANGLE
+nor Direct3D 12), so the workflow fetches each as Godot's own CI does, and a fetch that fails fails the build.
 
 **Where it is built.** A pushed `rebirth-desktop-*` tag runs the fork's `rebirth_desktop_templates.yml`, which builds
 it on a Windows runner and publishes it with its SHA-256 as the tag's release.

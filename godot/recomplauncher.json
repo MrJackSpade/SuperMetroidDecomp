@@ -230,6 +230,47 @@
       }
     },
     {
+      "id": "renderer",
+      "label": "Renderer",
+      "help": "What the game is drawn with. Auto is Vulkan on AMD graphics cards and OpenGL on others.",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Auto",
+          "set": {
+            "Settings/renderer": "\"AUTO\""
+          }
+        },
+        {
+          "label": "OpenGL",
+          "set": {
+            "Settings/renderer": "\"OPENGL\""
+          }
+        },
+        {
+          "label": "Direct3D 11",
+          "set": {
+            "Settings/renderer": "\"D3D11\""
+          }
+        },
+        {
+          "label": "Vulkan",
+          "set": {
+            "Settings/renderer": "\"VULKAN\""
+          }
+        },
+        {
+          "label": "Direct3D 12",
+          "set": {
+            "Settings/renderer": "\"D3D12\""
+          }
+        }
+      ],
+      "defaults": {
+        "Settings/renderer": "\"AUTO\""
+      }
+    },
+    {
       "id": "lights",
       "label": "Lights",
       "help": "The rooms' darkness, and the light things give off and their shadows.",

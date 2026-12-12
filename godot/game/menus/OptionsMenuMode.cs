@@ -310,6 +310,7 @@ public partial class OptionsMenuMode : GameMode
                 Toggle("menu_3d_effects", () => !LightsOff() && PlayerSettings.Effects3D.In(settings), on => PlayerSettings.Effects3D.Set(_writes, on)) with { Locked = LightsOff, Blasts = true, Sub = true },
                 new(Words(FilterPage), () => OnOff(PlayerSettings.Filter.In(settings) is not null), Opens: FilterPage),
                 .. WindowRows(),
+                .. RendererRows(),
             ], previews: true),
             Page(ControlsPage,
             [
@@ -429,6 +430,25 @@ public partial class OptionsMenuMode : GameMode
                 () => PlayerSettings.FullScreen.In(settings)),
             Toggle("menu_full_screen", () => PlayerSettings.FullScreen.In(settings),
                 on => SetMachine(() => PlayerSettings.FullScreen.Set(Session.Options.Settings, on))),
+        ];
+    }
+
+    /// <summary>
+    /// In an exported game on a computer, the rows of its renderer: RENDERER, what the game is drawn with from its
+    /// next start, and under it IN USE, what it is drawn with now, Godot's own fallbacks taken. The machine's, as the
+    /// window's rows are.
+    /// </summary>
+    private OptionsRow[] RendererRows()
+    {
+        if (!Renderer.AreChosen)
+            return [];
+        LayeredSettings settings = Session.Settings;
+        return
+        [
+            new(Words("menu_renderer"), () => ChoiceWords(PlayerSettings.RendererChoice, PlayerSettings.RendererChoice.In(settings)),
+                by => SetMachine(() => PlayerSettings.StepRenderer(settings, Session.Options.Settings, by))),
+            new(Words("menu_in_use"), () => ChoiceWords(PlayerSettings.RendererChoice, PlayerSettings.NameOf(Renderer.Running)
+                ?? throw new InvalidOperationException($"The game is drawn with {Renderer.Running}, which RENDERER names none of.")), Sub: true),
         ];
     }
 

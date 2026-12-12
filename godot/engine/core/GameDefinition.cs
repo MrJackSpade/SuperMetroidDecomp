@@ -202,6 +202,15 @@ public abstract partial class GameDefinition : Resource
     /// </summary>
     public abstract (Vector2I Size, bool FullScreen) DisplayWindow(GameSession session);
 
+    /// <summary>
+    /// The renderer the game is drawn with on a computer, as <paramref name="settings"/> choose it: one of
+    /// <see cref="Renderer.Offered"/>, or none for the computer's own (<see cref="Renderer.ForMachine"/>). Asked by the
+    /// game's own start alone, where the renderer is chosen in the game (<see cref="Renderer.AreChosen"/>): as it starts,
+    /// when it starts again with a renderer that has changed, and each update, the game being drawn with one chosen
+    /// then from its next start.
+    /// </summary>
+    public abstract Renderer? ChosenRenderer(LayeredSettings settings);
+
     /// <summary>The filter the game's picture is shown through, or none to show it as it is: asked each update.</summary>
     public abstract PictureFilter? FiltersPicture(GameSession session);
 

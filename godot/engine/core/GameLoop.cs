@@ -35,6 +35,18 @@ public partial class GameLoop : Node
     private bool _setsWindow;
     private (Vector2I Size, bool FullScreen)? _windowSet;
 
+    /// <summary>
+    /// Whether the loop has Godot start with the renderer the game chooses (<see cref="GameDefinition.ChosenRenderer"/>):
+    /// the game's own start, where it is chosen in the game (<see cref="Renderer.AreChosen"/>); the computer's own
+    /// renderer, for none chosen; and the renderer it last had Godot start with, none until it first has.
+    /// </summary>
+    private bool _choosesRenderer;
+    private Renderer? _machineRenderer;
+    private StartingRenderer? _rendererSet;
+
+    /// <summary>A renderer Godot is had start with, or its own choice for none.</summary>
+    private sealed record StartingRenderer(Renderer? Renderer);
+
     /// <summary>Whether the game's window is the player's to set: on a computer, where a handheld's screen is the device's own.</summary>
     public static bool WindowIsSettable => OS.HasFeature("pc");
 
@@ -155,6 +167,24 @@ public partial class GameLoop : Node
 
             IReadOnlyList<GameAction> actions = definition.AllActions;
             Options options = Options.Load(PlayerFiles.PathOf("options.json"), definition.StandardBindings);
+
+            // Started with another renderer than one newly chosen, the game starts again with it, before anything of it
+            // is shown or heard: Godot reads its renderer only as it starts. One it started with already, or one Godot
+            // fell back from as it started, is not started again.
+            _choosesRenderer = Renderer.AreChosen;
+            if (_choosesRenderer)
+            {
+                _machineRenderer = Renderer.ForMachine();
+                if (SetRenderer(definition, new LayeredSettings(options.Settings)) && Renderer.StartsAsChosen
+                    && _rendererSet?.Renderer is { } chosen && chosen != Renderer.Running)
+                {
+                    GD.Print($"Starting again with the renderer chosen, {chosen}, in place of {Renderer.Running}.");
+                    OS.SetRestartOnExit(true, OS.GetCmdlineArgs());
+                    GetTree().Quit();
+                    return;
+                }
+            }
+
             options.AddMissingControls(definition.StandardControls);
             options.ApplyBindings(actions);
             IInputSource source = _playback is not null ? _playback : Devices(actions, options);
@@ -237,6 +267,8 @@ public partial class GameLoop : Node
         {
             Step();
             SetWindow();
+            if (_choosesRenderer)
+                SetRenderer(Session.Definition, Session.Settings);
         }
         catch (Exception exception)
         {
@@ -271,6 +303,19 @@ public partial class GameLoop : Node
         // Fitted at once to what was asked: a shape asked for in full screen changes no size of the window, and so
         // brings no word that the window changed.
         FitScreen();
+    }
+
+    /// <summary>
+    /// Has Godot start with the renderer the game chooses in <paramref name="settings"/>, or the computer's own, when it
+    /// is other than it last had: answers whether that changed the renderer Godot starts with.
+    /// </summary>
+    private bool SetRenderer(GameDefinition definition, LayeredSettings settings)
+    {
+        var asked = new StartingRenderer(definition.ChosenRenderer(settings) ?? _machineRenderer);
+        if (_rendererSet == asked)
+            return false;
+        _rendererSet = asked;
+        return Renderer.StartWith(asked.Renderer);
     }
 
     /// <summary>The player's devices, watched for <paramref name="actions"/> as <paramref name="options"/> bind them.</summary>

@@ -187,6 +187,46 @@ public sealed class ModChecks
         Expect.Equal(store.Mods.Find("look").Folder, store.Mods.Layers(playHeld: true).Single());
     }
 
+    /// <summary>
+    /// A mod's options (#4859) are laid over its own files while the mod and the option are both on, the first option over
+    /// the rest, each as its manifest has it until the player switches it; the player's choices are kept in the list, and
+    /// through the mod installed again; and while play is held, an option that changes play is not laid.
+    /// </summary>
+    [Check]
+    public void AModsOptionsAreLaidOverItsOwnFilesWhileTheyAreOn()
+    {
+        using var store = new ModStore(path => path.EndsWith(".png", StringComparison.Ordinal));
+        byte[] Mod() => Archive(OptionsManifest("m", ("a", true), ("b", false)), ("look.png", [1]), ("options/a/samus/samus.json", "{}"u8.ToArray()),
+            ("options/b/look.png", [2]));
+        store.Mods.Install(folder => InstalledMods.Unpack(Mod(), folder));
+        InstalledMod mod = store.Mods.Find("m");
+        string own = mod.Folder, a = Path.Combine(own, InstalledMods.OptionsFolder, "a"), b = Path.Combine(own, InstalledMods.OptionsFolder, "b");
+        Expect.Equal(string.Join("|", a, own), string.Join("|", store.Mods.Layers(playHeld: false)), "the option on by its manifest, over the mod's own files");
+        Expect.Equal(own, string.Join("|", store.Mods.Layers(playHeld: true)), "the option that changes play set aside");
+
+        store.Mods.SwitchOption("m", "b", on: true);
+        store.Mods.SwitchOption("m", "a", on: false);
+        Expect.Equal(string.Join("|", b, own), string.Join("|", store.Mods.Layers(playHeld: false)), "the options as switched");
+        Expect.True(store.Mods.Find("m").ChangesPlay, "a mod with an option that changes play changes play");
+        Expect.Equal(string.Join("|", b, own), string.Join("|", new InstalledMods(store.Folder, _ => true).Layers(playHeld: false)), "the choices kept in the list");
+        store.Mods.Install(folder => InstalledMods.Unpack(Mod(), folder));
+        Expect.Equal(string.Join("|", b, own), string.Join("|", store.Mods.Layers(playHeld: false)), "the choices kept through the mod installed again");
+        store.Mods.Switch("m", on: false);
+        Expect.Equal(0, store.Mods.Layers(playHeld: false).Count, "no option of a mod switched off");
+        Expect.Throws<KeyNotFoundException>(() => store.Mods.SwitchOption("m", "c", on: true));
+    }
+
+    /// <summary>A mod whose option has no folder, or with a folder of options that is no option's, is not installed.</summary>
+    [Check]
+    public void AModWhoseOptionsAreNotItsFoldersIsNotInstalled()
+    {
+        using var store = new ModStore();
+        Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => InstalledMods.Unpack(Archive(OptionsManifest("m", ("a", true)), ("x.png", [1])), folder)));
+        Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => InstalledMods.Unpack(Archive(Manifest("m"), ("options/a/x.png", [1])), folder)));
+        Expect.Throws<InvalidDataException>(() => store.Mods.Install(folder => InstalledMods.Unpack(Archive(OptionsManifest("m", ("A", true)), ("options/A/x.png", [1])), folder)));
+        Expect.Equal(0, store.Mods.All.Count);
+    }
+
     [Check]
     public void NoModsAreKeptWhereNoneCanBeInstalled()
     {
@@ -200,6 +240,12 @@ public sealed class ModChecks
     /// <summary>A manifest at the archive's top, of the mod <paramref name="id"/>.</summary>
     private static (string Name, byte[] Bytes) Manifest(string id, string version = "1") =>
         (InstalledMods.ManifestFile, System.Text.Encoding.UTF8.GetBytes($"{{\"id\": \"{id}\", \"name\": \"{id}\", \"version\": \"{version}\", \"author\": \"\", \"game_versions\": \"\"}}"));
+
+    /// <summary>A manifest at the archive's top, of the mod <paramref name="id"/> with <paramref name="options"/>, each on or off as it is installed.</summary>
+    private static (string Name, byte[] Bytes) OptionsManifest(string id, params (string Id, bool On)[] options) =>
+        (InstalledMods.ManifestFile, System.Text.Encoding.UTF8.GetBytes(
+            $"{{\"id\": \"{id}\", \"name\": \"{id}\", \"version\": \"1\", \"author\": \"\", \"game_versions\": \"\", \"options\": [{string.Join(", ", options.Select(option =>
+                $"{{\"id\": \"{option.Id}\", \"name\": \"{option.Id}\", \"on\": {(option.On ? "true" : "false")}}}"))}]}}"));
 
     /// <summary>A zip of <paramref name="files"/>, each by its name in it.</summary>
     private static byte[] Archive(params (string Name, byte[] Bytes)[] files)

@@ -29,4 +29,7 @@ public sealed partial class RepositoryModData
     /// (<see cref="ModManifestData.GameVersions"/>).
     /// </summary>
     public Dictionary<string, string> Versions { get; set; } = [];
+
+    /// <summary>Its options (<see cref="ModManifestData.Options"/>), which every version of it has; none for a mod that has none.</summary>
+    public List<ModOptionData>? Options { get; set; }
 }

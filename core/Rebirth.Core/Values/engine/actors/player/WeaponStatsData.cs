@@ -94,9 +94,12 @@ public sealed partial class WeaponStatsData
     /// <summary>What equipment adds to it.</summary>
     public List<WeaponPropertyData>? Properties { get; set; }
 
-    /// <summary>The forms it takes with equipment.</summary>
-    public List<WeaponVariantData>? Variants { get; set; }
+    /// <summary>The forms it takes with equipment, each by a name of its own, so that a mod may change one by its name.</summary>
+    public Dictionary<string, WeaponVariantData>? Variants { get; set; }
 
     /// <summary>Its projectile.</summary>
     public ProjectileData? Projectile { get; set; }
+
+    /// <summary>The shots it fires charged where no variant applies; one of its projectile when not given.</summary>
+    public List<WeaponShotData>? ChargedShots { get; set; }
 }

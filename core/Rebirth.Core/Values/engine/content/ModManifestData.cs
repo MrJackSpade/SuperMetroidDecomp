@@ -2,7 +2,7 @@ namespace Rebirth.Values;
 
 /// <summary>
 /// A mod's manifest, <c>mod.json</c> at the top of its archive or folder (#4860): what the mod is, who made it, the game
-/// versions it is made for, and where newer versions of it are found.
+/// versions it is made for, where newer versions of it are found, and the options the player switches in it (#4859).
 /// </summary>
 [Rebirth.Json.JsonSerializable]
 public sealed partial class ModManifestData
@@ -36,4 +36,10 @@ public sealed partial class ModManifestData
     /// a mod with no source to update from. The game writes it for a mod it installs from a repository.
     /// </summary>
     public string? Source { get; set; }
+
+    /// <summary>
+    /// The parts of it the player switches on and off on their own (<see cref="ModOptionData"/>), in the order the mod's
+    /// page lists them: an option higher in the list is laid over those below it. None for a mod that has none.
+    /// </summary>
+    public List<ModOptionData>? Options { get; set; }
 }

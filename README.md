@@ -66,7 +66,7 @@ All optional, except the map tiles.
 - Speedkeep (VARIA)
 - Infinite Space Jump (VARIA)
 - Map tiles (VARIA)
-- Redux physics and Heavy Physics (Super Metroid Redux), as physics profiles on the MODS page
+- Super Metroid Redux's physics, Heavy Physics and weapon cooldowns, as a mod on the MODS page, each an option of it
 - [Classic, GBA and Modern controls](#control-styles)
 - Auto run
 - Charge saw: the charge at the arm cannon strikes what it touches
@@ -152,4 +152,4 @@ Rebirth's menus are written in Patrick H. Lauke's FontStruct fonts "Super Metroi
 See [godot/CREDITS.md](godot/CREDITS.md).
 
 Rebirth's hard mode, quality-of-life options and maps follow [VARIA Randomizer](https://github.com/theonlydude/RandomMetroidSolver)'s;
-its Redux physics follow Super Metroid Redux.
+its Redux mod follows Super Metroid Redux.

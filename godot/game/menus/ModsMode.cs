@@ -14,8 +14,9 @@ namespace Game.Menus;
 /// (<see cref="OptionsMenuLook"/>): INSTALLED, BROWSE, IMPORT and BACK.
 /// <list type="bullet">
 /// <item>INSTALLED lists the mods installed (<see cref="InstalledMods"/>) in the player's order, each switched ON or OFF.
-/// A mod chosen shows its details, and rows to switch it, move it in the order, update it from the repository it came
-/// from, and uninstall it.</item>
+/// A mod chosen shows its details, and rows to switch it, to switch each of its options (#4859), named as the mod names
+/// them, what each does said beneath while the cursor is on it, to move it in the order, update it from the repository
+/// it came from, and uninstall it.</item>
 /// <item>BROWSE lists the mods the repositories offer the running game (<see cref="ModRepository"/>): the project's own,
 /// always, and those the player added. SEARCH narrows the list to the mods whose name, maker, id or description holds what
 /// is typed, and REPOSITORIES adds and removes the player's. A mod chosen shows its details, and INSTALL, UPDATE where a
@@ -66,6 +67,7 @@ public partial class ModsMode : GameMode
         Back,
         OpenInstalled,
         Switch,
+        SwitchOption,
         MoveUp,
         MoveDown,
         Update,
@@ -79,7 +81,7 @@ public partial class ModsMode : GameMode
         RemoveRepository,
     }
 
-    /// <summary>A row: what it does, and what it names: a mod installed, a mod offered, or a repository.</summary>
+    /// <summary>A row: what it does, and what it names: a mod installed, an option of the mod shown, a mod offered, or a repository.</summary>
     private readonly record struct Row(Act Act, string? Key = null);
 
     private OptionsMenuData? _data;
@@ -208,6 +210,10 @@ public partial class ModsMode : GameMode
             case Act.Switch:
                 InstalledMod shown = Mods.Find(KeyShown());
                 Mods.Switch(shown.Id, !shown.On);
+                Changed(null);
+                return;
+            case Act.SwitchOption:
+                Mods.SwitchOption(KeyShown(), Key(row), !OptionOf(row).On);
                 Changed(null);
                 return;
             case Act.MoveUp:
@@ -524,7 +530,7 @@ public partial class ModsMode : GameMode
         Page.Top => [new(Act.Installed), new(Act.Browse), new(Act.Import), new(Act.Back)],
         Page.Installed => [.. Mods.All.Select(mod => new Row(Act.OpenInstalled, mod.Id)), new(Act.Back)],
         Page.InstalledMod => key is { } id && Mods.Find(id) is var mod
-            ? [new(Act.Switch), new(Act.MoveUp), new(Act.MoveDown), .. mod.Manifest.Source is null ? Array.Empty<Row>() : [new(Act.Update)], new(Act.Uninstall), new(Act.Back)]
+            ? [new(Act.Switch), .. mod.Options.Select(option => new Row(Act.SwitchOption, option.Id)), new(Act.MoveUp), new(Act.MoveDown), .. mod.Manifest.Source is null ? Array.Empty<Row>() : [new(Act.Update)], new(Act.Uninstall), new(Act.Back)]
             : throw new InvalidOperationException("A mod's page is of no mod."),
         Page.Browse => [new(Act.Search), new(Act.Repositories), .. Found().Select(mod => new Row(Act.OpenOffered, KeyOf(mod))), new(Act.Back)],
         Page.Offered => OfferedRows(OfferedOf(key ?? throw new InvalidOperationException("A mod's page is of no mod."))),
@@ -651,6 +657,7 @@ public partial class ModsMode : GameMode
         Act.Back => Session.Text.Get("menu_back"),
         Act.OpenInstalled => Fitted(NameOf(Mods.Find(Key(row)).Manifest), NameLetters),
         Act.Switch => Session.Text.Get("mods_enabled"),
+        Act.SwitchOption => Fitted(OptionOf(row).Name.ToUpperInvariant(), NameLetters),
         Act.MoveUp => Session.Text.Get("mods_move_up"),
         Act.MoveDown => Session.Text.Get("mods_move_down"),
         Act.Update => Session.Text.Get("mods_update"),
@@ -665,13 +672,14 @@ public partial class ModsMode : GameMode
     };
 
     /// <summary>
-    /// What a row shows beside its name: whether a mod installed is switched on; what was searched for; of a mod offered,
-    /// that it is installed, or that a newer version is.
+    /// What a row shows beside its name: whether a mod installed, or an option of it, is switched on; what was searched
+    /// for; of a mod offered, that it is installed, or that a newer version is.
     /// </summary>
     private string? ValueOf(Row row) => row.Act switch
     {
         Act.OpenInstalled => OnOff(Mods.Find(Key(row)).On),
         Act.Switch => OnOff(Mods.Find(KeyShown()).On),
+        Act.SwitchOption => OnOff(OptionOf(row).On),
         Act.Search => _search.Length == 0 ? null : Fitted(_search.ToUpperInvariant(), (OptionsMenuLook.ScreenWidth - ValueX) / OptionsMenuLook.CellWidth),
         Act.OpenOffered => OfferedOf(Key(row)) is var offered && InstalledAs(offered.Id) is { } installed
             ? Session.Text.Get(NewerThan(offered, installed) ? "mods_update" : "mods_installed_list")
@@ -680,6 +688,10 @@ public partial class ModsMode : GameMode
     };
 
     private static string Key(Row row) => row.Key ?? throw new InvalidOperationException($"A row {row.Act} names nothing.");
+
+    /// <summary>The option of the mod shown that <paramref name="row"/> names.</summary>
+    private InstalledOption OptionOf(Row row) => Mods.Find(KeyShown()).Options.FirstOrDefault(option => option.Id == Key(row))
+        ?? throw new KeyNotFoundException($"The mod \"{KeyShown()}\" has no option \"{Key(row)}\".");
 
     private string OnOff(bool on) => Session.Text.Get(on ? "menu_on" : "menu_off");
 
@@ -715,7 +727,7 @@ public partial class ModsMode : GameMode
 
     /// <summary>
     /// Writes beneath the rows what was last said, or else what the cursor's row is: of a mod listed, its version and
-    /// maker; of a repository, its name whole, and that the project's is the default; on a list with nothing in it, that it
+    /// maker; of an option, what it does; of a repository, its name whole, and that the project's is the default; on a list with nothing in it, that it
     /// has nothing.
     /// </summary>
     private void ShowLines()
@@ -728,6 +740,7 @@ public partial class ModsMode : GameMode
         string? words = _said ?? row.Act switch
         {
             Act.OpenInstalled => Described(Mods.Find(Key(row))),
+            Act.SwitchOption => OptionOf(row).Description?.ToUpperInvariant(),
             Act.OpenOffered => About(OfferedOf(Key(row)).Manifest),
             Act.OpenRepository => IsProject(row.Key) ? $"{Key(row).ToUpperInvariant()} {Session.Text.Get("mods_default")}" : Key(row).ToUpperInvariant(),
             _ when _page == Page.Installed && Mods.All.Count == 0 => Session.Text.Get("mods_none"),

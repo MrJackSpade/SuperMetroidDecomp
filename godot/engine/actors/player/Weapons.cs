@@ -263,6 +263,22 @@ public sealed class Weapons
         _weapons.Add(weapon);
     }
 
+    /// <summary>
+    /// The player's weapons as their data now gives them, read again as what is laid over the assets changed: each in
+    /// place of the weapon of its name, the selection, the charge and the wait standing as they were.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">They are not the weapons the player has, each in its place.</exception>
+    public void ReadAgain(IReadOnlyList<WeaponStats> weapons)
+    {
+        ArgumentNullException.ThrowIfNull(weapons);
+        if (!weapons.Select(weapon => weapon.Name).SequenceEqual(_weapons.Select(weapon => weapon.Name), StringComparer.Ordinal))
+            throw new InvalidOperationException(
+                $"The weapons read again, {string.Join(", ", weapons.Select(weapon => weapon.Name))}, are not the player's, {string.Join(", ", _weapons.Select(weapon => weapon.Name))}.");
+        _weapons.Clear();
+        foreach (WeaponStats weapon in weapons)
+            Add(weapon);
+    }
+
     /// <summary>The weapon of the given name.</summary>
     /// <exception cref="ArgumentException">The player has no weapon of that name.</exception>
     public WeaponStats Named(string name) =>
@@ -336,7 +352,7 @@ public sealed class Weapons
         // A weapon that does not charge leaves a charge already built as it stands. Its press is this update's, or
         // the one before's where its data says a press carries over.
         bool pressed = input.WasPressed(GameAction.Attack) || (weapon.PressCarriesOver && player.InputBefore.WasPressed(GameAction.Attack));
-        int heldCooldown = player.HeldCooldownAfter(weapon);
+        int heldCooldown = weapon.HeldCooldownFor(player.Inventory);
         if (heldCooldown > 0)
         {
             // One that fires for as long as it is held fires only while held, whenever the wait allows. A shot the
@@ -477,7 +493,7 @@ public sealed class Weapons
         string sound = weapon.SoundFor(player.Inventory, charged);
         if (sound.Length > 0)
             player.Room.Session.Sounds.Request(sound, channel: "weapons");
-        _cooldown = Countdown.Of(player.CooldownAfter(weapon, charged));
+        _cooldown = Countdown.Of(weapon.CooldownFor(player.Inventory, charged));
         player.OnFired(weapon, launched);
         return true;
     }

@@ -580,13 +580,24 @@ public partial class Samus : Player
         SuitLight.ReadValues(Values.SuitLight);
 
         BombSpreadThrows = [.. Values.BombSpreadThrows.Select(throws => new Vector2((float)throws.X.ToNumber(), (float)throws.Y.ToNumber()))];
+
+        // Her weapons are read with her values, and again with them as what is laid over the assets changes, as a mod's
+        // option is switched (#4859).
+        WeaponStats[] weapons = [.. Values.WeaponFiles.Select(file => WeaponStats.Read(Room.Content, file))];
+        if (Weapons.All.Count == 0)
+        {
+            foreach (WeaponStats weapon in weapons)
+                Weapons.Add(weapon);
+        }
+        else
+        {
+            Weapons.ReadAgain(weapons);
+        }
     }
 
     /// <inheritdoc/>
     protected override void OnReady()
     {
-        foreach (string file in Values.WeaponFiles)
-            Weapons.Add(WeaponStats.Read(Room.Content, file));
         _woreVaria = Inventory.Owns(Equipment.VariaSuit);
         _woreGravity = Inventory.Owns(Equipment.GravitySuit);
         ReadColours();

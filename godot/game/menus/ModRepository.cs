@@ -60,19 +60,9 @@ public static class ModRepository
             if (made.Length == 0)
                 continue;
             (NuGetVersion version, VersionRange game) = made.MaxBy(each => each.Version);
-            var described = new Rebirth.Values.ModManifestData
-            {
-                Id = id,
-                Name = mod.Name,
-                Version = version.Text,
-                Author = mod.Author,
-                Description = mod.Description,
-                GameVersions = game.Text,
-                Source = repository,
-            };
             try
             {
-                offered.Add(new RepositoryMod(commit.Commit.Tree.Sha, commit.Sha, InstalledMods.ManifestOf(described.Serialize())));
+                offered.Add(new RepositoryMod(commit.Commit.Tree.Sha, commit.Sha, Described(id, mod, version.Text, game.Text, repository)));
             }
             catch (InvalidDataException wrong)
             {
@@ -81,6 +71,29 @@ public static class ModRepository
         }
 
         return (repository, offered);
+    }
+
+    /// <summary>
+    /// The manifest of version <paramref name="version"/> of the mod <paramref name="id"/>, made for the game versions
+    /// <paramref name="games"/>, as <paramref name="repository"/>'s version manifest describes it in <paramref name="mod"/>,
+    /// checked: what is written as the installed mod's <c>mod.json</c>.
+    /// </summary>
+    /// <exception cref="InvalidDataException">It is not a mod's manifest: a wrong id, name, version or option.</exception>
+    public static Rebirth.Values.ModManifestData Described(string id, Rebirth.Values.RepositoryModData mod, string version, string games, string repository)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+        var described = new Rebirth.Values.ModManifestData
+        {
+            Id = id,
+            Name = mod.Name,
+            Version = version,
+            Author = mod.Author,
+            Description = mod.Description,
+            GameVersions = games,
+            Source = repository,
+            Options = mod.Options,
+        };
+        return InstalledMods.ManifestOf(described.Serialize());
     }
 
     /// <summary>

@@ -45,16 +45,16 @@ public sealed class GlitchPlay : IDisposable
     /// Assets to write the room's layout into and play from, which the check that gives them takes away itself, so
     /// that its many plays share one folder; with none, the play makes its own.
     /// </param>
-    /// <param name="projectMods">The project's own mods it plays with (<see cref="ProjectMods"/>), the first laid over the rest; with none, the game's own assets alone.</param>
+    /// <param name="projectMods">The project's own mods it plays with (<see cref="ProjectMods"/>), with the options of each named, the first laid over the rest; with none, the game's own assets alone.</param>
     /// <param name="tasSync">Whether TAS SYNC is on as play begins, as it is for the harnesses that play recordings.</param>
     public GlitchPlay(GlitchRoom room, PixelPosition at, Facing facing, (int X, int Y)? viewAt = null, GlitchAssets? assets = null,
-        IReadOnlyList<string>? projectMods = null, bool tasSync = true)
+        IReadOnlyList<ProjectMod>? projectMods = null, bool tasSync = true)
         : this(GlitchRoom.ScenePath, room, at, facing, viewAt, assets, projectMods, tasSync)
     {
     }
 
     private GlitchPlay(string scene, GlitchRoom? synthetic, PixelPosition at, Facing facing, (int X, int Y)? viewAt, GlitchAssets? shared = null,
-        IReadOnlyList<string>? projectMods = null, bool tasSync = true)
+        IReadOnlyList<ProjectMod>? projectMods = null, bool tasSync = true)
     {
         _room = scene;
         Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();

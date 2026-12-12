@@ -228,12 +228,6 @@ public static class PlayerSettings
     public static readonly FlagSetting ChargeSaw = new("charge_saw", fallback: false);
 
     /// <summary>
-    /// Super Metroid Redux's cooldowns (#4819), the REDUX page's WEAPON COOLDOWN: her beams and missiles wait between shots
-    /// as the patch has them wait (<see cref="Settings.ReduxCooldown"/>). Off by default.
-    /// </summary>
-    public static readonly FlagSetting ReduxCooldown = new("redux_cooldown", fallback: false);
-
-    /// <summary>
     /// Hard mode (#3038): chosen as a new file is made and kept with it, never a row of the options menu
     /// (<see cref="HardModeRules"/>). Off by default.
     /// </summary>

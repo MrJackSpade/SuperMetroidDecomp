@@ -7,13 +7,14 @@ using Game.Data;
 namespace Game.Tests.Glitches;
 
 /// <summary>
-/// Super Metroid Redux's Heavy Physics (#4820) as a physics profile (#4859), the project's mod <c>redux-heavy-physics</c>:
+/// Super Metroid Redux's Heavy Physics (#4820) as a physics profile (#4859), the project's mod <c>redux</c> with its option
+/// HEAVY PHYSICS on:
 /// its mediums, alone and laid over Redux's physics; the limit of her fall; and her bombs' fuse.
 /// </summary>
 public sealed class ReduxWeightChecks
 {
-    /// <summary>The project's mod of Redux's Heavy Physics.</summary>
-    private const string Profile = "redux-heavy-physics";
+    /// <summary>The project's mod of Super Metroid Redux, with its Heavy Physics on and its other options off.</summary>
+    private static readonly ProjectMod Profile = new("redux", "heavy_physics");
 
     /// <summary>The most updates any one step of a check may take before it is taken to have failed.</summary>
     private const int Most = 400;
@@ -56,7 +57,7 @@ public sealed class ReduxWeightChecks
     [Check]
     public void OverThePhysicsHeavyValuesHoldWhereBothGiveOne()
     {
-        using var play = ReduxPhysicsChecks.Play("redux_heavy_over_physics", Profile, ReduxPhysicsChecks.Profile);
+        using var play = ReduxPhysicsChecks.Play("redux_heavy_over_physics", new ProjectMod("redux", "heavy_physics", "physics"));
         IReadOnlyList<PlayerMedium> both = play.Samus.Mediums;
         PlayerMedium air = Of(both, PlayerMedium.Air);
         Expect.Equal(3.25, air.MovesFor("crawling_jumping").TopSpeed);
@@ -98,7 +99,7 @@ public sealed class ReduxWeightChecks
     }
 
     /// <summary>The project's mods a play with Heavy Physics or without has.</summary>
-    private static string[] Profiles(bool heavy) => heavy ? [Profile] : [];
+    private static ProjectMod[] Profiles(bool heavy) => heavy ? [Profile] : [];
 
     /// <summary>Has her fall from high in a tall plain room until she lands: the most whole pixels of speed down she reached.</summary>
     private static int FastestFall(bool heavy)

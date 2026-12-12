@@ -10,8 +10,10 @@ namespace Engine.Actors;
 /// <remarks>
 /// Equipment changes a weapon's shots in one of two ways. <c>properties</c> add to it: each switched-on piece adds its
 /// damage and kinds. <c>variants</c> replace it: the variant that applies is the one whose equipment is all switched
-/// on and that names the most of it, and its damage, kinds and projectiles are the shot's. A weapon whose combinations
-/// do not add up lists variants.
+/// on and that names the most of it, and its damage, kinds and projectiles are the shot's; two that name as much and
+/// both apply are an error. Each variant has a name, so that a mod changes one by its name and gives only the values
+/// it changes. A weapon whose combinations do not add up lists variants. "charged_shots" are the shots its charged
+/// shot launches where no variant applies.
 /// <para>
 /// A weapon that charges counts the updates its attack is held, the first included, and fires a plain shot on the
 /// first of them; let go, it fires a charged shot once "charge_updates" were counted, and with "part_charge_fires" a
@@ -39,9 +41,10 @@ namespace Engine.Actors;
 ///   "sound": "beam", "charged_sound": "charged_beam",
 ///   "properties": [ { "equipment": "ice_beam", "kinds": ["ice"], "damage": 10 } ],
 ///   "projectile": { "width": 8, "height": 4, "picture": "shots/beam.png" },
-///   "variants": [ { "when": ["ice_beam", "wave_beam"], "damage": 60, "kinds": ["beam", "ice", "wave"],
+///   "charged_shots": [ { "side": 0, "projectile": { "width": 16, "height": 16 } } ],
+///   "variants": { "wave_ice": { "when": ["ice_beam", "wave_beam"], "damage": 60, "kinds": ["beam", "ice", "wave"],
 ///                   "shots": [ { "side": 0, "projectile": { "motion": "accelerating" } } ],
-///                   "charged_shots": [ { "side": 0, "projectile": { "motion": "accelerating" } } ] } ]
+///                   "charged_shots": [ { "side": 0, "projectile": { "motion": "accelerating" } } ] } }
 /// }
 /// </code>
 /// </remarks>
@@ -171,6 +174,9 @@ public sealed class WeaponStats
     /// <summary>How its projectile behaves.</summary>
     public ProjectileSettings Projectile { get; private init; } = new();
 
+    /// <summary>The projectiles its charged shot launches where no variant applies.</summary>
+    public IReadOnlyList<WeaponShot> ChargedShots { get; private init; } = [];
+
     /// <summary>Whether the weapon charges for a player carrying <paramref name="inventory"/>.</summary>
     public bool Charges(Inventory inventory) =>
         ChargeUpdates > 0 && (ChargeNeeds.Length == 0 || inventory.IsOn(ChargeNeeds)) && (VariantFor(inventory)?.Charges ?? true);
@@ -228,8 +234,9 @@ public sealed class WeaponStats
                 property.Equipment,
                 (property.Kinds ?? []).Select(kind => new HitKind(kind)).ToList(),
                 property.Damage ?? 0)).ToList(),
-            Variants = (data.Variants ?? []).Select(variant => WeaponVariant.From(variant, projectile)).ToList(),
+            Variants = (data.Variants ?? []).Select(variant => WeaponVariant.From(variant.Key, variant.Value, projectile)).ToList(),
             Projectile = projectile,
+            ChargedShots = data.ChargedShots is { } charged ? WeaponShot.ListFrom(charged, projectile) : [new WeaponShot(0, projectile)],
         };
         if (stats.Damage < 0 || stats.Cooldown < 0 || stats.MaxLive < 0 || stats.PlacesTaken < 0 || stats.Cost < 0 || stats.Kinds.Count == 0 || stats.RepeatsEvery < 0 ||
             stats.HeldCooldown < 0)
@@ -244,18 +251,24 @@ public sealed class WeaponStats
     /// The variant that applies with the equipment <paramref name="isOn"/> answers for switched on, or null when the
     /// weapon's own shot does: for a shot of the weapon that goes by equipment other than what the player has on now.
     /// </summary>
+    /// <exception cref="InvalidOperationException">Two variants that name as much equipment both apply.</exception>
     public WeaponVariant? VariantFor(Func<string, bool> isOn)
     {
         ArgumentNullException.ThrowIfNull(isOn);
         WeaponVariant? best = null;
+        bool tied = false;
         foreach (WeaponVariant variant in Variants)
         {
             if (!variant.When.All(isOn))
                 continue;
             if (best is null || variant.When.Count > best.When.Count)
-                best = variant;
+                (best, tied) = (variant, false);
+            else if (variant.When.Count == best.When.Count)
+                tied = true;
         }
 
+        if (tied)
+            throw new InvalidOperationException($"More than one variant of the weapon {Name} naming as much equipment as \"{best!.Name}\" applies.");
         return best;
     }
 
@@ -299,7 +312,7 @@ public sealed class WeaponStats
     {
         WeaponVariant? variant = VariantFor(isOn);
         if (variant is null)
-            return [new WeaponShot(0, Projectile)];
+            return charged ? ChargedShots : [new WeaponShot(0, Projectile)];
         return charged ? variant.ChargedShots : variant.Shots;
     }
 

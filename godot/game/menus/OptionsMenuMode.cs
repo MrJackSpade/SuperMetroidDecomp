@@ -46,7 +46,7 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The pages of the kinds of setting, and the pages they open.</summary>
     private const string GraphicsPage = "menu_graphics", ControlsPage = "menu_controls", GameplayPage = "menu_gameplay",
         AudioPage = "menu_audio", TextPage = "menu_text", MappingPage = "menu_mapping", AdvancedPage = "menu_advanced",
-        ReduxPage = "menu_redux", FilterPage = "menu_filter", TouchMappingPage = "menu_touch_mapping",
+        FilterPage = "menu_filter", TouchMappingPage = "menu_touch_mapping",
         GamepadPage = "menu_gamepad", TouchPage = "menu_touch";
 
     /// <summary>
@@ -271,7 +271,7 @@ public partial class OptionsMenuMode : GameMode
 
     /// <summary>
     /// The pages of settings, each with its rows: graphics, controls, gameplay, audio, text and debug, and the Mapping
-    /// page under controls, the Filter page under graphics and the Redux page under gameplay.
+    /// page under controls and the Filter page under graphics.
     /// </summary>
     private OptionsPage[] MakePages()
     {
@@ -320,7 +320,6 @@ public partial class OptionsMenuMode : GameMode
                 PlayFlag("menu_respin", PlayerSettings.Respin),
                 PlayFlag("menu_speedkeep", PlayerSettings.Speedkeep),
                 PlayFlag("menu_infinite_space_jump", PlayerSettings.InfiniteSpaceJump),
-                Opener(ReduxPage),
                 PlayFlag("menu_charge_saw", PlayerSettings.ChargeSaw),
             ], values: WideValueX),
             Page(AudioPage,
@@ -379,10 +378,6 @@ public partial class OptionsMenuMode : GameMode
             [
                 new(Words("menu_continue"), () => "", OnConfirm: BeginSetup),
             ], within: GamepadPage, notice: _setup?.Saying(Session.Text) ?? Words("menu_advanced_notice"), leftBy: Words("menu_exit")),
-            Page(ReduxPage,
-            [
-                PlayFlag("menu_redux_cooldown", PlayerSettings.ReduxCooldown),
-            ], within: GameplayPage, values: WideValueX),
             Page(FilterPage,
             [
                 new(Words("menu_folder"), () => FolderShown(presets.Value), by => StepFilterFolder(presets.Value, by)),

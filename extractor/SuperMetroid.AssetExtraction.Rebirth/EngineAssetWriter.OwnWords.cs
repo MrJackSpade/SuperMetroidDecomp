@@ -30,7 +30,6 @@ public sealed partial class EngineAssetWriter
         ["menu_text"] = "TEXT",
         ["menu_mapping"] = "MAPPING",
         ["menu_advanced"] = "ADVANCED",
-        ["menu_redux"] = "REDUX",
         ["menu_filter"] = "FILTER",
         ["menu_touch_mapping"] = "TOUCH MAPPING",
         ["menu_gamepad"] = "GAMEPAD",
@@ -82,8 +81,7 @@ public sealed partial class EngineAssetWriter
         ["menu_continue"] = "CONTINUE",
         ["menu_advanced_notice"] = "CONTINUING WILL CREATE A CUSTOM CONTROLLER MAPPING FOR CONTROLLERS THAT REPORT INCORRECTLY.",
 
-        // Gameplay, and the REDUX page under it: Super Metroid Redux's physics (#4291), its Heavy Physics (#4820) and its
-        // cooldowns (#4819).
+        // Gameplay.
         ["menu_icon_cancel"] = "ICON CANCEL",
         ["menu_moonwalk"] = "MOONWALK",
         ["menu_tas_sync"] = "TAS SYNC",
@@ -95,7 +93,6 @@ public sealed partial class EngineAssetWriter
         ["menu_speedkeep"] = "SPEEDKEEP",
         ["menu_infinite_space_jump"] = "INFINITE SPACE JUMP",
         ["menu_charge_saw"] = "CHARGE SAW",
-        ["menu_redux_cooldown"] = "WEAPON COOLDOWN",
 
         // Audio and text.
         ["menu_bgm"] = "BGM",

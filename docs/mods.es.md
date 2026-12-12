@@ -14,6 +14,8 @@ En la pantalla de título, elige **MODS**.
 - **INSTALLED** lista los mods que has instalado, de arriba abajo del orden, cada uno **ON** u **OFF**. Elige uno para
   ver sus detalles, y:
   - **ENABLED** lo activa o lo desactiva.
+  - Cada una de sus opciones, si tiene, con el nombre que le da el mod, activa o desactiva esa parte del mod por sí
+    sola. Con el cursor sobre una opción, la página dice lo que hace.
   - **MOVE UP** y **MOVE DOWN** cambian su puesto en el orden. Un mod más arriba en la lista gana a los de debajo.
   - **UPDATE**, para un mod de un repositorio, instala la versión más reciente de allí hecha para tu juego, si es más
     nueva que la instalada.
@@ -45,11 +47,14 @@ propios del juego.
   y un valor que ningún mod da viene del propio juego. Un mod cambia solo los valores que nombra, por profundo que estén
   en el archivo. Un valor que un mod da como `null` es `null`: no se pregunta por él a los mods de debajo ni al juego.
 
+Las opciones activadas de un mod se colocan sobre los archivos propios del mod, una opción más arriba en la lista del mod
+sobre las de debajo.
+
 ## TAS SYNC
 
 Con **TAS SYNC** activado, el juego se ciñe al original fotograma a fotograma. Un mod que pueda cambiar el juego queda
-apartado entonces. Un mod es solo de aspecto o de sonido cuando todos sus archivos son de estos tipos, y solo esos mods
-siguen activos con TAS SYNC:
+apartado entonces. Los archivos propios de un mod, y cada una de sus opciones, se juzgan por separado: una parte es solo
+de aspecto o de sonido cuando todos sus archivos son de estos tipos, y solo esas partes siguen activas con TAS SYNC:
 
 - imágenes (`.png`);
 - sonidos y música (`.ogg`), y tus propias pistas de música (`.pcm`, `.wav`);
@@ -58,7 +63,7 @@ siguen activos con TAS SYNC:
 - filtros (`filters/`);
 - los colores de Samus (`samus/colours.json`), que da un conjunto de sprites.
 
-Los detalles de un mod dicen CHANGES PLAY de un mod que lleva cualquier otra cosa.
+Los detalles de un mod dicen CHANGES PLAY de un mod con alguna parte que lleva cualquier otra cosa.
 
 ## Versiones del juego
 
@@ -83,6 +88,28 @@ Un mod es una carpeta de archivos que van en las mismas rutas que los recursos d
 datos, da solo los valores que cambias. Para cambiar la altura de un salto en el agua, por ejemplo, el
 `samus/samus.json` de un mod da solo ese valor dentro de sus `mediums`, y todos los demás valores del archivo siguen
 siendo los del juego.
+
+### Opciones
+
+Un mod puede tener opciones: partes suyas que el jugador activa y desactiva por separado, en la página del mod. Los
+archivos de cada opción van en la carpeta del mod `options/<id>/`, ordenados como los archivos propios del mod, y se
+colocan sobre el juego solo mientras el mod y la opción están activados. El mod enumera sus opciones, en el orden en que
+las muestra su página, con **options** en su manifiesto (o, en el mod de un repositorio, en su entrada de `mods.json`):
+
+```json
+"options": [
+  { "id": "heavy", "name": "Heavy", "description": "Samus cae con más fuerza.", "on": false },
+  { "id": "floaty", "name": "Floaty", "description": "Samus salta más alto.", "on": true }
+]
+```
+
+- **id**: letras minúsculas, cifras, `-` y `_`, empezando por una letra o una cifra; da nombre a la carpeta de la opción.
+- **name**, **description** (opcional): como las muestra la página del mod.
+- **on**: si la opción está activada cuando se instala el mod, hasta que el jugador la cambie.
+
+Cada opción que el mod enumera tiene su carpeta, y `options/` no lleva nada más. Una opción más arriba en la lista se
+coloca sobre las de debajo cuando las dos dan un valor. Lo que el jugador eligió se guarda cuando el mod se actualiza,
+para las opciones que sigue teniendo.
 
 ### Publicarlo en un repositorio
 
@@ -122,6 +149,7 @@ versiones del juego para las que está hecha. Los archivos de una versión está
 - **id**: letras minúsculas, cifras, `-` y `_`, empezando por una letra o una cifra.
 - **name**, **author**, **description** (opcional): como los muestra la página MODS.
 - **versions**: cada versión, escrita como la escribe NuGet, con el rango de versiones del juego para las que está hecha.
+- **options** (opcional): las [opciones](#opciones) del mod.
 
 El juego lee el repositorio en su commit más reciente, y comprueba cada archivo que descarga con el hash que GitHub da de
 él. La carpeta de una versión no lleva `mod.json` (el juego escribe uno a partir del manifiesto de versiones), ni
@@ -148,7 +176,8 @@ mi-mod.zip
   "author": "Yo",
   "description": "La llegada a Crateria, tocada por una orquesta.",
   "game_versions": "[1.5.0, 1.6.0)",
-  "source": "yo/mis-mods"
+  "source": "yo/mis-mods",
+  "options": []
 }
 ```
 
@@ -156,6 +185,7 @@ mi-mod.zip
 - **game_versions**: el rango de versiones del juego para las que está hecho.
 - **source** (opcional): el repositorio de GitHub cuya carpeta `Mods` lleva el mod, para que **UPDATE** encuentre allí
   versiones más nuevas.
+- **options** (opcional): las [opciones](#opciones) del mod.
 
 ## Tipos de mods
 
@@ -165,6 +195,10 @@ mi-mod.zip
 - Idiomas: un archivo en `languages/`, con el nombre del idioma, que tenga todos los nombres del archivo en inglés.
 - Perfiles de física: el `samus/samus.json` de un mod da los valores del movimiento de Samus que cambia, y activa, en
   sus `rules`, cualquiera de las reglas que el juego tiene y el original no: `landing_holds_still`, `respin`,
-  `quick_morph`, `backflip` y el resto de la lista del juego. El repositorio propio del juego ofrece dos, **Redux
-  Physics** y **Redux Heavy Physics**, los de Super Metroid Redux; con los dos activados, pon Heavy Physics encima. Un
-  perfil de física cambia el juego, así que TAS SYNC lo aparta.
+  `quick_morph`, `backflip` y el resto de la lista del juego. Un perfil de física cambia el juego, así que TAS SYNC lo
+  aparta.
+- Armas: el `samus/weapons/<arma>.json` de un mod da los valores de un arma que cambia, entre ellos sus esperas entre
+  disparos. Las formas de un arma con cada conjunto de equipo, sus `variants`, tienen nombre, así que un mod cambia una
+  por su nombre.
+- El repositorio propio del juego ofrece **Super Metroid Redux**, cuyas opciones son su **Physics**, su **Heavy
+  Physics** (colocada sobre la física cuando las dos están activadas) y su **Weapon Cooldown**.

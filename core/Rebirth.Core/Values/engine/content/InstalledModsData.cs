@@ -14,7 +14,7 @@ public sealed partial class InstalledModsData
     public List<string> Sources { get; set; } = [];
 }
 
-/// <summary>A mod installed: which, and whether it is switched on.</summary>
+/// <summary>A mod installed: which, whether it is switched on, and which of its options the player switched.</summary>
 [Rebirth.Json.JsonSerializable]
 public sealed partial class InstalledModData
 {
@@ -24,4 +24,6 @@ public sealed partial class InstalledModData
     /// <summary>Whether it is switched on: laid over the assets.</summary>
     public bool On { get; set; }
 
+    /// <summary>Each option the player switched, by its id, on or off; an option not here is as its mod's manifest has it.</summary>
+    public Dictionary<string, bool>? Options { get; set; }
 }

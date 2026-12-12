@@ -32,9 +32,12 @@ public partial class ShotSheet : Node
             using JsonDocument beam = JsonDocument.Parse(File.ReadAllText(Path.Combine(Assets, "samus/weapons/beam.json")));
             JsonElement root = beam.RootElement;
             Add("power", root.GetProperty("projectile").GetProperty("timeline").GetString()!);
-            foreach (JsonElement variant in root.GetProperty("variants").EnumerateArray())
+            foreach (JsonElement shot in root.GetProperty("charged_shots").EnumerateArray())
+                Add("power charged", shot.GetProperty("projectile").GetProperty("timeline").GetString()!);
+            foreach (JsonProperty named in root.GetProperty("variants").EnumerateObject())
             {
-                string name = string.Join("+", variant.GetProperty("when").EnumerateArray().Select(w => w.GetString()));
+                JsonElement variant = named.Value;
+                string name = named.Name;
                 foreach ((string kind, string label) in new[] { ("shots", name), ("charged_shots", name + " charged") })
                 {
                     if (!variant.TryGetProperty(kind, out JsonElement shots) || shots.ValueKind != JsonValueKind.Array)

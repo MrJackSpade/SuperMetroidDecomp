@@ -13,8 +13,11 @@ namespace Engine.Content;
 /// the rest.
 /// </summary>
 /// <remarks>
-/// A mod changes play unless every file it holds is one the game names as only look or sound
-/// (<see cref="Core.GameDefinition.IsLookOrSound"/>): while play is held to the game's own, those mods are not laid.
+/// A mod may have options (#4859), parts the player switches on and off on their own, which its manifest lists: each
+/// option's files lie in the mod's folder <c>options/&lt;id&gt;/</c>, and are laid over the mod's own files, the first
+/// option over the rest, while the mod and the option are both on. A part, the mod's own files or an option's, changes
+/// play unless every file it holds is one the game names as only look or sound
+/// (<see cref="Core.GameDefinition.IsLookOrSound"/>): while play is held to the game's own, those parts are not laid.
 /// </remarks>
 public sealed partial class InstalledMods
 {
@@ -23,6 +26,9 @@ public sealed partial class InstalledMods
 
     /// <summary>The folder of the player's files the mods are installed in.</summary>
     public const string Folder = "mods";
+
+    /// <summary>The folder in a mod that holds its options' files, each option's in a folder named by its id.</summary>
+    public const string OptionsFolder = "options";
 
     /// <summary>
     /// No mods, and none can be installed: what a session plays with that is no player's game, a recording's or a
@@ -72,7 +78,7 @@ public sealed partial class InstalledMods
         var installed = new Rebirth.Values.InstalledModsData();
         Read(list, installed.Deserialize);
         foreach (Rebirth.Values.InstalledModData mod in installed.Mods)
-            _mods.Add(Load(mod.Id, mod.On));
+            _mods.Add(Load(mod.Id, mod.On, mod.Options ?? []));
         _sources.AddRange(installed.Sources);
     }
 
@@ -80,17 +86,21 @@ public sealed partial class InstalledMods
     public IReadOnlyList<InstalledMod> All => _mods;
 
     /// <summary>
-    /// The folders to lay over the assets, first first: those of the mods switched on, in order, but for those that change
-    /// play while <paramref name="playHeld"/>, as play is held to the game's own.
+    /// The folders to lay over the assets, first first: of each mod switched on, in order, its options switched on, then
+    /// its own files, but for the parts that change play while <paramref name="playHeld"/>, as play is held to the game's
+    /// own.
     /// </summary>
     public IReadOnlyList<string> Layers(bool playHeld) =>
-        [.. _mods.Where(mod => mod.On && !(playHeld && mod.ChangesPlay)).Select(mod => mod.Folder)];
+        [.. _mods.Where(mod => mod.On).SelectMany(mod => mod.Options
+            .Where(option => option.On && !(playHeld && option.ChangesPlay)).Select(option => option.Folder)
+            .Concat(playHeld && mod.OwnFilesChangePlay ? [] : [mod.Folder]))];
 
     /// <summary>
     /// Installs the mod <paramref name="fill"/> puts in the empty folder it is given, its manifest at the top: a mod's files
     /// downloaded, an archive unpacked, a sprite set made from a sheet. A mod of an id already installed takes its place,
-    /// its place in the order and its being switched on or off kept; a new one goes last, switched on. Nothing is changed
-    /// where the mod cannot be installed.
+    /// its place in the order, its being switched on or off and how its options that it still has are switched kept; a new
+    /// one goes last, switched on, its options as its manifest has them. Nothing is changed where the mod cannot be
+    /// installed.
     /// </summary>
     /// <param name="fill">Puts the mod's files in the folder, each at <see cref="PlaceIn"/>, or unpacks it there (<see cref="Unpack"/>).</param>
     /// <returns>The mod installed.</returns>
@@ -167,6 +177,18 @@ public sealed partial class InstalledMods
         Save();
     }
 
+    /// <summary>Switches the option <paramref name="option"/> of the mod <paramref name="id"/> on or off.</summary>
+    /// <exception cref="KeyNotFoundException">The mod is not installed, or has no such option.</exception>
+    public void SwitchOption(string id, string option, bool on)
+    {
+        int at = _mods.IndexOf(Find(id));
+        InstalledMod mod = _mods[at];
+        if (mod.Options.All(each => each.Id != option))
+            throw new KeyNotFoundException($"The mod \"{id}\" has no option \"{option}\".");
+        _mods[at] = mod with { Options = [.. mod.Options.Select(each => each.Id == option ? each with { On = on } : each)] };
+        Save();
+    }
+
     /// <summary>Moves the mod <paramref name="id"/> <paramref name="by"/> places down the order, no further than its ends.</summary>
     public void Move(string id, int by)
     {
@@ -218,13 +240,15 @@ public sealed partial class InstalledMods
     private InstalledMod Place(string staging)
     {
         Rebirth.Values.ModManifestData manifest = ReadManifest(Path.Combine(staging, ManifestFile));
+        OptionFolders(staging, manifest);
         string folder = Path.Combine(_folder, manifest.Id);
         int at = _mods.FindIndex(mod => mod.Id == manifest.Id);
         bool on = at < 0 || _mods[at].On;
+        Dictionary<string, bool> choices = at < 0 ? [] : _mods[at].Options.ToDictionary(option => option.Id, option => option.On);
         if (Directory.Exists(folder))
             Directory.Delete(folder, recursive: true);
         Directory.Move(staging, folder);
-        InstalledMod placed = Load(manifest.Id, on);
+        InstalledMod placed = Load(manifest.Id, on, choices);
         if (at < 0)
             _mods.Add(placed);
         else
@@ -233,9 +257,9 @@ public sealed partial class InstalledMods
         return placed;
     }
 
-    /// <summary>The mod in its folder, as the list has it.</summary>
-    /// <exception cref="ContentException">It has no folder, or its manifest cannot be read.</exception>
-    private InstalledMod Load(string id, bool on)
+    /// <summary>The mod in its folder, as the list has it, its options switched as <paramref name="choices"/> says where it says.</summary>
+    /// <exception cref="ContentException">It has no folder, its manifest cannot be read, or its options' folders are not its options'.</exception>
+    private InstalledMod Load(string id, bool on, IReadOnlyDictionary<string, bool> choices)
     {
         string folder = Path.Combine(_folder, id);
         if (!Directory.Exists(folder))
@@ -252,10 +276,46 @@ public sealed partial class InstalledMods
 
         if (manifest.Id != id)
             throw new ContentException(Path.Combine(folder, ManifestFile), $"names the mod \"{manifest.Id}\", in the folder of \"{id}\".");
-        bool changesPlay = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
-            .Select(file => Path.GetRelativePath(folder, file).Replace(Path.DirectorySeparatorChar, '/'))
-            .Any(path => path != ManifestFile && !_isLookOrSound(path));
-        return new InstalledMod(id, manifest, on, folder, changesPlay);
+        try
+        {
+            OptionFolders(folder, manifest);
+        }
+        catch (InvalidDataException wrong)
+        {
+            throw new ContentException(folder, wrong.Message, wrong);
+        }
+
+        bool ownFilesChangePlay = ChangesPlay(folder, path => path != ManifestFile && !path.StartsWith(OptionsFolder + "/", StringComparison.Ordinal));
+        InstalledOption[] options = [.. (manifest.Options ?? []).Select(option =>
+        {
+            string within = Path.Combine(folder, OptionsFolder, option.Id);
+            return new InstalledOption(option.Id, option.Name, option.Description, choices.TryGetValue(option.Id, out bool chosen) ? chosen : option.On,
+                within, ChangesPlay(within, static _ => true));
+        })];
+        return new InstalledMod(id, manifest, on, folder, ownFilesChangePlay, options);
+    }
+
+    /// <summary>Whether a file in <paramref name="folder"/> whose path there <paramref name="counts"/> is not only look or sound.</summary>
+    private bool ChangesPlay(string folder, Func<string, bool> counts) => Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+        .Select(file => Path.GetRelativePath(folder, file).Replace(Path.DirectorySeparatorChar, '/'))
+        .Any(path => counts(path) && !_isLookOrSound(path));
+
+    /// <summary>
+    /// Checks that the mod in <paramref name="folder"/>, which <paramref name="manifest"/> describes, has a folder of files
+    /// for each of its options, and none for an option it does not have.
+    /// </summary>
+    /// <exception cref="InvalidDataException">An option has no folder, or a folder is no option's.</exception>
+    private static void OptionFolders(string folder, Rebirth.Values.ModManifestData manifest)
+    {
+        string[] ids = [.. (manifest.Options ?? []).Select(option => option.Id)];
+        string options = Path.Combine(folder, OptionsFolder);
+        string[] present = Directory.Exists(options) ? [.. Directory.EnumerateDirectories(options).Select(Path.GetFileName).OfType<string>()] : [];
+        if (ids.FirstOrDefault(id => !present.Contains(id, StringComparer.Ordinal)) is { } missing)
+            throw new InvalidDataException($"The mod's option \"{missing}\" has no folder {OptionsFolder}/{missing}.");
+        if (present.FirstOrDefault(name => !ids.Contains(name, StringComparer.Ordinal)) is { } stray)
+            throw new InvalidDataException($"The mod's folder {OptionsFolder}/{stray} is none of its options'.");
+        if (Directory.Exists(options) && Directory.EnumerateFiles(options).FirstOrDefault() is { } loose)
+            throw new InvalidDataException($"The mod's {OptionsFolder}/{Path.GetFileName(loose)} lies in no option's folder.");
     }
 
     /// <summary>The manifest at <paramref name="file"/>, checked.</summary>
@@ -284,6 +344,17 @@ public sealed partial class InstalledMods
             throw new InvalidDataException($"Its {ManifestFile} gives no name or no version.");
         if (manifest.Source is { } source && !Source().IsMatch(source))
             throw new InvalidDataException($"Its source \"{source}\" is not a GitHub repository, owner/repository.");
+        var optionIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Rebirth.Values.ModOptionData option in manifest.Options ?? [])
+        {
+            if (!ModId().IsMatch(option.Id))
+                throw new InvalidDataException($"Its option's id \"{option.Id}\" is not lower-case letters, figures, '-' and '_', beginning with a letter or figure.");
+            if (!optionIds.Add(option.Id))
+                throw new InvalidDataException($"It gives the option \"{option.Id}\" twice.");
+            if (option.Name.Length == 0)
+                throw new InvalidDataException($"Its option \"{option.Id}\" has no name.");
+        }
+
         return manifest;
     }
 
@@ -292,7 +363,12 @@ public sealed partial class InstalledMods
     {
         var installed = new Rebirth.Values.InstalledModsData
         {
-            Mods = [.. _mods.Select(mod => new Rebirth.Values.InstalledModData { Id = mod.Id, On = mod.On })],
+            Mods = [.. _mods.Select(mod => new Rebirth.Values.InstalledModData
+            {
+                Id = mod.Id,
+                On = mod.On,
+                Options = mod.Options.Count == 0 ? null : mod.Options.ToDictionary(option => option.Id, option => option.On),
+            })],
             Sources = [.. _sources],
         };
         File.WriteAllText(Path.Combine(_folder, ListFile), installed.Serialize());
@@ -335,5 +411,22 @@ public sealed partial class InstalledMods
 /// <param name="Manifest">Its manifest.</param>
 /// <param name="On">Whether it is switched on.</param>
 /// <param name="Folder">Its folder, an absolute path.</param>
+/// <param name="OwnFilesChangePlay">
+/// Whether its own files, outside its options', hold one that is not only look or sound, and so are not laid while play
+/// is held to the game's own.
+/// </param>
+/// <param name="Options">Its options, in its manifest's order, the first laid over the rest.</param>
+public sealed record InstalledMod(string Id, Rebirth.Values.ModManifestData Manifest, bool On, string Folder, bool OwnFilesChangePlay, IReadOnlyList<InstalledOption> Options)
+{
+    /// <summary>Whether a part of it, its own files or an option's, changes play, which TAS SYNC sets aside.</summary>
+    public bool ChangesPlay => OwnFilesChangePlay || Options.Any(option => option.ChangesPlay);
+}
+
+/// <summary>An option of a mod installed (<see cref="InstalledMods"/>), a part of it the player switches on its own.</summary>
+/// <param name="Id">Its id, which names its folder.</param>
+/// <param name="Name">Its name, as the mod's page shows it.</param>
+/// <param name="Description">What it does; none where the mod does not say.</param>
+/// <param name="On">Whether it is switched on.</param>
+/// <param name="Folder">Its folder of files, an absolute path.</param>
 /// <param name="ChangesPlay">Whether it holds a file that is not only look or sound, and so is not laid while play is held to the game's own.</param>
-public sealed record InstalledMod(string Id, Rebirth.Values.ModManifestData Manifest, bool On, string Folder, bool ChangesPlay);
+public sealed record InstalledOption(string Id, string Name, string? Description, bool On, string Folder, bool ChangesPlay);

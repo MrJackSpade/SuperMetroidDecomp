@@ -282,7 +282,10 @@ public partial class FxShots : Node
         ("titlemods_t4860_mods_then_dcwdc_at370", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 371),
         ("titlemods_t4860_oldexample_then_dcwddccw_at520", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 521),
         ("titlemods_t4860_oldexample_then_ccdddcw_at460", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 461),
-        ("optionsmenu_page9_t4859_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("optionsmenu_page3_row11_t4859_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("titlemods_t4859_redux_then_cc_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
+        ("titlemods_t4859_redux_then_ccd_at230", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 231),
+        ("titlemods_t4859_redux_then_ccdc_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
         ("title_t4860_modwords_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("pit_t4850_fogfar300_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
         ("pit_t4850_fogfar3000_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
@@ -1742,10 +1745,13 @@ public partial class FxShots : Node
     /// The mods a row plays with: for a row "_mods", two installed in a folder of the shot's own (#4860), one of look alone
     /// and one that changes play; for a row "_oldexample", the project's example mod at an older version, from the project's
     /// repository; for a row "_modwords", the example mod, whose English words give the title's PLAY as
-    /// START and nothing else; for every other, none.
+    /// START and nothing else; for a row "_redux", the project's Super Metroid Redux, its options as it is installed
+    /// (#4859); for every other, none.
     /// </summary>
     private static InstalledMods ShotMods(string row, string temp)
     {
+        if (row.Contains("_redux", StringComparison.Ordinal))
+            return Glitches.ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new Glitches.ProjectMod("redux", "physics", "weapon_cooldown")]);
         if (!row.Contains("_mods", StringComparison.Ordinal) && !row.Contains("_modwords", StringComparison.Ordinal) && !row.Contains("_oldexample", StringComparison.Ordinal))
             return InstalledMods.None;
         var mods = new InstalledMods(Path.Combine(temp, InstalledMods.Folder), ProjectDefinition.Loaded.IsLookOrSound);

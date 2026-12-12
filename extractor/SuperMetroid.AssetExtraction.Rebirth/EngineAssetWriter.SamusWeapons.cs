@@ -462,9 +462,13 @@ public sealed partial class EngineAssetWriter
             Sound = SoundOf(plain, charged: false),
             ChargedSound = SoundOf(plain, charged: true),
             Projectile = BeamProjectile(plain, plain, charged: false, "plain", passesWalls: false),
+            // The power beam's charged shot, fired with the charge beam alone.
+            ChargedShots = Shots(BeamProjectile(plain, plain, charged: true, "charged", passesWalls: false)),
         };
 
-        var variants = new List<WeaponVariantData>();
+        // Each variant is named by its beams, so that a mod changes one by its name (#4859).
+        var variants = new Dictionary<string, WeaponVariantData>();
+        static string Named(List<string> when) => string.Join("_", when.Select(equipment => equipment.EndsWith("_beam", StringComparison.Ordinal) ? equipment[..^"_beam".Length] : equipment));
         var variantOf = new Dictionary<SamusBeamCombination, WeaponVariantData>();
         foreach (SamusBeamCombination beams in SamusBeamCombinationKeys.ListedOrder)
         {
@@ -493,7 +497,7 @@ public sealed partial class EngineAssetWriter
                 variant.Sound = sound;
             if (Sound(beams, charged: true) is { } chargedSound)
                 variant.ChargedSound = chargedSound;
-            variants.Add(variant);
+            variants.Add(Named(when), variant);
             variantOf[beams] = variant;
         }
 
@@ -581,26 +585,15 @@ public sealed partial class EngineAssetWriter
 
             if (ownKind is not null)
                 glitch.Kinds.Add(ownKind);
-            variants.Add(glitch);
+            variants.Add(Named(when), glitch);
         }
-
-        // The power beam with the charge beam alone, for its charged shot. It comes after the beams that combine: of
-        // shots naming as much of what she carries, the Godot game takes the first.
-        variants.Add(new WeaponVariantData
-        {
-            When = ["charge_beam"],
-            Damage = SamusProjectileDamageDefinitions.UnchargedBeamDamage[plain],
-            Kinds = Kinds(plain),
-            Shots = Shots(BeamProjectile(plain, plain, charged: false, "plain", passesWalls: false)),
-            ChargedShots = Shots(BeamProjectile(plain, plain, charged: true, "charged", passesWalls: false)),
-        });
 
         // The hyper beam: a charged plasma shot to whatever it strikes, with its own damage, drawn in the colours of the
         // wave and plasma beams it is given with, passing through walls as a wave beam does. It fires for as long as
         // the attack is held and cannot be charged. Its equipment is named with the beams it switches on, so that it
         // is the shot that names the most of what she carries.
         const SamusBeamCombination hyper = SamusBeamCombination.Plasma, hyperPictured = SamusBeamCombination.PlasmaWave;
-        variants.Add(new WeaponVariantData
+        variants.Add("hyper", new WeaponVariantData
         {
             When = ["hyper_beam", "charge_beam", "wave_beam", "plasma_beam"],
             Damage = SamusProjectileDamageDefinitions.HyperBeamDamage,

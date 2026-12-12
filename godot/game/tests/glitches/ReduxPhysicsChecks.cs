@@ -9,14 +9,15 @@ using Rebirth.Values;
 namespace Game.Tests.Glitches;
 
 /// <summary>
-/// Super Metroid Redux's physics (#4291) as a physics profile (#4859), the project's mod <c>redux-physics</c>: its rules
+/// Super Metroid Redux's physics (#4291) as a physics profile (#4859), the project's mod <c>redux</c> with its option
+/// PHYSICS on: its rules
 /// and values hold with it laid and not under TAS SYNC; its mediums; and the rules of landing, respinning and jumping
 /// off the ground that it switches on.
 /// </summary>
 public sealed class ReduxPhysicsChecks
 {
-    /// <summary>The project's mod of Redux's physics.</summary>
-    internal const string Profile = "redux-physics";
+    /// <summary>The project's mod of Super Metroid Redux, with its physics on and its other options off.</summary>
+    internal static readonly ProjectMod Profile = new("redux", "physics");
 
     /// <summary>The most updates any one step of a check may take before it is taken to have failed.</summary>
     private const int Most = 200;
@@ -213,9 +214,9 @@ public sealed class ReduxPhysicsChecks
     private static PlayerMedium Of(IEnumerable<PlayerMedium> mediums, string name) => mediums.Single(medium => medium.MediumName == name);
 
     /// <summary>Play in a plain room, with TAS SYNC off, which the checks' play has on as the harnesses that play recordings do, with the project's mods <paramref name="profiles"/>.</summary>
-    internal static GlitchPlay Play(string name, params string[] profiles) => Play(GlitchRoom.Open(name, 16, 16, (_, row) => row == 12), PixelPosition.FromWhole(128, 171), profiles);
+    internal static GlitchPlay Play(string name, params ProjectMod[] profiles) => Play(GlitchRoom.Open(name, 16, 16, (_, row) => row == 12), PixelPosition.FromWhole(128, 171), profiles);
 
     /// <summary>Play in <paramref name="room"/>, Samus standing at <paramref name="at"/>, with TAS SYNC off, with the project's mods <paramref name="profiles"/>.</summary>
-    internal static GlitchPlay Play(GlitchRoom room, PixelPosition at, params string[] profiles) =>
+    internal static GlitchPlay Play(GlitchRoom room, PixelPosition at, params ProjectMod[] profiles) =>
         new(room, at, Facing.Right, projectMods: profiles, tasSync: false);
 }

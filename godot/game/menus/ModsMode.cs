@@ -753,7 +753,7 @@ public partial class ModsMode : GameMode
     private string About(Rebirth.Values.ModManifestData manifest)
     {
         string about = Session.Text.Get("mods_version", ("version", manifest.Version.ToUpperInvariant()));
-        return manifest.Author.Length > 0 ? $"{about} {Session.Text.Get("mods_author", ("author", manifest.Author.ToUpperInvariant()))}" : about;
+        return manifest.Author is { Length: > 0 } author ? $"{about} {Session.Text.Get("mods_author", ("author", author.ToUpperInvariant()))}" : about;
     }
 
     /// <summary>The words a row is named by.</summary>

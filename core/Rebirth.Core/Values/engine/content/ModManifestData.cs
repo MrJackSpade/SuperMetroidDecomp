@@ -20,8 +20,8 @@ public sealed partial class ModManifestData
     /// <summary>Its version.</summary>
     public string Version { get; set; } = "";
 
-    /// <summary>Who made it.</summary>
-    public string Author { get; set; } = "";
+    /// <summary>Who made it; none for a mod that does not say.</summary>
+    public string? Author { get; set; }
 
     /// <summary>What it does, as the MODS page shows it among its details; none for a mod that does not say.</summary>
     public string? Description { get; set; }

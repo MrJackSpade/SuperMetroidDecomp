@@ -18,8 +18,8 @@ public sealed partial class RepositoryModData
     /// <summary>Its name, as the MODS page shows it.</summary>
     public string Name { get; set; } = "";
 
-    /// <summary>Who made it.</summary>
-    public string Author { get; set; } = "";
+    /// <summary>Who made it; none for a mod that does not say.</summary>
+    public string? Author { get; set; }
 
     /// <summary>What it does, as the page shows it among its details; none for a mod that does not say.</summary>
     public string? Description { get; set; }

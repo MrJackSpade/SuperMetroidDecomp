@@ -312,9 +312,9 @@ public sealed class ModChecks
 
     private static string Ids(InstalledMods mods) => string.Join(" ", mods.All.Select(mod => mod.Id));
 
-    /// <summary>A manifest at the archive's top, of the mod <paramref name="id"/>.</summary>
+    /// <summary>A manifest at the archive's top, of the mod <paramref name="id"/>, naming no maker, as a mod need not.</summary>
     private static (string Name, byte[] Bytes) Manifest(string id, string version = "1") =>
-        (InstalledMods.ManifestFile, System.Text.Encoding.UTF8.GetBytes($"{{\"id\": \"{id}\", \"name\": \"{id}\", \"version\": \"{version}\", \"author\": \"\", \"game_versions\": \"\"}}"));
+        (InstalledMods.ManifestFile, System.Text.Encoding.UTF8.GetBytes($"{{\"id\": \"{id}\", \"name\": \"{id}\", \"version\": \"{version}\", \"game_versions\": \"\"}}"));
 
     /// <summary>A manifest at the archive's top, of the mod <paramref name="id"/> with <paramref name="options"/>, each on or off as it is installed.</summary>
     private static (string Name, byte[] Bytes) OptionsManifest(string id, params (string Id, bool On)[] options) =>

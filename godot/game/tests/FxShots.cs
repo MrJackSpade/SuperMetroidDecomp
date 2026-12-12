@@ -262,16 +262,12 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
-        // #4834: the escape timer's TEMPO, its added letters in the lettering's own colours, and TIME beside it.
-        ("t4834p_escapetimer_lang-brazilian_portuguese_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
-        ("t4834e_escapetimer_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
-        ("pauseequip_t4834p_powerbombs_lang-brazilian_portuguese_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
-        ("savemap_t4834p_lang-brazilian_portuguese_at180", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 181),
-        ("difficulty_t4849_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
-        ("touch_t4851_modern_set-touch_controls=true+touch_scheme=MODERN_at30", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 31),
-        ("pit_t4850_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
-        ("pit_t4850_fogfar300_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
-        ("pit_t4850_fogfar3000_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
+        // #4875: the same rooms on each renderer.
+        ("r_landing_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
+        ("r_pit_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
+        ("r_charge_at90", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, true, 91),
+        ("pauseoptsgfx_t4875_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
+        ("pauseoptsgfx_t4875_d3d11_set-renderer=D3D11_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
     ];
 
     private int _index = -1;

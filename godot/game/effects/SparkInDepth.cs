@@ -191,10 +191,11 @@ public sealed class SparkInDepth
         InitialVelocityMin = oneShot ? 30 : 12, InitialVelocityMax = oneShot ? 75 : 40, DampingMin = 30, DampingMax = 80,
         ScaleAmountMin = 0.7f, ScaleAmountMax = 1.3f, ParticleFlagAlignY = true,
         Mesh = new QuadMesh { Size = new Vector2(0.7f, 3.2f) },
+        // Its colours are given as sRGB, as the Compatibility renderer takes them; Vulkan and Direct3D 12 would take them as linear, and draw them paler.
         MaterialOverride = new StandardMaterial3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, BlendMode = BaseMaterial3D.BlendModeEnum.Add,
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha, VertexColorUseAsAlbedo = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha, VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
             NoDepthTest = true,
         },
     };

@@ -486,7 +486,9 @@ placed from the `ShownView` and fills the display, not the standard screen.
 - The player's own files (saves, options, filter presets, the tester's assists) are kept in one folder, named in
   one place (`Engine.Core.PlayerFiles`): Godot's user folder, or the data folder RecompLauncher names in
   `RECOMPLAUNCHER_DATA` when it starts the game, so that the launcher moves, backs up and uninstalls the game with
-  them (#4669). A new kind of the player's file is put there through `PlayerFiles.PathOf`, never by `user://`.
+  them (#4669). A new kind of the player's file is put there through `PlayerFiles.PathOf`, never by `user://`. The
+  renderer's file (`renderer.cfg`) is not the player's but Godot's, made from the player's RENDERER, which is kept with
+  the options: Godot reads it from its own user folder as it starts, before the game runs, so it is there.
   What the launcher needs from a release is in `godot/recomplauncher.json`, which the release puts at the top of
   the Windows zip: how it starts the game, the ROM it asks the player for and the setup step it runs with it, and
   the settings of the options file it shows on the game's page (#4672). A setting there writes its key in the options
@@ -511,7 +513,15 @@ freely for the look; they are only off limits as a clock or as a source of gamep
 - Godot's physics rate is sixty per second; that tick is the game's update.
 - Godot's generated `.godot/` folder and `assets/` are git-ignored. Everything else in `godot/` is committed.
 - The project was created on Godot 4.7.2 (.NET build) and targets .NET 10, the newest of each when it was made. It
-  uses Godot's Compatibility renderer, which is all a pixel game of flat images needs.
+  uses Godot's Compatibility renderer, which is all a pixel game of flat images needs. On a computer the game may be
+  drawn with another (`Engine.Core.Renderer`): the player's RENDERER chooses OpenGL, Direct3D 11 through ANGLE, Vulkan
+  or Direct3D 12 on Windows, OpenGL or Vulkan on Linux, or AUTO, the computer's own, which is Vulkan on Windows with an
+  AMD graphics card, whose OpenGL driver stalls as it compiles, and Godot's choice elsewhere. Vulkan and Direct3D 12 run
+  Godot's Forward+ renderer; what the game draws looks the same on each, and a look made for one is made for all: a
+  colour given to a 3D material by its vertices is given as sRGB (`VertexColorIsSrgb`), as the Compatibility renderer
+  takes it, where Forward+ would take it as linear and draw it paler. Godot picks its renderer as it starts, before any
+  of the game runs, so the choice is written in a file of Godot's settings that it reads then, and the game started
+  with another than one newly chosen starts again at once with it.
 - The project, its one C# assembly and its root namespace are all named `Engine`. Inside that namespace Godot's own
   `Engine` and `Input` classes are written `Godot.Engine` and `Godot.Input`.
 - The game to run is named by the project setting `engine/game_definition`. With none set, the program prints the

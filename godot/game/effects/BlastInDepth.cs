@@ -156,9 +156,10 @@ public sealed class BlastInDepth
     };
 
     /// <summary>What lights a particle: its own colour, added on.</summary>
+    /// <remarks>Its colours are given as sRGB, as the Compatibility renderer takes them; Vulkan and Direct3D 12 would take them as linear, and draw them paler.</remarks>
     private static readonly StandardMaterial3D Glowing = new()
     {
-        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, VertexColorUseAsAlbedo = true,
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true,
         BlendMode = BaseMaterial3D.BlendModeEnum.Add, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
     };
 

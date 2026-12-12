@@ -108,6 +108,9 @@ public partial class SuperMetroid : GameDefinition
             : Settings.PlayerSettings.WindowSize(session.Settings), full);
     }
 
+    /// <summary>The game is drawn with the player's RENDERER, or the computer's own for AUTO.</summary>
+    public override Renderer? ChosenRenderer(LayeredSettings settings) => Settings.PlayerSettings.ChosenRenderer(settings);
+
     /// <summary>The picture is shown through the RetroArch preset the player's settings name, if any (#4288).</summary>
     public override PictureFilter? FiltersPicture(GameSession session) => session.Service<Settings.ShownSettings>().Filter(session);
 

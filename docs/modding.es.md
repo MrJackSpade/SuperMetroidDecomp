@@ -220,7 +220,9 @@ Para compartir un mod como archivo, comprime su carpeta como para [probarlo](#pr
 - [Filtros de shaders de RetroArch](retroarch-shaders.es.md)
 - Conjuntos de sprites de Samus: usa **IMPORT** con una hoja de SpriteSomething, que el juego convierte en un mod, o haz
   un mod con las imágenes que daría.
-- Idiomas: un archivo en `languages/`, con el nombre del idioma, que tenga todos los nombres del archivo en inglés.
+- Idiomas: un archivo en `languages/`, con el nombre del idioma, que tenga todos los nombres del archivo en inglés,
+  entre ellos `language`, el nombre propio del idioma, y `language_flag`, la bandera de su país en Unicode (`"🇧🇷"`),
+  que la opción LANGUAGE muestra a su lado.
 - Física: el `samus/samus.json` de un mod da los valores del movimiento de Samus que cambia, y activa, en sus `rules`,
   cualquiera de las reglas que el juego tiene y el original no: `landing_holds_still`, `respin`, `quick_morph`,
   `backflip` y el resto de la lista del juego.

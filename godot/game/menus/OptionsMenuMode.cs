@@ -1,6 +1,7 @@
 using Engine.Content;
 using Engine.Core;
 using Engine.Input;
+using Engine.Shared;
 using Engine.Ui;
 using Game.Assists;
 using Game.Data;
@@ -46,7 +47,7 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The pages of the kinds of setting, and the pages they open.</summary>
     private const string GraphicsPage = "menu_graphics", ControlsPage = "menu_controls", GameplayPage = "menu_gameplay",
         AudioPage = "menu_audio", TextPage = "menu_text", MappingPage = "menu_mapping", AdvancedPage = "menu_advanced",
-        FilterPage = "menu_filter", TouchMappingPage = "menu_touch_mapping",
+        FilterPage = "menu_filter", TouchMappingPage = "menu_touch_mapping", LanguagePage = "menu_language",
         GamepadPage = "menu_gamepad", TouchPage = "menu_touch";
 
     /// <summary>
@@ -171,8 +172,25 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>A page of the menu, headed by the words named <paramref name="name"/>.</summary>
     private OptionsPage Page(
         string name, OptionsRow[] rows, string? within = null, int? values = null, bool previews = false, string? subheading = null,
-        string? notice = null, string? leftBy = null, bool valuesFollowNames = false) =>
-        new(name, Words(name), rows, within, values, previews, subheading, Notice: notice, LeftBy: leftBy, ValuesFollowNames: valuesFollowNames);
+        string? notice = null, string? leftBy = null, bool valuesFollowNames = false, Func<int>? opensAt = null) =>
+        new(name, Words(name), rows, within, values, previews, subheading, Notice: notice, LeftBy: leftBy, ValuesFollowNames: valuesFollowNames, OpensAt: opensAt);
+
+    /// <summary>The languages the game offers, by their files' names, each shown by its country's flag and its own name, as their words give them.</summary>
+    private IReadOnlyList<(string Name, string Shown)> Languages() => _languages ??= [.. Session.Languages.Select(language =>
+    {
+        GameText words = GameText.Read(Session.Content, $"{Session.Definition.LanguagesFolder}/{language}.json");
+        return (language, $"{words.Get("language_flag")} {words.Get("language")}");
+    })];
+
+    private IReadOnlyList<(string Name, string Shown)>? _languages;
+
+    /// <summary>Sets the game's words in <paramref name="language"/>, and goes back to the page it was chosen from, in it.</summary>
+    private void ChooseLanguage(string language)
+    {
+        PlayerSettings.Language.Set(_writes, language);
+        ShownSettings.Apply(Session);
+        ShowPage(PageNamed(TextPage), 0);
+    }
 
     /// <summary>A row named by the words named <paramref name="name"/> that opens the page <paramref name="page"/>, that page's own words where none are given.</summary>
     private OptionsRow Opener(string page, string? name = null, bool sub = false) => new(Words(name ?? page), () => "", Opens: page, Sub: sub);
@@ -332,11 +350,15 @@ public partial class OptionsMenuMode : GameMode
             Page(TextPage,
             [
                 // The language of the game's words, the cartridge's ENGLISH TEXT and JAPANESE TEXT (#4460), shown by the
-                // name its own words give it.
-                new(Words("menu_language"), () => Words("language"), by => PlayerSettings.Language.Step(Session, _writes, by)),
+                // flag of its country (#4870): the row opens the list of the languages.
+                new(Words("menu_language"), () => Words("language_flag"), Opens: LanguagePage),
                 // The item messages' descriptions, or the cartridge's words (#4787).
                 Flag("menu_item_descriptions", PlayerSettings.ItemDescriptions),
             ], values: WideValueX),
+            // Each language the game offers, by the flag of its country and the name its own words give it (#4870), the
+            // cursor on the one set; choosing one sets it and goes back.
+            Page(LanguagePage, [.. Languages().Select(language => new OptionsRow(language.Shown, () => "", OnConfirm: () => ChooseLanguage(language.Name)))],
+                within: TextPage, opensAt: () => Languages().ToList().FindIndex(language => language.Name == PlayerSettings.Language.In(Session.Settings))),
             Page(DebugPage,
             [
                 Toggle("menu_invincibility", () => assists.Invincible, on => assists.Invincible = on),
@@ -783,7 +805,8 @@ public partial class OptionsMenuMode : GameMode
             if (!confirm)
                 return this;
             Sound(menu => menu.SelectSound);
-            ShowPage(PageNamed(page));
+            int opened = PageNamed(page);
+            ShowPage(opened, _pages[opened].OpensAt?.Invoke() ?? 0);
             return this;
         }
 

@@ -292,6 +292,11 @@ public partial class FxShots : Node
         ("titlemods_t4859_previews_then_ccddc_at290", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 291),
         ("titlemods_t4859_previews_then_ccddcc_at320", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 321),
         ("title_t4860_modwords_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        // #4870: the TEXT page's LANGUAGE, with the flag of the language set, and the LANGUAGE page it opens.
+        ("optionsmenu_page5_t4870_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("optionsmenu_page6_t4870_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("optionsmenu_page6_t4870_lang-brazilian_portuguese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("optionsmenu_page6_t4870_lang-japanese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("pit_t4850_fogfar300_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
         ("pit_t4850_fogfar3000_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
     ];

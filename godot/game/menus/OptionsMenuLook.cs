@@ -155,7 +155,8 @@ public static class OptionsMenuLook
     private static string Shown(Font font, string words)
     {
         ArgumentNullException.ThrowIfNull(words);
-        return string.Concat(words.ToUpperInvariant().Select(character => character == ' ' || font.HasChar(character) ? character : ' '));
+        // By whole characters, so that one written in two halves, as a flag's letters are (#4870), is looked for whole.
+        return string.Concat(words.ToUpperInvariant().EnumerateRunes().Select(character => character.Value == ' ' || font.HasChar(character.Value) ? character.ToString() : " "));
     }
 
     /// <summary>

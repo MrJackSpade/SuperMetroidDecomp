@@ -13,7 +13,10 @@ public sealed partial class EngineAssetWriter
     {
         // The language a file of words is in, as the options menu's LANGUAGE shows it, and which of the cartridge's
         // languages it is built on (#4834).
-        ["language"] = "ENGLISH",
+        // The language's own name, and its country's flag, in Unicode's regional indicator letters (#4870): the owner's
+        // words, "I want English to be the american flag with the name "English (simplified)"".
+        ["language"] = "ENGLISH (SIMPLIFIED)",
+        ["language_flag"] = "\U0001F1FA\U0001F1F8",
         ["cartridge_language"] = "english",
 
         // The language's locale, as Godot names locales: the game's setup is shown in the language nearest the device's.
@@ -241,6 +244,7 @@ public sealed partial class EngineAssetWriter
         foreach ((string name, string words) in OwnWords)
             Words(name, words);
         JapaneseWords("language", "JAPANESE");
+        JapaneseWords("language_flag", "\U0001F1EF\U0001F1F5");
         JapaneseWords("cartridge_language", "japanese");
     }
 }

@@ -11,6 +11,11 @@ languages, and an apostrophe or a colon where it had none, #4819, #4834).
 - "Super Metroid (SNES)" by Patrick H. Lauke, https://fontstruct.com/fontstructions/show/2384941, licensed under a
   Creative Commons Attribution license (http://creativecommons.org/licenses/by/3.0/). Made with FontStruct.
 
+The flags beside each language's name (#4870) are drawn from "Noto Color Emoji" by Google, version 2.051
+(https://github.com/googlefonts/noto-emoji), licensed under the SIL Open Font License, Version 1.1 (its `OFL.txt` is in
+`game/fonts/noto-color-emoji-flags/`). It is cut to the regional indicator letters and the flags they make, as
+`noto-color-emoji-flags.ttf`, and the menus' fonts fall back on it.
+
 The letters the cartridge's letterings lack are drawn, as the assets are made, from these fonts and the two above (#4834).
 Each is kept in the repository with its licence in `tools/fonts/collection/`, and the asset extractor carries its
 letters as pixels (`extractor/SuperMetroid.AssetExtraction.Rebirth/Styles/`, written by `tools/fonts/write_styles.py`).

@@ -31,11 +31,12 @@ public sealed record OptionsRow(
 /// its rows stands its settings across (the look's own place where none is given, each a letter after its own row's name
 /// where they follow the names), whether it shows the picture of the
 /// game beneath its rows where there is one, and a line shown under its heading and one at its foot, where it has them;
-/// words shown above its rows, as many lines as they take, and the name of the row it is left by, where it has them.
+/// words shown above its rows, as many lines as they take, and the name of the row it is left by, where it has them; and
+/// the row the cursor stands on as it is opened, the first where it gives none.
 /// </summary>
 public sealed record OptionsPage(
     string Name, string Heading, OptionsRow[] Rows, string? Within = null, int? Values = null, bool Previews = false, string? Subheading = null,
-    string? Footnote = null, string? Notice = null, string? LeftBy = null, bool ValuesFollowNames = false);
+    string? Footnote = null, string? Notice = null, string? LeftBy = null, bool ValuesFollowNames = false, Func<int>? OpensAt = null);
 
 /// <summary>
 /// The look a page of the options menu is drawn in: the menu decides what is on a page and what the player's presses do,

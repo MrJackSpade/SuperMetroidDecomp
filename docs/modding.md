@@ -220,7 +220,9 @@ find newer versions in your repository.
 - [RetroArch shader filters](retroarch-shaders.md)
 - Samus sprite sets: **IMPORT** a SpriteSomething sheet, which the game makes into a mod, or make a mod of the pictures
   it would give.
-- Languages: a file in `languages/`, named for the language, holding every name of the English file.
+- Languages: a file in `languages/`, named for the language, holding every name of the English file, among them
+  `language`, the language's own name, and `language_flag`, its country's flag in Unicode (`"🇧🇷"`), which the
+  LANGUAGE option shows beside it.
 - Physics: a mod's `samus/samus.json` gives the values of how Samus moves that it changes, and switches on, in its
   `rules`, any of the rules the game has that the original does not: `landing_holds_still`, `respin`, `quick_morph`,
   `backflip` and the rest of the game's list.

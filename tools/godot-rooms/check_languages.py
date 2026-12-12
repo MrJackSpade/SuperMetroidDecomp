@@ -21,6 +21,8 @@ from fontTools.ttLib import TTFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MENU_FONTS = ['godot/game/fonts/super-metroid-snes/super-metroid-snes.ttf', 'godot/game/fonts/super-metroid-large-snes/super-metroid-large-snes.ttf']
+# The font both menu fonts fall back on: the flags beside the languages' names (#4870).
+MENU_FALLBACKS = ['godot/game/fonts/noto-color-emoji-flags/noto-color-emoji-flags.ttf']
 
 # The letterings the words the game's code draws are drawn in, by what their names begin or end with.
 KINDS = [
@@ -38,7 +40,7 @@ KINDS = [
 ]
 
 # The words of the Godot game's own screens, drawn in its menus' fonts.
-MENU_WORDS = re.compile(r'^(menu|mapping|setup|difficulty|title_menu|touch|glitch|mods)_|^language$')
+MENU_WORDS = re.compile(r'^(menu|mapping|setup|difficulty|title_menu|touch|glitch|mods)_|^language(_flag)?$')
 
 # Words no lettering draws: what a language says of itself, and the pause screen's CONFIG, in a font of the game's own.
 UNDRAWN = {'cartridge_language', 'locale', 'pause_config'}
@@ -98,7 +100,8 @@ def main():
         except (UnicodeDecodeError, json.JSONDecodeError):
             continue
 
-    menu_characters = set.intersection(*(set(map(chr, TTFont(os.path.join(ROOT, font)).getBestCmap())) for font in MENU_FONTS))
+    menu_characters = set.intersection(*(set(map(chr, TTFont(os.path.join(ROOT, font)).getBestCmap())) for font in MENU_FONTS)).union(
+        *(set(map(chr, TTFont(os.path.join(ROOT, font)).getBestCmap())) for font in MENU_FALLBACKS))
 
     growth = []
     for language, words in sorted(languages.items()):

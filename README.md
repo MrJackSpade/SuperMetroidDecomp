@@ -150,7 +150,8 @@ The cartridge's behaviour is cross-checked against:
 
 Rebirth's menus are written in Patrick H. Lauke's FontStruct fonts "Super Metroid (Large) (SNES)" and
 "Super Metroid (SNES)", licensed under a [Creative Commons Attribution license](http://creativecommons.org/licenses/by/3.0/).
-See [godot/CREDITS.md](godot/CREDITS.md).
+The languages' flags are Google's [Noto Color Emoji](https://github.com/googlefonts/noto-emoji), licensed under the
+SIL Open Font License 1.1. See [godot/CREDITS.md](godot/CREDITS.md).
 
 Rebirth's hard mode, quality-of-life options and maps follow [VARIA Randomizer](https://github.com/theonlydude/RandomMetroidSolver)'s;
 its Redux mod follows Super Metroid Redux.

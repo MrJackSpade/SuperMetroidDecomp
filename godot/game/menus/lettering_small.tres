@@ -1,6 +1,6 @@
 [gd_resource type="LabelSettings" format=3]
 
-[ext_resource type="FontFile" path="res://game/fonts/super-metroid-snes/super-metroid-snes.ttf" id="1"]
+[ext_resource type="FontVariation" path="res://game/menus/lettering_small_font.tres" id="1"]
 
 [resource]
 font = ExtResource("1")

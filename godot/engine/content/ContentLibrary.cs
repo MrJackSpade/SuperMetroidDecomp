@@ -11,7 +11,8 @@ namespace Engine.Content;
 /// that makes it from the file by the tree's list of names, read whole as the library is made
 /// (<see cref="PictureNames"/>, <see cref="PictureTurn"/>, #4749). The mods switched on are laid over the tree, the
 /// first over the rest (<see cref="LayOver"/>, #4860): a file is read from the first that holds it, in place of the
-/// tree's file or picture of the same name, and a data file's values from the first that gives each key.
+/// tree's file or picture of the same name, and a data file's values from the first that gives each key, the list of
+/// the pictures' names among them, and a picture's stored file from the first that holds it.
 /// </summary>
 public sealed class ContentLibrary
 {
@@ -106,6 +107,12 @@ public sealed class ContentLibrary
 
         /// <summary>How many times <see cref="Layers"/> has changed, shared by every library drawn from the one it was laid on.</summary>
         public int Layings { get; set; }
+
+        /// <summary>The tree's own pictures by their names, read whole as the first library is made.</summary>
+        public required PictureNames Tree { get; init; }
+
+        /// <summary>The pictures by their names, the lists of the folders laid over the tree laid over the tree's (<see cref="PictureNames.LaidOver"/>).</summary>
+        public required PictureNames Names { get; set; }
     }
 
     /// <summary>
@@ -115,8 +122,8 @@ public sealed class ContentLibrary
     /// </summary>
     private static readonly Dictionary<string, PackedScene> Scenes = new(StringComparer.Ordinal);
 
-    /// <summary>The tree's pictures by their names, read whole as the library is made. A library and those made from it share them.</summary>
-    private readonly PictureNames _pictures;
+    /// <summary>The pictures by their names, as the folders laid over the tree lay them. A library and those made from it share them.</summary>
+    private PictureNames Pictures => _textures.Names;
 
     /// <summary>What a picture's path has put for <see cref="GraphicsPlaceholder"/>; empty for a library that puts nothing.</summary>
     private readonly string _graphics = "";
@@ -133,15 +140,14 @@ public sealed class ContentLibrary
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootFolder);
         _root = Path.GetFullPath(rootFolder);
-        _textures = new LoadedPictures();
-        _pictures = PictureNames.Of(_root);
+        PictureNames tree = PictureNames.Of(_root);
+        _textures = new LoadedPictures { Tree = tree, Names = tree };
     }
 
     private ContentLibrary(ContentLibrary whole, string graphics)
     {
         _root = whole._root;
         _textures = whole._textures;
-        _pictures = whole._pictures;
         _graphics = graphics;
     }
 
@@ -153,7 +159,7 @@ public sealed class ContentLibrary
     public IReadOnlyList<string> TwinsOf(string picture)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(picture);
-        return _pictures.Sharing(picture);
+        return Pictures.Sharing(picture);
     }
 
     /// <summary>
@@ -182,14 +188,15 @@ public sealed class ContentLibrary
     public static ContentLibrary ForProject() => new(ProjectFolder);
 
     /// <summary>Whether the assets tree holds a file at <paramref name="path"/>, or a picture by that name, or a folder laid over it does.</summary>
-    public bool Has(string path) => Replacement(path) is not null || (IsPicture(path) ? _pictures.Has(ForSet(path)) : IsPresent(Resolve(path)));
+    public bool Has(string path) => Replacement(path) is not null || (IsPicture(path) ? Pictures.Has(ForSet(path)) : IsPresent(Resolve(path)));
 
     /// <summary>
     /// Lays the folders at <paramref name="folders"/>, absolute paths, over the tree, the first over the rest, in place of
     /// any laid over it before, for this library and every one made from it or it from (#4860): a file is read from the
     /// first of them that holds it, and from the tree where none does; a picture in one, unturned, in place of the tree's
-    /// picture of that name; and a data file's values key by key, the first that gives a key giving its value
-    /// (<see cref="ReadData"/>). The mods switched on are laid over the tree so. What was loaded from the folders laid over
+    /// picture of that name; a data file's values key by key, the first that gives a key giving its value
+    /// (<see cref="ReadData"/>); and so the list of the pictures' names, whose stored files are read from the first that
+    /// holds each, as any file is. The mods switched on are laid over the tree so. What was loaded from the folders laid over
     /// it before, or from these, is let go of, as their files may be others now; what is shown already is not loaded
     /// again: whoever shows it loads it again. Returns whether it changed what is laid over the tree.
     /// </summary>
@@ -203,6 +210,10 @@ public sealed class ContentLibrary
         if (full.FirstOrDefault(folder => !Directory.Exists(folder)) is { } missing)
             throw new DirectoryNotFoundException($"There is no folder to lay over the assets at {missing}.");
 
+        // The pictures' names as the folders lay them, read before anything changes, so that a list that cannot be read
+        // leaves what is laid as it was.
+        PictureNames names = _textures.Tree.LaidOver([.. full.Select(folder => Path.Combine(folder, PictureNames.File)).Where(File.Exists).Select(File.ReadAllText)]);
+
         // Whatever was read, from the tree or a folder, may be another file's now: all of it is read again as asked.
         _textures.ByPath.Clear();
         _textures.Tiles.Clear();
@@ -212,6 +223,7 @@ public sealed class ContentLibrary
         _textures.RegionMaps.Clear();
         _textures.Maps.Clear();
         _textures.Fronts.Clear();
+        _textures.Names = names;
         _textures.Layings++;
         return true;
     }
@@ -246,7 +258,7 @@ public sealed class ContentLibrary
     }
 
     /// <summary>The turn the picture named <paramref name="path"/> is read by: none for one laid over the tree.</summary>
-    private PictureTurn TurnOf(string path) => Replacement(path) is null ? _pictures.TurnOf(ForSet(path)) : PictureTurn.None;
+    private PictureTurn TurnOf(string path) => Replacement(path) is null ? Pictures.TurnOf(ForSet(path)) : PictureTurn.None;
 
     /// <summary>Whether <paramref name="path"/> names a picture, which is found by its name (<see cref="PictureNames"/>) rather than as a file.</summary>
     private static bool IsPicture(string path) => path.EndsWith(".png", StringComparison.Ordinal);
@@ -397,7 +409,7 @@ public sealed class ContentLibrary
 
         // The specular texture is the map of regions, read by whatever changes a picture's colours region by region; it
         // gives no shine. Each is drawn at the picture's size in the game's pixels, whatever size its file is (#4759).
-        Vector2I? size = _pictures.SizeOf(path);
+        Vector2I? size = Pictures.SizeOf(path);
         Texture2D texture = new CanvasTexture
         {
             DiffuseTexture = Sized(read.Picture, size),
@@ -469,7 +481,7 @@ public sealed class ContentLibrary
         string key = TextureKey(path);
         if (_textures.Tiles.TryGetValue(key, out PictureSurfaces? known))
             return known;
-        PictureSurfaces read = ReadSurfaces(path, _pictures.SizeOf(path));
+        PictureSurfaces read = ReadSurfaces(path, Pictures.SizeOf(path));
         read.Picture.Convert(Image.Format.Rgba8);
         return _textures.Tiles[key] = read;
     }
@@ -520,7 +532,7 @@ public sealed class ContentLibrary
     public Image ReadPicture(string path)
     {
         path = ForSet(path);
-        Image image = AtGameSize(ReadImage(path), _pictures.SizeOf(path));
+        Image image = AtGameSize(ReadImage(path), Pictures.SizeOf(path));
         image.Convert(Image.Format.Rgba8);
         return image;
     }
@@ -931,8 +943,8 @@ public sealed class ContentLibrary
             return replaced;
         if (IsPicture(path))
         {
-            return _pictures.FileOf(ForSet(path)) is { } stored
-                ? Resolve(stored)
+            return Pictures.FileOf(ForSet(path)) is { } stored
+                ? Replacement(stored) ?? Resolve(stored)
                 : throw new ContentException(path, $"is not a picture of the assets folder: {PictureNames.File} names none so.");
         }
 

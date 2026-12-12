@@ -67,6 +67,46 @@ public sealed class ModChecks
         Expect.Equal("assets", File.ReadAllText(assets.Library.FileOf("data/thing.txt")));
     }
 
+    /// <summary>
+    /// A mod's list of the pictures' names is laid over the tree's as any data file is: a name it gives an id shows the
+    /// mod's stored file of that id, turned as it says, at the size the tree gives where it gives none; a name it adds is
+    /// a picture, sharing its file with the names that show it; and with the mod taken away the tree's are read again.
+    /// </summary>
+    [Check]
+    public void AModsPictureNamesAndStoredPicturesAreLaidOverTheTrees()
+    {
+        static byte[] Png(Color left, Color right)
+        {
+            Image image = Image.CreateEmpty(2, 1, false, Image.Format.Rgba8);
+            image.SetPixel(0, 0, left);
+            image.SetPixel(1, 0, right);
+            return image.SavePngToBuffer();
+        }
+
+        using var assets = new TempAssets().WithBytes("samus/a.png", Png(Colors.Black, Colors.White));
+        const string Id = "00112233aabbccdd";
+        string stored = $"pictures/{Id[..2]}/{Id}.png";
+        using var mod = new ModFolder().With(PictureNames.File,
+            $"{{\"pictures\": {{\"samus/a.png\": {{\"id\": \"{Id}\", \"turn\": 1}}, \"samus/b.png\": {{\"id\": \"{Id}\", \"turn\": 1, \"size\": [2, 1]}}}}}}");
+        Directory.CreateDirectory(Path.Combine(mod.Folder, "pictures", Id[..2]));
+        File.WriteAllBytes(Path.Combine(mod.Folder, stored), Png(Colors.Red, Colors.Blue));
+        ContentLibrary library = assets.Library;
+        Expect.False(library.Has("samus/b.png"), "the tree names no b");
+
+        library.LayOver([mod.Folder]);
+        Expect.True(library.Has("samus/b.png"), "the mod's name is a picture");
+        Expect.Equal(Path.GetFullPath(Path.Combine(mod.Folder, stored)), library.FileOf("samus/a.png"));
+        Image laid = library.ReadPicture("samus/a.png");
+        Expect.Equal($"{new Vector2I(2, 1)} {Colors.Blue.ToHtml()} {Colors.Red.ToHtml()}", $"{laid.GetSize()} {laid.GetPixel(0, 0).ToHtml()} {laid.GetPixel(1, 0).ToHtml()}",
+            "a shows the mod's file flipped, at the tree's size");
+        Expect.Equal("samus/a.png samus/b.png", string.Join(" ", library.TwinsOf("samus/b.png")));
+
+        library.LayOver([]);
+        Expect.False(library.Has("samus/b.png"), "the mod taken away, its name is gone");
+        Image own = library.ReadPicture("samus/a.png");
+        Expect.Equal($"{Colors.Black.ToHtml()} {Colors.White.ToHtml()}", $"{own.GetPixel(0, 0).ToHtml()} {own.GetPixel(1, 0).ToHtml()}", "a shows the tree's file again");
+    }
+
     /// <summary>A data file is read key by key from the mods that give it, in their order, and the assets.</summary>
     [Check]
     public void ADataFileIsReadKeyByKeyFromTheModsAndTheAssets()

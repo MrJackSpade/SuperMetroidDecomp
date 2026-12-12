@@ -99,8 +99,8 @@ public partial class SuperMetroid : GameDefinition
 
     /// <summary>
     /// A mod's file is only look or sound (#4860) where it is a picture, a sound or a piece of music (the game's Ogg, or a
-    /// player's MSU-1 or WAV track), a sound's list of layers, a language's words, a RetroArch filter's file, or Samus's
-    /// colours, which a sprite set gives. Every other data file may change play.
+    /// player's MSU-1 or WAV track), a sound's list of layers, a language's words, a RetroArch filter's file, Samus's
+    /// colours, which a sprite set gives, or the list of the pictures' names. Every other data file may change play.
     /// </summary>
     public override bool IsLookOrSound(string path)
     {
@@ -109,7 +109,9 @@ public partial class SuperMetroid : GameDefinition
         return endings.Any(ending => path.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
             || path.StartsWith(LanguagesFolder + "/", StringComparison.Ordinal)
             || path.StartsWith(Filters.FilterPresets.Folder + "/", StringComparison.Ordinal)
-            || path == Sprites.SamusSpriteImport.ColoursFile;
+            || path == Sprites.SamusSpriteImport.ColoursFile
+            // The pictures' names, which say which stored picture shows each and at what size (#4860).
+            || path == Engine.Content.PictureNames.File;
     }
 
     /// <summary>Play is held to the game's own while it is held to the cartridge's (<see cref="Settings.CartridgePlay"/>): TAS SYNC, or a recording played.</summary>

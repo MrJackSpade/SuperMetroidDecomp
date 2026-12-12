@@ -68,7 +68,8 @@ de aspecto o de sonido cuando todos sus archivos son de estos tipos, y solo esas
 - la lista de capas de un sonido (`.layers.json`);
 - idiomas (`languages/`);
 - filtros (`filters/`);
-- los colores de Samus (`samus/colours.json`), que da un conjunto de sprites.
+- los colores de Samus (`samus/colours.json`), que da un conjunto de sprites;
+- los nombres de las imágenes (`pictures.json`).
 
 Los detalles de un mod dicen CHANGES PLAY de un mod con alguna parte que lleva cualquier otra cosa.
 

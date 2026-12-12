@@ -35,6 +35,19 @@ To change how high Samus jumps in water, for one, a mod's `samus/samus.json` giv
 
 A mod higher on the player's INSTALLED list wins over the mods below it.
 
+### Pictures
+
+The game asks for a picture by its name, a path such as `samus/power/running/right_3.png`. The assets store each
+picture once, in `pictures/<xx>/<id>.png`, and `pictures.json` lists every name with the id of the file that shows it,
+how it is turned from it (`turn`: 1 flipped left for right, 2 upside down, 4 its axes swapped), and its size in the
+game's pixels. A mod changes pictures either way:
+
+- **By name:** a PNG at a picture's name path is shown for that name, as it is.
+- **By what it shows:** a mod's `pictures.json` gives the names it changes, laid over the game's as any data file's
+  values are, and the stored files it names, at `pictures/<xx>/<id>.png` in the mod. A name the mod gives a new `id`
+  shows the mod's file, turned as its `turn` says. One drawing then serves every name that shows it, its mirror images
+  and turns among them.
+
 ## A mod's folder
 
 ```
@@ -133,7 +146,8 @@ SYNC, when every file in it is one of these:
 - a sound's list of layers (`.layers.json`);
 - languages (`languages/`);
 - filters (`filters/`);
-- Samus's colours (`samus/colours.json`).
+- Samus's colours (`samus/colours.json`);
+- the pictures' names (`pictures.json`).
 
 A mod with any other part shows CHANGES PLAY among its details. To let players keep a mod's looks under TAS SYNC, put
 what changes play in an option.

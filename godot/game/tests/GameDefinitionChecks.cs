@@ -40,7 +40,7 @@ public sealed class GameDefinitionChecks
     {
         GameDefinition game = ProjectDefinition.Loaded;
         foreach (string path in (string[])["samus/pose.png", "music/crateria_arrival.ogg", "music/crateria_arrival.pcm", "music/crateria_arrival.wav",
-            "sounds/hum.layers.json", "languages/klingon.json", "filters/crt/royale.slangp", "filters/crt/shaders/royale.slang", "samus/colours.json"])
+            "sounds/hum.layers.json", "languages/klingon.json", "filters/crt/royale.slangp", "filters/crt/shaders/royale.slang", "samus/colours.json", "pictures.json"])
             Expect.True(game.IsLookOrSound(path), $"{path} is look or sound");
         foreach (string path in (string[])["samus/samus.json", "rooms/crateria/landing_site.json", "enemies/zoomer.json"])
             Expect.False(game.IsLookOrSound(path), $"{path} may change play");

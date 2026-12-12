@@ -7,7 +7,9 @@ namespace Engine.Content;
 /// game's pixels (<see cref="SizeOf"/>), in one data file at the tree's root (<see cref="File"/>):
 /// <c>{ "pictures": { name: { "id": id, "turn": turn, "size": [width, height] } } }</c>. It is read
 /// whole, once, as the first library of the
-/// tree is made, and kept in memory: a name is turned into its file and its turn without a look at the disk.
+/// tree is made, and kept in memory: a name is turned into its file and its turn without a look at the disk. The mods laid
+/// over the tree lay their own lists over it as any data file's are laid (<see cref="LaidOver"/>, #4860): a name's id,
+/// turn and size each come from the first that gives them, and the tree's where none does.
 /// </summary>
 public sealed class PictureNames
 {
@@ -55,24 +57,116 @@ public sealed class PictureNames
         {
             if (Read.TryGetValue(root, out var known) && known.Written == written)
                 return known.Names;
-            (var ids, var sizes) = ReadIds(file);
+            (var ids, var sizes) = ReadIds(System.IO.File.ReadAllText(file), File);
             var names = new PictureNames(ids, sizes);
             Read[root] = (written, names);
             return names;
         }
     }
 
-    /// <summary>Reads each name's id, turn and size from the file at <paramref name="file"/>.</summary>
-    private static (Dictionary<string, (ulong Id, PictureTurn Turn)> Ids, Dictionary<string, Godot.Vector2I> Sizes) ReadIds(string file)
+    /// <summary>
+    /// These names with the lists <paramref name="layers"/> laid over them, the first over the rest, each the text of a
+    /// mod's <see cref="File"/>: each name's values key by key from the first that gives each, and the tree's where none
+    /// does (<see cref="Rebirth.Json.JsonLayers"/>). Only the names the layers give are laid, so a mod's list costs what it
+    /// holds, however many names the tree's has. These names themselves where no layer gives a list.
+    /// </summary>
+    /// <exception cref="ContentException">A list is not one, or a name it gives has not, with the tree's, an id, a turn and a size the game can read.</exception>
+    public PictureNames LaidOver(IReadOnlyList<string> layers)
+    {
+        ArgumentNullException.ThrowIfNull(layers);
+        if (layers.Count == 0)
+            return this;
+        var given = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string layer in layers)
+        {
+            try
+            {
+                given.UnionWith(NamesIn(layer));
+            }
+            catch (Rebirth.Json.JsonReadException exception)
+            {
+                throw new ContentException(File, $"of a mod cannot be read: {exception.Message}", exception);
+            }
+        }
+
+        // The tree's own values of the names given, as the last layer, for the values the mods leave out.
+        var tree = new PictureNamesData();
+        foreach (string name in given)
+        {
+            if (_ids.TryGetValue(name, out var shown))
+            {
+                tree.Pictures[name] = new PictureNameData
+                {
+                    Id = shown.Id.ToString("x16", System.Globalization.CultureInfo.InvariantCulture),
+                    Turn = (int)shown.Turn,
+                    Size = [_sizes[name].X, _sizes[name].Y],
+                };
+            }
+        }
+
+        string laid;
+        try
+        {
+            laid = Rebirth.Json.JsonLayers.Merge([.. layers, tree.Serialize()]);
+        }
+        catch (Rebirth.Json.JsonReadException exception)
+        {
+            throw new ContentException(File, $"of a mod cannot be read: {exception.Message}", exception);
+        }
+
+        (var ids, var sizes) = ReadIds(laid, $"{File} laid over by the mods");
+        var allIds = new Dictionary<string, (ulong Id, PictureTurn Turn)>(_ids, StringComparer.Ordinal);
+        var allSizes = new Dictionary<string, Godot.Vector2I>(_sizes, StringComparer.Ordinal);
+        foreach ((string name, var shown) in ids)
+        {
+            allIds[name] = shown;
+            allSizes[name] = sizes[name];
+        }
+
+        return new PictureNames(allIds, allSizes);
+    }
+
+    /// <summary>
+    /// The names a list <paramref name="layer"/> gives, whatever of each it gives: a mod's list may give a name its id
+    /// alone, the rest of it the tree's.
+    /// </summary>
+    /// <exception cref="Rebirth.Json.JsonReadException">The list is not JSON.</exception>
+    private static List<string> NamesIn(string layer)
+    {
+        var names = new List<string>();
+        var reader = new Rebirth.Json.JsonReader(layer);
+        reader.BeginObject();
+        while (reader.NextProperty(out string key))
+        {
+            if (key != "pictures")
+            {
+                reader.SkipValue();
+                continue;
+            }
+
+            reader.BeginObject();
+            while (reader.NextProperty(out string name))
+            {
+                names.Add(name);
+                reader.SkipValue();
+            }
+        }
+
+        reader.End();
+        return names;
+    }
+
+    /// <summary>Reads each name's id, turn and size from <paramref name="text"/>, the list named <paramref name="source"/>.</summary>
+    private static (Dictionary<string, (ulong Id, PictureTurn Turn)> Ids, Dictionary<string, Godot.Vector2I> Sizes) ReadIds(string text, string source)
     {
         var data = new PictureNamesData();
         try
         {
-            data.Deserialize(System.IO.File.ReadAllText(file));
+            data.Deserialize(text);
         }
         catch (Rebirth.Json.JsonReadException exception)
         {
-            throw new ContentException(File, exception.Message, exception);
+            throw new ContentException(source, exception.Message, exception);
         }
 
         var ids = new Dictionary<string, (ulong Id, PictureTurn Turn)>(StringComparer.Ordinal);
@@ -80,11 +174,11 @@ public sealed class PictureNames
         foreach ((string name, PictureNameData picture) in data.Pictures)
         {
             if (picture.Id.Length != IdDigits || !ulong.TryParse(picture.Id, System.Globalization.NumberStyles.AllowHexSpecifier, null, out ulong number))
-                throw new ContentException(File, $"gives the picture {name} the id \"{picture.Id}\", not {IdDigits} hexadecimal digits.");
+                throw new ContentException(source, $"gives the picture {name} the id \"{picture.Id}\", not {IdDigits} hexadecimal digits.");
             if ((picture.Turn & ~(int)PictureTurns.Every) != 0)
-                throw new ContentException(File, $"gives the picture {name} the turn {picture.Turn}, which holds more than the turns' three flags.");
+                throw new ContentException(source, $"gives the picture {name} the turn {picture.Turn}, which holds more than the turns' three flags.");
             if (picture.Size is not [int width, int height] || width <= 0 || height <= 0)
-                throw new ContentException(File, $"gives the picture {name} a size that is not its width and height, each a whole number above none.");
+                throw new ContentException(source, $"gives the picture {name} a size that is not its width and height, each a whole number above none.");
             ids[name] = (number, (PictureTurn)picture.Turn);
             sizes[name] = new Godot.Vector2I(width, height);
         }
@@ -95,7 +189,10 @@ public sealed class PictureNames
     /// <summary>Whether a picture is named <paramref name="name"/>.</summary>
     public bool Has(string name) => _ids.ContainsKey(name);
 
-    /// <summary>The file, a path within the tree, of the picture named <paramref name="name"/>; null where none is.</summary>
+    /// <summary>
+    /// The file, a path within the tree, of the picture named <paramref name="name"/>, which a mod laid over the tree may
+    /// hold in its place; null where none is.
+    /// </summary>
     public string? FileOf(string name) => _ids.TryGetValue(name, out var shown) ? FileOf(shown.Id) : null;
 
     /// <summary>

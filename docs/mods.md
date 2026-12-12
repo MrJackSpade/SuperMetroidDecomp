@@ -68,7 +68,8 @@ is one of these, and only those parts stay on under TAS SYNC:
 - a sound's list of layers (`.layers.json`);
 - languages (`languages/`);
 - filters (`filters/`);
-- Samus's colours (`samus/colours.json`), which a sprite set gives.
+- Samus's colours (`samus/colours.json`), which a sprite set gives;
+- the pictures' names (`pictures.json`).
 
 A mod's details say CHANGES PLAY of a mod with any part that holds anything else.
 

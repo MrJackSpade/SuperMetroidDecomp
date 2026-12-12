@@ -35,6 +35,19 @@ Para cambiar cuánto salta Samus en el agua, por ejemplo, el `samus/samus.json` 
 
 Un mod más arriba en la lista INSTALLED del jugador gana sobre los mods de debajo.
 
+### Imágenes
+
+El juego pide una imagen por su nombre, una ruta como `samus/power/running/right_3.png`. Los recursos guardan cada
+imagen una vez, en `pictures/<xx>/<id>.png`, y `pictures.json` enumera cada nombre con el id del archivo que la muestra,
+cómo se gira a partir de él (`turn`: 1 volteada de izquierda a derecha, 2 boca abajo, 4 con los ejes cambiados) y su
+tamaño en píxeles del juego. Un mod cambia imágenes de una de dos maneras:
+
+- **Por nombre:** un PNG en la ruta del nombre de una imagen se muestra para ese nombre, tal cual.
+- **Por lo que muestra:** el `pictures.json` de un mod da los nombres que cambia, colocado sobre el del juego como los
+  valores de cualquier archivo de datos, y los archivos guardados que nombra, en `pictures/<xx>/<id>.png` dentro del mod.
+  Un nombre al que el mod da un `id` nuevo muestra el archivo del mod, girado como dice su `turn`. Así un solo dibujo
+  sirve para todos los nombres que lo muestran, entre ellos sus reflejos y giros.
+
 ## La carpeta de un mod
 
 ```
@@ -133,7 +146,8 @@ aspecto o de sonido, y sigue activa con TAS SYNC, cuando todos sus archivos son 
 - la lista de capas de un sonido (`.layers.json`);
 - idiomas (`languages/`);
 - filtros (`filters/`);
-- los colores de Samus (`samus/colours.json`).
+- los colores de Samus (`samus/colours.json`);
+- los nombres de las imágenes (`pictures.json`).
 
 Un mod con cualquier otra parte muestra CHANGES PLAY entre sus detalles. Para que los jugadores conserven el aspecto de
 un mod con TAS SYNC, pon lo que cambia el juego en una opción.

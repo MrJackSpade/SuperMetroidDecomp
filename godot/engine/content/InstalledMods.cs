@@ -240,7 +240,7 @@ public sealed partial class InstalledMods
     private InstalledMod Place(string staging)
     {
         Rebirth.Values.ModManifestData manifest = ReadManifest(Path.Combine(staging, ManifestFile));
-        OptionFolders(staging, manifest);
+        CheckFiles(staging, manifest);
         string folder = Path.Combine(_folder, manifest.Id);
         int at = _mods.FindIndex(mod => mod.Id == manifest.Id);
         bool on = at < 0 || _mods[at].On;
@@ -278,7 +278,7 @@ public sealed partial class InstalledMods
             throw new ContentException(Path.Combine(folder, ManifestFile), $"names the mod \"{manifest.Id}\", in the folder of \"{id}\".");
         try
         {
-            OptionFolders(folder, manifest);
+            CheckFiles(folder, manifest);
         }
         catch (InvalidDataException wrong)
         {
@@ -302,11 +302,20 @@ public sealed partial class InstalledMods
 
     /// <summary>
     /// Checks that the mod in <paramref name="folder"/>, which <paramref name="manifest"/> describes, has a folder of files
-    /// for each of its options, and none for an option it does not have.
+    /// for each of its options and none for an option it does not have, and each of its previews, a picture no larger than
+    /// the standard screen (<see cref="PreviewSizeOf"/>).
     /// </summary>
-    /// <exception cref="InvalidDataException">An option has no folder, or a folder is no option's.</exception>
-    private static void OptionFolders(string folder, Rebirth.Values.ModManifestData manifest)
+    /// <exception cref="InvalidDataException">An option has no folder, a folder is no option's, or a preview is missing or wrong.</exception>
+    private static void CheckFiles(string folder, Rebirth.Values.ModManifestData manifest)
     {
+        foreach (string preview in manifest.Previews ?? [])
+        {
+            string file = Path.Combine(folder, preview);
+            if (!File.Exists(file))
+                throw new InvalidDataException($"The mod's preview {preview} is not in it.");
+            PreviewSizeOf(File.ReadAllBytes(file), preview);
+        }
+
         string[] ids = [.. (manifest.Options ?? []).Select(option => option.Id)];
         string options = Path.Combine(folder, OptionsFolder);
         string[] present = Directory.Exists(options) ? [.. Directory.EnumerateDirectories(options).Select(Path.GetFileName).OfType<string>()] : [];
@@ -355,7 +364,42 @@ public sealed partial class InstalledMods
                 throw new InvalidDataException($"Its option \"{option.Id}\" has no name.");
         }
 
+        var tags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string tag in manifest.Tags ?? [])
+        {
+            if (tag.Trim().Length == 0 || tag.Trim() != tag)
+                throw new InvalidDataException($"Its tag \"{tag}\" is empty, or begins or ends with a space.");
+            if (!tags.Add(tag))
+                throw new InvalidDataException($"It gives the tag \"{tag}\" twice.");
+        }
+
+        foreach (string preview in manifest.Previews ?? [])
+        {
+            if (!PreviewPath().IsMatch(preview) || preview.Split('/').Any(part => part is "" or "." or ".."))
+                throw new InvalidDataException($"Its preview \"{preview}\" is not a path in the mod to a .png, its folders parted by '/'.");
+        }
+
         return manifest;
+    }
+
+    /// <summary>
+    /// The size of the preview picture <paramref name="png"/>, the mod's file <paramref name="path"/>: a PNG, shown as it
+    /// is or enlarged a whole number of times, and so no larger than the standard screen
+    /// (<see cref="Core.GameSession.StandardScreen"/>).
+    /// </summary>
+    /// <exception cref="InvalidDataException">It is not a PNG, or it is larger than the standard screen.</exception>
+    public static Godot.Vector2I PreviewSizeOf(byte[] png, string path)
+    {
+        ArgumentNullException.ThrowIfNull(png);
+        ReadOnlySpan<byte> signature = [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A];
+        if (png.Length < 24 || !png.AsSpan(0, 8).SequenceEqual(signature) || !png.AsSpan(12, 4).SequenceEqual("IHDR"u8))
+            throw new InvalidDataException($"The mod's preview {path} is not a PNG.");
+        var size = new Godot.Vector2I(System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16, 4)),
+            System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20, 4)));
+        Godot.Vector2I most = Core.GameSession.StandardScreen;
+        if (size.X <= 0 || size.Y <= 0 || size.X > most.X || size.Y > most.Y)
+            throw new InvalidDataException($"The mod's preview {path} is {size.X} by {size.Y}; a preview is at most the screen, {most.X} by {most.Y}.");
+        return size;
     }
 
     /// <summary>Writes the list of the mods, in order.</summary>
@@ -404,6 +448,9 @@ public sealed partial class InstalledMods
 
     [GeneratedRegex(@"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")]
     private static partial Regex Source();
+
+    [GeneratedRegex(@"^[A-Za-z0-9_./-]+\.png$")]
+    private static partial Regex PreviewPath();
 }
 
 /// <summary>A mod installed (<see cref="InstalledMods"/>).</summary>

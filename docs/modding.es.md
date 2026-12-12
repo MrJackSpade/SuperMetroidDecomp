@@ -1,0 +1,238 @@
+# Crear mods
+
+[English](modding.md) · **Español**
+
+Un mod es una carpeta de archivos que el juego coloca sobre sus propios recursos. Puede cambiar las imágenes, la música,
+los sonidos, los textos y los filtros del juego, y los valores de los que está hecha su jugabilidad. Esta guía es para
+crear y publicar mods. Para buscarlos, instalarlos y activarlos, consulta [Mods](mods.es.md).
+
+## Empieza por los recursos del juego
+
+Los recursos del juego son todos los archivos que lee. Se crean a partir de tu ROM la primera vez que el juego arranca,
+y se guardan en una carpeta llamada `assets`: junto al ejecutable del juego en Windows y Linux, y en la carpeta propia
+del juego en el almacenamiento del dispositivo en Android. Son JSON, PNG y OGG sencillos, hechos para leerlos y
+cambiarlos.
+
+Un mod da archivos en las mismas rutas que los recursos. Para saber qué cambiar, busca en `assets` el archivo que lo
+contiene. Los formatos de los archivos de datos se describen en [los formatos de los recursos](../godot/engine/content/asset-formats.md).
+
+## Cómo se colocan los archivos de un mod sobre los del juego
+
+- **Un archivo** (una imagen, un sonido, una pieza de música) se lee entero del primer mod que lo tiene.
+- **Un archivo de datos** (`.json`) se lee valor por valor. Da solo los valores que cambias: cada valor viene del primer
+  mod cuya copia del archivo lo da, y un valor que ningún mod da viene del propio juego. Un objeto se coloca clave por
+  clave por profundo que esté, así que un mod cambia un valor dentro de él y deja el resto.
+- **Una lista** (`[...]`) se toma entera del primer mod que la da. Donde un archivo da nombre a sus cosas, como
+  `samus/samus.json` a sus `mediums` y un arma a sus `variants`, son un objeto, así que un mod cambia una por su nombre.
+- **`null`** es un valor: un mod que da `null` para una clave da `null`, y no se pregunta por ella a los mods de debajo
+  ni al juego.
+
+Para cambiar cuánto salta Samus en el agua, por ejemplo, el `samus/samus.json` de un mod da solo ese valor:
+
+```json
+{ "mediums": { "water": { "jump_speed": 5.5 } } }
+```
+
+Un mod más arriba en la lista INSTALLED del jugador gana sobre los mods de debajo.
+
+## La carpeta de un mod
+
+```
+mi-mod/
+├── mod.json
+├── samus/
+│   └── samus.json
+├── previews/
+│   ├── 1.png
+│   └── 2.png
+└── options/
+    └── floaty/
+        └── samus/
+            └── samus.json
+```
+
+- `mod.json`: el manifiesto del mod, más abajo. Un mod publicado en un repositorio no tiene uno propio: lo describe el
+  `mods.json` del repositorio.
+- Todo lo demás va en la ruta de un recurso, salvo las vistas previas, que van donde el manifiesto las nombra, y
+  `options/`, que lleva los archivos de cada opción.
+
+## El manifiesto
+
+```json
+{
+  "id": "mi-mod",
+  "name": "Mi mod",
+  "version": "1.0.0",
+  "author": "Yo",
+  "description": "Samus salta más alto en el agua, y flota como en la luna si quieres.",
+  "game_versions": "[1.5.0, 1.6.0)",
+  "source": "yo/mis-mods",
+  "tags": ["physics", "water"],
+  "previews": ["previews/1.png", "previews/2.png"],
+  "options": [
+    { "id": "floaty", "name": "Floaty", "description": "Samus cae más despacio.", "on": false }
+  ]
+}
+```
+
+| Clave | | Qué es |
+| --- | --- | --- |
+| `id` | obligatoria | Por lo que se conoce el mod: letras minúsculas, cifras, `-` y `_`, empezando por una letra o una cifra. Un mod instalado con un id ya instalado ocupa su lugar. |
+| `name` | obligatoria | Su nombre, como lo muestra la página MODS. |
+| `version` | obligatoria | Su versión, escrita como la escribe NuGet: `1.0.0`, `1.2.0-test.1`. |
+| `author` | | Quién lo hizo. |
+| `description` | | Lo que hace. |
+| `game_versions` | obligatoria | Las [versiones del juego](#versiones-del-juego) para las que está hecho. |
+| `source` | | El repositorio de GitHub, `propietario/repositorio`, cuya carpeta `Mods` lo lleva, para que **UPDATE** encuentre allí versiones más nuevas. El juego la escribe para un mod instalado desde un repositorio. |
+| `tags` | | Palabras por las que se encuentra. |
+| `previews` | | Sus imágenes de vista previa. |
+| `options` | | Sus [opciones](#opciones). |
+
+## Descripciones, etiquetas y vistas previas
+
+- **Descripción.** Los detalles de un mod muestran tanto de su descripción como les cabe, a menudo una línea.
+  **DESCRIPTION** la muestra entera, una página cada vez.
+- **Etiquetas.** Los detalles de un mod enumeran sus etiquetas, **SEARCH** encuentra un mod por ellas, y **TAG** en
+  BROWSE reduce la lista a los mods con una de ellas. Da cada etiqueta una vez; las mayúsculas no cuentan.
+- **Vistas previas.** Imágenes PNG del mod, por sus rutas en él, que **PREVIEWS** muestra una a una sobre toda la
+  pantalla, en el orden dado. Una vista previa mide como mucho la pantalla del juego, 256 por 224 píxeles, y se muestra
+  tal cual o ampliada el mayor número entero de veces que cabe: una imagen de 128 por 112 se muestra al doble. Una captura
+  del juego a su propio tamaño mide 256 por 224. Una vista previa mayor que la pantalla se rechaza, no se reduce. En
+  BROWSE las vistas previas de un mod se descargan al elegir **PREVIEWS**, así que el jugador las ve antes de instalarlo.
+
+## Opciones
+
+Las opciones son partes de un mod que el jugador activa y desactiva por separado, en la página del mod. Los archivos de
+cada opción van en la carpeta del mod `options/<id>/`, ordenados como los archivos propios del mod, y se colocan sobre
+el juego solo mientras el mod y la opción están activados.
+
+```json
+"options": [
+  { "id": "heavy", "name": "Heavy", "description": "Samus cae con más fuerza.", "on": false },
+  { "id": "floaty", "name": "Floaty", "description": "Samus salta más alto.", "on": true }
+]
+```
+
+- **id**: letras minúsculas, cifras, `-` y `_`, empezando por una letra o una cifra; da nombre a la carpeta de la opción.
+- **name**, **description** (opcional): como las muestra la página del mod. La descripción se muestra mientras el cursor
+  está sobre la opción, en dos líneas como mucho.
+- **on**: si la opción está activada cuando se instala el mod, hasta que el jugador la cambie.
+
+Cada opción que el mod enumera tiene su carpeta, y `options/` no lleva nada más. Las opciones activadas se colocan
+sobre los archivos propios del mod, y una opción más arriba en la lista sobre las de debajo cuando las dos dan un valor.
+Lo que el jugador eligió se guarda cuando el mod se actualiza, para las opciones que sigue teniendo.
+
+## TAS SYNC
+
+Con **TAS SYNC** activado, el juego se ciñe al original fotograma a fotograma, y todo lo que pueda cambiar el juego queda
+apartado. Los archivos propios de un mod, y cada una de sus opciones, se juzgan por separado. Una parte es solo de
+aspecto o de sonido, y sigue activa con TAS SYNC, cuando todos sus archivos son de estos tipos:
+
+- imágenes (`.png`);
+- sonidos y música (`.ogg`), y pistas de música (`.pcm`, `.wav`);
+- la lista de capas de un sonido (`.layers.json`);
+- idiomas (`languages/`);
+- filtros (`filters/`);
+- los colores de Samus (`samus/colours.json`).
+
+Un mod con cualquier otra parte muestra CHANGES PLAY entre sus detalles. Para que los jugadores conserven el aspecto de
+un mod con TAS SYNC, pon lo que cambia el juego en una opción.
+
+## Versiones del juego
+
+`game_versions` es un rango de versiones como lo escribe NuGet:
+
+| Rango | Versiones del juego |
+| --- | --- |
+| `1.5.0` | la 1.5.0 y todas las posteriores |
+| `[1.5.0, 2.0.0)` | desde la 1.5.0 hasta la 2.0.0, sin incluirla |
+| `[1.5.0, 2.0.0]` | desde la 1.5.0 hasta la 2.0.0 |
+| `(, 2.0.0]` | hasta la 2.0.0 |
+| `[1.5.0]` | solo la 1.5.0 |
+
+Un corchete incluye su extremo, y un paréntesis lo deja fuera. Una versión de prueba va antes que su lanzamiento, así que
+`1.5.0-test.3` va antes que `1.5.0`: escribe `1.5.0-test` para incluir también las versiones de prueba de la 1.5.0. Un
+juego que hayas compilado tú no tiene versión, y acepta cualquier mod.
+
+## Probarlo
+
+Comprime la carpeta del mod en un zip, con `mod.json` en la raíz del zip o en la raíz de su única carpeta, e
+impórtalo con **IMPORT** en la página MODS. Vuelve a importarlo tras un cambio: un mod del mismo id ocupa el lugar del
+instalado, y conserva su lugar en el orden, si está activado y cómo están sus opciones. Si no se puede instalar, la
+página dice por qué, y lo instalado sigue como estaba.
+
+## Publicarlo en un repositorio
+
+Cualquier repositorio de GitHub lleva sus mods como el propio del juego, en una carpeta `Mods` en su raíz. Los jugadores
+lo añaden en **REPOSITORIES** de BROWSE como `propietario/repositorio`.
+
+```
+Mods/
+├── mods.json
+└── mi-mod/
+    ├── 1.0.0/
+    │   ├── samus/
+    │   │   └── samus.json
+    │   └── previews/
+    │       └── 1.png
+    └── 1.1.0/
+        └── ...
+```
+
+`Mods/mods.json`, el manifiesto de versiones del repositorio, nombra cada mod por su id, con cada versión suya y las
+versiones del juego para las que está hecha. Los archivos de una versión están en `Mods/<id>/<versión>/`.
+
+```json
+{
+  "mods": {
+    "mi-mod": {
+      "name": "Mi mod",
+      "author": "Yo",
+      "description": "Samus salta más alto en el agua.",
+      "versions": {
+        "1.0.0": "[1.5.0, 1.6.0)",
+        "1.1.0": "1.6.0"
+      },
+      "tags": ["physics", "water"],
+      "previews": ["previews/1.png"],
+      "options": []
+    }
+  }
+}
+```
+
+Las claves son las del manifiesto, salvo `versions`, que ocupa el lugar de `version` y `game_versions`. Las `previews`
+son rutas en la carpeta de cada versión. El juego escribe el `mod.json` de un mod instalado a partir de esta entrada,
+con `source` el repositorio.
+
+El juego lee el repositorio en su commit más reciente, y comprueba cada archivo que descarga con el hash que GitHub da de
+él. La carpeta de una versión no lleva `mod.json`, ni submódulos, ni archivos guardados con Git LFS. **BROWSE** ofrece
+cada mod en su versión más reciente hecha para el juego del jugador, y **UPDATE** instala una más nueva.
+
+## Compartirlo como archivo
+
+Para compartir un mod como archivo, comprime su carpeta como para [probarlo](#probarlo). Dale un `source` para que
+**UPDATE** encuentre versiones más nuevas en tu repositorio.
+
+## Tipos de mods
+
+- [Música personalizada (packs MSU-1)](custom-music.es.md)
+- [Filtros de shaders de RetroArch](retroarch-shaders.es.md)
+- Conjuntos de sprites de Samus: usa **IMPORT** con una hoja de SpriteSomething, que el juego convierte en un mod, o haz
+  un mod con las imágenes que daría.
+- Idiomas: un archivo en `languages/`, con el nombre del idioma, que tenga todos los nombres del archivo en inglés.
+- Física: el `samus/samus.json` de un mod da los valores del movimiento de Samus que cambia, y activa, en sus `rules`,
+  cualquiera de las reglas que el juego tiene y el original no: `landing_holds_still`, `respin`, `quick_morph`,
+  `backflip` y el resto de la lista del juego.
+- Armas: el `samus/weapons/<arma>.json` de un mod da los valores de un arma que cambia, entre ellos sus esperas entre
+  disparos. Las formas de un arma con cada conjunto de equipo, sus `variants`, se nombran por sus rayos (`wave_ice`,
+  `spazer_plasma`, `hyper`), así que un mod cambia una por su nombre.
+
+## Ejemplos
+
+La carpeta [`Mods`](../Mods) del repositorio propio del juego lleva dos:
+
+- **Example** cambia un texto: el PLAY del título pasa a ser START.
+- **Super Metroid Redux** está hecho de opciones, su **Physics**, su **Heavy Physics** (colocada sobre la física cuando
+  las dos están activadas) y su **Weapon Cooldown**, cada una una carpeta de archivos de datos que dan solo los valores
+  que Redux cambia.

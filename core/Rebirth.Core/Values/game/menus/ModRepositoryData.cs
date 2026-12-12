@@ -32,4 +32,13 @@ public sealed partial class RepositoryModData
 
     /// <summary>Its options (<see cref="ModManifestData.Options"/>), which every version of it has; none for a mod that has none.</summary>
     public List<ModOptionData>? Options { get; set; }
+
+    /// <summary>Its tags (<see cref="ModManifestData.Tags"/>); none for a mod that gives none.</summary>
+    public List<string>? Tags { get; set; }
+
+    /// <summary>
+    /// Its preview pictures (<see cref="ModManifestData.Previews"/>), each by its path in the folder of each version of it;
+    /// none for a mod that gives none.
+    /// </summary>
+    public List<string>? Previews { get; set; }
 }

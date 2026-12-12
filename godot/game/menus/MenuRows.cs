@@ -27,8 +27,11 @@ public partial class MenuRows : Control
     /// <summary>Where a page's first row's slot stands down, under its heading.</summary>
     public const int PageFirstRowY = 40;
 
-    /// <summary>How far apart the slots stand, and the line a page's slots stay above.</summary>
-    private const int RowStep = 20, PageBottom = 216;
+    /// <summary>The line a page's slots stay above.</summary>
+    private const int PageBottom = 216;
+
+    /// <summary>How far apart the rows stand.</summary>
+    public const int RowStep = 20;
 
     /// <summary>How tall a slot is: a large character's height, a small one standing in its middle.</summary>
     private const int SlotHeight = 16;

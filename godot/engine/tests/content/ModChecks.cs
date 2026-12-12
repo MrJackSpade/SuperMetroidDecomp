@@ -227,6 +227,41 @@ public sealed class ModChecks
         Expect.Equal(0, store.Mods.All.Count);
     }
 
+    /// <summary>
+    /// A mod's tags are words given once each, and its previews PNGs in it no larger than the standard screen; a mod with
+    /// a preview missing, one that is no PNG, or one larger than the screen is not installed.
+    /// </summary>
+    [Check]
+    public void AModsTagsAndPreviewsAreChecked()
+    {
+        using var store = new ModStore();
+        static (string, byte[]) About(string tags, string previews) => (InstalledMods.ManifestFile, System.Text.Encoding.UTF8.GetBytes(
+            $"{{\"id\": \"m\", \"name\": \"m\", \"version\": \"1\", \"author\": \"\", \"game_versions\": \"\", \"tags\": [{tags}], \"previews\": [{previews}]}}"));
+        static byte[] Png(int width, int height) => Image.CreateEmpty(width, height, false, Image.Format.Rgba8).SavePngToBuffer();
+        Vector2I screen = Engine.Core.GameSession.StandardScreen;
+
+        store.Mods.Install(folder => InstalledMods.Unpack(Archive(About("\"physics\", \"look\"", "\"previews/a.png\""), ("previews/a.png", Png(screen.X, screen.Y))), folder));
+        Expect.Equal("physics look", string.Join(" ", store.Mods.Find("m").Manifest.Tags ?? []));
+        Expect.Equal(screen, InstalledMods.PreviewSizeOf(Png(screen.X, screen.Y), "a.png"));
+
+        foreach ((string tags, string previews, (string, byte[])[] files, string what) in new[]
+        {
+            ("\"look\", \"Look\"", "", Array.Empty<(string, byte[])>(), "a tag given twice"),
+            ("\" look\"", "", Array.Empty<(string, byte[])>(), "a tag beginning with a space"),
+            ("", "\"previews/a.png\"", Array.Empty<(string, byte[])>(), "a preview missing"),
+            ("", "\"../a.png\"", new[] { ("a.png", Png(8, 8)) }, "a preview outside the mod"),
+            ("", "\"a.jpg\"", new[] { ("a.jpg", Png(8, 8)) }, "a preview not a .png"),
+            ("", "\"a.png\"", new[] { ("a.png", "not a picture"u8.ToArray()) }, "a preview that is no PNG"),
+            ("", "\"a.png\"", new[] { ("a.png", Png(screen.X + 1, screen.Y)) }, "a preview wider than the screen"),
+            ("", "\"a.png\"", new[] { ("a.png", Png(screen.X, screen.Y + 1)) }, "a preview taller than the screen"),
+        })
+        {
+            using var refused = new ModStore();
+            Expect.Throws<InvalidDataException>(() => refused.Mods.Install(folder => InstalledMods.Unpack(Archive([About(tags, previews), .. files]), folder)), what);
+            Expect.Equal(0, refused.Mods.All.Count, what);
+        }
+    }
+
     [Check]
     public void NoModsAreKeptWhereNoneCanBeInstalled()
     {

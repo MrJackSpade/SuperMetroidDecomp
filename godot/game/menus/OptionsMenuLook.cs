@@ -31,8 +31,8 @@ public static class OptionsMenuLook
     /// <summary>How wide a character of either lettering is.</summary>
     public const int CellWidth = 8;
 
-    /// <summary>The standard screen's width, which the menus are laid out on, and where the names of a page's rows stand across.</summary>
-    public const int ScreenWidth = 256, NameX = 56;
+    /// <summary>The standard screen's width and height, which the menus are laid out on, and where the names of a page's rows stand across.</summary>
+    public const int ScreenWidth = 256, ScreenHeight = 224, NameX = 56;
 
     /// <summary>
     /// How far a heading's words stand in from either end of their frame, and below its top, as the cartridge's own pages

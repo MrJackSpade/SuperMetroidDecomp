@@ -92,6 +92,8 @@ public static class ModRepository
             GameVersions = games,
             Source = repository,
             Options = mod.Options,
+            Tags = mod.Tags,
+            Previews = mod.Previews,
         };
         return InstalledMods.ManifestOf(described.Serialize());
     }
@@ -108,17 +110,7 @@ public static class ModRepository
         ArgumentNullException.ThrowIfNull(mods);
         ArgumentNullException.ThrowIfNull(mod);
         string repository = mod.Repository;
-        string within = $"{Folder}/{mod.Id}/{mod.Manifest.Version}";
-        string sha = mod.Tree;
-        foreach (string step in within.Split('/'))
-        {
-            sha = (await Tree(repository, sha, whole: false, frames)).Tree.FirstOrDefault(entry => entry.Path == step && entry.Type == "tree")?.Sha
-                ?? throw new InvalidDataException($"{repository} has no folder {within}, which its {Folder}/{Manifest} names.");
-        }
-
-        Rebirth.Values.GitHubTreeData folder = await Tree(repository, sha, whole: true, frames);
-        if (folder.Truncated)
-            throw new InvalidDataException($"GitHub gave {repository}'s {within} cut short.");
+        (string within, Rebirth.Values.GitHubTreeData folder) = await VersionFolder(mod, frames);
         if (folder.Tree.FirstOrDefault(entry => entry.Type == "commit") is { } submodule)
             throw new InvalidDataException($"{repository}'s {within}/{submodule.Path} is a submodule, which a mod cannot hold.");
         if (folder.Tree.Any(entry => entry.Path == InstalledMods.ManifestFile))
@@ -139,6 +131,55 @@ public static class ModRepository
                 File.WriteAllBytes(InstalledMods.PlaceIn(staging, path), bytes);
             File.WriteAllText(InstalledMods.PlaceIn(staging, InstalledMods.ManifestFile), manifest);
         }));
+    }
+
+    /// <summary>
+    /// The preview pictures of <paramref name="mod"/>, in the order its manifest gives them, downloaded from its version's
+    /// folder at the commit it was found at, each checked against the git hash GitHub gives of it and as a preview
+    /// (<see cref="InstalledMods.PreviewSizeOf"/>).
+    /// </summary>
+    /// <exception cref="IOException">GitHub could not be asked, or did not answer.</exception>
+    /// <exception cref="InvalidDataException">A preview is not in the version's folder, is not the file GitHub hashed, or is not a preview.</exception>
+    public static async Task<IReadOnlyList<byte[]>> Previews(RepositoryMod mod, SceneTree frames)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+        IReadOnlyList<string> previews = mod.Manifest.Previews ?? [];
+        if (previews.Count == 0)
+            return [];
+        (string within, Rebirth.Values.GitHubTreeData folder) = await VersionFolder(mod, frames);
+        var pictures = new List<byte[]>();
+        foreach (string preview in previews)
+        {
+            Rebirth.Values.GitHubTreeEntryData file = folder.Tree.FirstOrDefault(entry => entry.Path == preview && entry.Type == "blob")
+                ?? throw new InvalidDataException($"{mod.Repository}'s {within} has no {preview}, which its {Folder}/{Manifest} names as a preview.");
+            string path = $"{within}/{preview}";
+            byte[] bytes = await GitHub.Get(FileOf(mod.Repository, mod.Commit, path), frames);
+            Check(bytes, path, file.Sha);
+            InstalledMods.PreviewSizeOf(bytes, preview);
+            pictures.Add(bytes);
+        }
+
+        return pictures;
+    }
+
+    /// <summary>The folder of <paramref name="mod"/>'s version in its repository, by its path there, with everything beneath it.</summary>
+    /// <exception cref="IOException">GitHub could not be asked, or did not answer.</exception>
+    /// <exception cref="InvalidDataException">The folder is not there, or GitHub gave it cut short.</exception>
+    private static async Task<(string Within, Rebirth.Values.GitHubTreeData Folder)> VersionFolder(RepositoryMod mod, SceneTree frames)
+    {
+        string repository = mod.Repository;
+        string within = $"{Folder}/{mod.Id}/{mod.Manifest.Version}";
+        string sha = mod.Tree;
+        foreach (string step in within.Split('/'))
+        {
+            sha = (await Tree(repository, sha, whole: false, frames)).Tree.FirstOrDefault(entry => entry.Path == step && entry.Type == "tree")?.Sha
+                ?? throw new InvalidDataException($"{repository} has no folder {within}, which its {Folder}/{Manifest} names.");
+        }
+
+        Rebirth.Values.GitHubTreeData folder = await Tree(repository, sha, whole: true, frames);
+        if (folder.Truncated)
+            throw new InvalidDataException($"GitHub gave {repository}'s {within} cut short.");
+        return (within, folder);
     }
 
     /// <summary>

@@ -40,9 +40,9 @@ my-shaders.zip
         └── ...
 ```
 
-`mod.json` gives the pack's id, name, version and game versions (see [Mods](mods.md#sharing-it-as-a-file)). Install it
+`mod.json` gives the pack's id, name, version and game versions (see [Making mods](modding.md#sharing-it-as-a-file)). Install it
 on the title screen's **MODS** page with **IMPORT**, or publish it in a repository's `Mods` folder for **BROWSE**
-([Mods](mods.md#publishing-it-in-a-repository)). It works on every platform, Android included, and
+([Making mods](modding.md#publishing-it-in-a-repository)). It works on every platform, Android included, and
 updates of the game leave it as it is.
 
 You can install one pack or both, in one mod or in two. With both, folders with the same name (`crt`, for example)

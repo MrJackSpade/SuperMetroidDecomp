@@ -286,6 +286,11 @@ public partial class FxShots : Node
         ("titlemods_t4859_redux_then_cc_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("titlemods_t4859_redux_then_ccd_at230", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 231),
         ("titlemods_t4859_redux_then_ccdc_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
+        ("titlemods_t4859_previews_then_cc_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
+        ("titlemods_t4859_previews_then_ccdc_at260", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 261),
+        ("titlemods_t4859_previews_then_ccdcc_at290", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 291),
+        ("titlemods_t4859_previews_then_ccddc_at290", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 291),
+        ("titlemods_t4859_previews_then_ccddcc_at320", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 321),
         ("title_t4860_modwords_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("pit_t4850_fogfar300_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
         ("pit_t4850_fogfar3000_at120", "res://game/rooms/crateria/pit.tscn", "-", -1, -1, Facing.Right, false, 121),
@@ -1746,12 +1751,48 @@ public partial class FxShots : Node
     /// and one that changes play; for a row "_oldexample", the project's example mod at an older version, from the project's
     /// repository; for a row "_modwords", the example mod, whose English words give the title's PLAY as
     /// START and nothing else; for a row "_redux", the project's Super Metroid Redux, its options as it is installed
-    /// (#4859); for every other, none.
+    /// (#4859); for a row "_previews", a mod with tags, a long description and two preview pictures made here, one half the
+    /// screen and one the whole (#4859); for every other, none.
     /// </summary>
     private static InstalledMods ShotMods(string row, string temp)
     {
         if (row.Contains("_redux", StringComparison.Ordinal))
             return Glitches.ProjectMods.InstallInto(Path.Combine(temp, InstalledMods.Folder), [new Glitches.ProjectMod("redux", "physics", "weapon_cooldown")]);
+        if (row.Contains("_previews", StringComparison.Ordinal))
+        {
+            var previewed = new InstalledMods(Path.Combine(temp, InstalledMods.Folder), ProjectDefinition.Loaded.IsLookOrSound);
+            static byte[] Picture(int width, int height, Color one, Color other)
+            {
+                Image image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
+                for (int y = 0; y < height; y++)
+                {
+                    for (int x = 0; x < width; x++)
+                        image.SetPixel(x, y, (x / 16 + y / 16) % 2 == 0 ? one : other);
+                }
+
+                return image.SavePngToBuffer();
+            }
+
+            string description = string.Join(" ", Enumerable.Repeat("A description long enough to need a page of its own, and more than one page of it, so that MORE shows the rest.", 4));
+            previewed.Install(folder =>
+            {
+                File.WriteAllBytes(InstalledMods.PlaceIn(folder, "previews/half.png"), Picture(128, 112, new Color(0.9f, 0.4f, 0.1f), new Color(0.2f, 0.1f, 0.4f)));
+                File.WriteAllBytes(InstalledMods.PlaceIn(folder, "previews/whole.png"), Picture(256, 224, new Color(0.1f, 0.6f, 0.3f), new Color(0.05f, 0.05f, 0.1f)));
+                File.WriteAllText(InstalledMods.PlaceIn(folder, InstalledMods.ManifestFile), new Rebirth.Values.ModManifestData
+                {
+                    Id = "checkers",
+                    Name = "Checkers",
+                    Version = "1.0",
+                    Author = "Someone",
+                    GameVersions = "1.5",
+                    Description = description,
+                    Tags = ["look", "checkers"],
+                    Previews = ["previews/half.png", "previews/whole.png"],
+                }.Serialize());
+            });
+            return previewed;
+        }
+
         if (!row.Contains("_mods", StringComparison.Ordinal) && !row.Contains("_modwords", StringComparison.Ordinal) && !row.Contains("_oldexample", StringComparison.Ordinal))
             return InstalledMods.None;
         var mods = new InstalledMods(Path.Combine(temp, InstalledMods.Folder), ProjectDefinition.Loaded.IsLookOrSound);

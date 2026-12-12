@@ -2,7 +2,8 @@ namespace Rebirth.Values;
 
 /// <summary>
 /// A mod's manifest, <c>mod.json</c> at the top of its archive or folder (#4860): what the mod is, who made it, the game
-/// versions it is made for, where newer versions of it are found, and the options the player switches in it (#4859).
+/// versions it is made for, where newer versions of it are found, the options the player switches in it (#4859), and
+/// the tags and preview pictures it is shown with.
 /// </summary>
 [Rebirth.Json.JsonSerializable]
 public sealed partial class ModManifestData
@@ -42,4 +43,13 @@ public sealed partial class ModManifestData
     /// page lists them: an option higher in the list is laid over those below it. None for a mod that has none.
     /// </summary>
     public List<ModOptionData>? Options { get; set; }
+
+    /// <summary>The words it is found by, as the MODS page shows them and as its search and its TAG go by; none for a mod that gives none.</summary>
+    public List<string>? Tags { get; set; }
+
+    /// <summary>
+    /// Its preview pictures, in the order the MODS page shows them, each by its path in the mod: a PNG no larger than the
+    /// game's standard screen. None for a mod that gives none.
+    /// </summary>
+    public List<string>? Previews { get; set; }
 }

@@ -6,7 +6,11 @@
       "description": "An example of a mod, and of how to publish one: the title's PLAY reads START, and every other word is the game's own.",
       "versions": {
         "1.0.0": "1.5.0-test"
-      }
+      },
+      "tags": [
+        "example",
+        "words"
+      ]
     },
     "redux": {
       "name": "Super Metroid Redux",
@@ -34,6 +38,11 @@
           "description": "Redux's waits between her beams' and missiles' shots.",
           "on": true
         }
+      ],
+      "tags": [
+        "physics",
+        "weapons",
+        "redux"
       ]
     }
   }

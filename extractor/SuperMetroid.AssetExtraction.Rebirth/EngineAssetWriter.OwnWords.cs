@@ -57,6 +57,8 @@ public sealed partial class EngineAssetWriter
         ["menu_reveal_secret"] = "SECRET",
 
         // Graphics, and the Filter and Sprites pages under it.
+        ["menu_lighting"] = "LIGHTING",
+        ["menu_display"] = "DISPLAY",
         ["menu_enable_lights"] = "ENABLE LIGHTS",
         ["menu_darkness"] = "DARKNESS",
         ["menu_visor_light"] = "VISOR LIGHT",
@@ -71,6 +73,8 @@ public sealed partial class EngineAssetWriter
         ["menu_renderer_vulkan"] = "VULKAN",
         ["menu_renderer_d3d12"] = "DIRECT3D 12",
         ["menu_in_use"] = "IN USE",
+        ["menu_restart"] = "RESTART",
+        ["menu_renderer_next_start"] = "THE NEW RENDERER IS USED FROM THE NEXT START.",
         ["menu_folder"] = "FOLDER",
         ["menu_preset"] = "PRESET",
         ["menu_status"] = "STATUS",

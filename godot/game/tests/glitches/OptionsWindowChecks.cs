@@ -15,8 +15,8 @@ public sealed class OptionsWindowChecks
     /// <summary>The most updates any one step of the check may take before it is taken to have failed.</summary>
     private const int Most = 400;
 
-    /// <summary>Where RESOLUTION stands in the Graphics group: after ENABLE LIGHTS, DARKNESS, VISOR LIGHT, 3D EFFECTS, FILTER and ASPECT RATIO.</summary>
-    private const int ResolutionRow = 6;
+    /// <summary>Where DISPLAY stands in the Graphics group, after LIGHTING and FILTER; and RESOLUTION on the Display page, after ASPECT RATIO.</summary>
+    private const int DisplayRow = 2, ResolutionRow = 1;
 
     /// <summary>
     /// Over play, RESOLUTION steps the window's size and FULL SCREEN fills the screen, both set in the home layer, as the
@@ -38,8 +38,11 @@ public sealed class OptionsWindowChecks
         StepUntil(play, () => play.Session.Mode is OptionsMenuMode, "L held turns to the options", Actions.AngleDown);
         play.Steps(fadeIn);
 
-        // GRAPHICS is the first group of the pause screen's options page (#4692); its window rows come after FILTER,
-        // ASPECT RATIO first.
+        // GRAPHICS is the first group of the pause screen's options page (#4692); its window rows are on the Display
+        // page it opens, ASPECT RATIO first.
+        for (int row = 0; row < DisplayRow; row++)
+            Press(play, GameAction.MenuDown);
+        Press(play, GameAction.Confirm);
         for (int row = 0; row < ResolutionRow; row++)
             Press(play, GameAction.MenuDown);
         Press(play, GameAction.MenuRight);

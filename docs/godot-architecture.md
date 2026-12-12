@@ -521,7 +521,8 @@ freely for the look; they are only off limits as a clock or as a source of gamep
   colour given to a 3D material by its vertices is given as sRGB (`VertexColorIsSrgb`), as the Compatibility renderer
   takes it, where Forward+ would take it as linear and draw it paler. Godot picks its renderer as it starts, before any
   of the game runs, so the choice is written in a file of Godot's settings that it reads then, and the game started
-  with another than one newly chosen starts again at once with it.
+  with another than one newly chosen starts again at once with it. One chosen in the menu, on the Display page that
+  GRAPHICS opens, is used from the next start: the page says so, and its RESTART starts the game again at once.
 - The project, its one C# assembly and its root namespace are all named `Engine`. Inside that namespace Godot's own
   `Engine` and `Input` classes are written `Godot.Engine` and `Godot.Input`.
 - The game to run is named by the project setting `engine/game_definition`. With none set, the program prints the

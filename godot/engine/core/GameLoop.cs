@@ -179,10 +179,11 @@ public partial class GameLoop : Node
                     && _rendererSet?.Renderer is { } chosen && chosen != Renderer.Running)
                 {
                     GD.Print($"Starting again with the renderer chosen, {chosen}, in place of {Renderer.Running}.");
-                    OS.SetRestartOnExit(true, OS.GetCmdlineArgs());
-                    GetTree().Quit();
+                    Renderer.StartAgain();
                     return;
                 }
+
+                Renderer.NoteStarted(_rendererSet?.Renderer);
             }
 
             options.AddMissingControls(definition.StandardControls);

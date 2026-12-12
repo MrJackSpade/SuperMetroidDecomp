@@ -14,18 +14,18 @@ namespace Game.Menus;
 /// (<see cref="OptionsMenuLook"/>): INSTALLED, BROWSE, SEARCH, REPOSITORIES, IMPORT and BACK.
 /// <list type="bullet">
 /// <item>INSTALLED lists the mods installed (<see cref="InstalledMods"/>) in the player's order, each switched ON or OFF.
-/// A mod chosen shows its details, and rows to switch it, to switch each of its options (#4859), named as the mod names
+/// A mod chosen shows its rows: to switch it, to switch each of its options (#4859), named as the mod names
 /// them, what each does said beneath while the cursor is on it, to move it in the order, update it from the repository
 /// it came from, and uninstall it.</item>
 /// <item>BROWSE lists every mod the repositories offer the running game (<see cref="ModRepository"/>): the project's own,
-/// always, and those the player added. A mod chosen shows its details, and INSTALL, UPDATE where a newer version than the
-/// one installed is offered, and UNINSTALL.</item>
+/// always, and those the player added. A mod chosen shows its rows: INSTALL, UPDATE where a newer version than the one
+/// installed is offered, and UNINSTALL.</item>
 /// <item>SEARCH finds among them the mods whose name, maker, id, description or a tag holds what is typed (SEARCH FOR), and
 /// those with one tag (TAG), listing none until either is given.</item>
 /// <item>REPOSITORIES lists the repositories, and adds and removes the player's.</item>
-/// <item>A mod's TAGS are among its details.
-/// DESCRIPTION shows what the mod says of itself whole, a page at a time (MORE), where its details have room for a line
-/// or two; PREVIEWS shows its preview pictures one at a time over the whole screen, as they are or enlarged a whole number
+/// <item>A mod's page, installed or offered, has its rows alone. DETAILS shows its details on a page of their own, a page
+/// at a time (MORE): its version and maker, the game versions it is made for, its repository, that it changes play, its
+/// tags and what it does. PREVIEWS shows its preview pictures one at a time over the whole screen, as they are or enlarged a whole number
 /// of times, the next on a press, a tap or a swipe, a mod offered's downloaded as they are asked for.</item>
 /// <item>IMPORT opens the system's file chooser for a mod's archive (a zip) made for the running game, or a SpriteSomething
 /// sprite sheet (a PNG), which is made into a sprite set and installed as a mod of its own.</item>
@@ -52,7 +52,7 @@ public partial class ModsMode : GameMode
     private const int DetailsX = 8, DetailsY = MenuRows.PageFirstRowY, DetailLines = 6, DetailRowsY = DetailsY + DetailLines * LineStep + 4;
 
     /// <summary>Where the rows under a mod's description begin, two of them, and how many lines of it a page holds above them.</summary>
-    private const int DescriptionRowsY = RowsBottom - 2 * MenuRows.RowStep, DescriptionLines = (DescriptionRowsY - 4 - DetailsY) / LineStep;
+    private const int DetailsRowsY = RowsBottom - 2 * MenuRows.RowStep, DetailsPageLines = (DetailsRowsY - 4 - DetailsY) / LineStep;
 
     /// <summary>
     /// How many characters fit: of the small lettering across the screen, and of its details; of a row's name with no
@@ -73,7 +73,7 @@ public partial class ModsMode : GameMode
         Offered,
         Repositories,
         Repository,
-        Description,
+        Details,
         Preview,
     }
 
@@ -100,7 +100,7 @@ public partial class ModsMode : GameMode
         AddRepository,
         RemoveRepository,
         Tag,
-        Description,
+        Details,
         More,
         Previews,
     }
@@ -152,8 +152,8 @@ public partial class ModsMode : GameMode
     /// <summary>The page of the mod a page of its description or its previews was opened from: a mod installed's, or a mod offered's.</summary>
     private Page _from;
 
-    /// <summary>The first line of a mod's description its page shows.</summary>
-    private int _descriptionAt;
+    /// <summary>The first line of a mod's details its DETAILS page shows.</summary>
+    private int _detailsAt;
 
     /// <summary>The preview pictures shown, and the one shown now; empty while none are.</summary>
     private IReadOnlyList<byte[]> _previews = [];
@@ -312,13 +312,13 @@ public partial class ModsMode : GameMode
                 _tag = next < tags.Count ? tags[next] : null;
                 Open(Page.Search, null, _row);
                 return;
-            case Act.Description:
-                (_from, _descriptionAt) = (_page, 0);
-                Open(Page.Description, _key, 0);
+            case Act.Details:
+                (_from, _detailsAt) = (_page, 0);
+                Open(Page.Details, _key, 0);
                 return;
             case Act.More:
-                _descriptionAt += DescriptionLines;
-                Open(Page.Description, _key, 0);
+                _detailsAt += DetailsPageLines;
+                Open(Page.Details, _key, 0);
                 return;
             case Act.Previews when _page == Page.InstalledMod:
                 InstalledMod previewed = Mods.Find(KeyShown());
@@ -377,9 +377,9 @@ public partial class ModsMode : GameMode
             case Page.Repositories:
                 Open(Page.Top, null, At(Page.Top, row => row.Act == Act.Repositories));
                 return this;
-            case Page.Description:
+            case Page.Details:
             case Page.Preview:
-                Act came = _page == Page.Description ? Act.Description : Act.Previews;
+                Act came = _page == Page.Details ? Act.Details : Act.Previews;
                 Open(_from, _key, Math.Max(0, Array.FindIndex(RowsOf(_from, _key), row => row.Act == came)));
                 return this;
             default:
@@ -620,7 +620,7 @@ public partial class ModsMode : GameMode
         Page.Browse => [.. (_offered ?? []).Select(mod => new Row(Act.OpenOffered, KeyOf(mod))), new(Act.Back)],
         Page.Search => [new(Act.Search), .. TagsOffered().Count > 0 ? [new Row(Act.Tag)] : Array.Empty<Row>(),
             .. Found().Select(mod => new Row(Act.OpenOffered, KeyOf(mod))), new(Act.Back)],
-        Page.Description => [.. DescriptionWrapped().Count > _descriptionAt + DescriptionLines ? [new Row(Act.More)] : Array.Empty<Row>(), new(Act.Back)],
+        Page.Details => [.. DetailsWords().Count > _detailsAt + DetailsPageLines ? [new Row(Act.More)] : Array.Empty<Row>(), new(Act.Back)],
         Page.Preview => [new(Act.Back)],
         Page.Offered => OfferedRows(OfferedOf(key ?? throw new InvalidOperationException("A mod's page is of no mod."))),
         Page.Repositories => [.. Repositories().Select(repository => new Row(Act.OpenRepository, repository)), new(Act.AddRepository), new(Act.Back)],
@@ -628,16 +628,16 @@ public partial class ModsMode : GameMode
     };
 
     /// <summary>
-    /// The rows of a mod offered: DESCRIPTION and PREVIEWS where it has them; INSTALL where none of its id is installed;
+    /// The rows of a mod offered: DETAILS, and PREVIEWS where it has them; INSTALL where none of its id is installed;
     /// else UPDATE where it is newer, and UNINSTALL.
     /// </summary>
     private Row[] OfferedRows(RepositoryMod offered) => InstalledAs(offered.Id) is { } installed
         ? [.. AboutRows(offered.Manifest), .. NewerThan(offered, installed) ? [new Row(Act.Update)] : Array.Empty<Row>(), new(Act.Uninstall), new(Act.Back)]
         : [.. AboutRows(offered.Manifest), new(Act.Install), new(Act.Back)];
 
-    /// <summary>DESCRIPTION, where the mod <paramref name="manifest"/> describes says what it does, and PREVIEWS, where it gives previews.</summary>
+    /// <summary>DETAILS, and PREVIEWS where the mod <paramref name="manifest"/> describes gives previews.</summary>
     private static Row[] AboutRows(Rebirth.Values.ModManifestData manifest) =>
-        [.. manifest.Description is { Length: > 0 } ? [new Row(Act.Description)] : Array.Empty<Row>(), .. manifest.Previews is { Count: > 0 } ? [new Row(Act.Previews)] : Array.Empty<Row>()];
+        [new(Act.Details), .. manifest.Previews is { Count: > 0 } ? [new Row(Act.Previews)] : Array.Empty<Row>()];
 
     /// <summary>The tags of the mods offered, each once, in order.</summary>
     private IReadOnlyList<string> TagsOffered() => [.. (_offered ?? []).SelectMany(mod => mod.Manifest.Tags ?? [])
@@ -662,7 +662,7 @@ public partial class ModsMode : GameMode
     private static bool IsProject(string? repository) => string.Equals(repository, GitHub.Project, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The manifest of the mod whose details the page shows; none on a page of no mod.</summary>
-    private Rebirth.Values.ModManifestData? ManifestShown() => (_page is Page.Description or Page.Preview ? _from : _page) switch
+    private Rebirth.Values.ModManifestData? ManifestShown() => (_page is Page.Details or Page.Preview ? _from : _page) switch
     {
         Page.InstalledMod => Mods.Find(KeyShown()).Manifest,
         Page.Offered => OfferedShown().Manifest,
@@ -688,11 +688,11 @@ public partial class ModsMode : GameMode
         _heading = OptionsMenuLook.Heading(Session, data, Fitted(HeadingOf(), HeadingLetters), 0, OptionsMenuLook.ScreenWidth);
         layer.AddChild(_heading);
         ShowDetails();
-        bool detailed = _page is Page.InstalledMod or Page.Offered or Page.Repository;
+        bool detailed = _page == Page.Repository;
         _rows?.QueueFree();
         _rows = new MenuRows([.. _shown.Select(each => new MenuRows.Row(RowWords(each)))], OptionsMenuLook.NameX,
             new MenuRows.Column(_page is Page.Installed or Page.InstalledMod ? SwitchValueX : ValueX),
-            firstRowY: _page == Page.Description ? DescriptionRowsY : detailed ? DetailRowsY : MenuRows.PageFirstRowY, bottom: RowsBottom);
+            firstRowY: _page == Page.Details ? DetailsRowsY : detailed ? DetailRowsY : MenuRows.PageFirstRowY, bottom: RowsBottom);
         layer.AddChild(_rows);
         for (int at = 0; at < _shown.Length; at++)
         {
@@ -717,9 +717,8 @@ public partial class ModsMode : GameMode
     };
 
     /// <summary>
-    /// Writes, under the heading of a page of a mod, its details: its version and maker, the game versions it is made for,
-    /// the repository it is from, that it changes play (which TAS SYNC sets aside), and what it does, as much as fits; on a
-    /// repository's page, its name whole.
+    /// Writes under the heading, on a mod's DETAILS, a page of its details (<see cref="DetailsWords"/>); on a repository's
+    /// page, its name whole. A mod's own page has its rows alone.
     /// </summary>
     private void ShowDetails()
     {
@@ -728,22 +727,9 @@ public partial class ModsMode : GameMode
             line.QueueFree();
         _details.Clear();
         var lines = new List<string>();
-        if (_page == Page.Description)
+        if (_page == Page.Details)
         {
-            lines.AddRange(DescriptionWrapped().Skip(_descriptionAt).Take(DescriptionLines));
-        }
-        else if (ManifestShown() is { } manifest)
-        {
-            lines.Add(About(manifest));
-            lines.Add(Session.Text.Get("mods_game_versions", ("versions", manifest.GameVersions.ToUpperInvariant())));
-            if (manifest.Source is { } source)
-                lines.AddRange(OptionsMenuLook.Wrapped(Session.Text.Get("mods_source", ("repository", source.ToUpperInvariant())), DetailLetters));
-            if (_page == Page.InstalledMod && Mods.Find(KeyShown()).ChangesPlay)
-                lines.Add(Session.Text.Get("mods_changes_play"));
-            if (manifest.Tags is { Count: > 0 } tags)
-                lines.AddRange(OptionsMenuLook.Wrapped(Session.Text.Get("mods_tags", ("tags", string.Join(", ", tags).ToUpperInvariant())), DetailLetters));
-            if (manifest.Description is { } description)
-                lines.AddRange(OptionsMenuLook.Wrapped(description.ToUpperInvariant(), DetailLetters));
+            lines.AddRange(DetailsWords().Skip(_detailsAt).Take(DetailsPageLines));
         }
         else if (_page == Page.Repository)
         {
@@ -752,7 +738,7 @@ public partial class ModsMode : GameMode
                 lines.Add(Session.Text.Get("mods_default"));
         }
 
-        for (int at = 0; at < Math.Min(lines.Count, _page == Page.Description ? DescriptionLines : DetailLines); at++)
+        for (int at = 0; at < Math.Min(lines.Count, _page == Page.Details ? DetailsPageLines : DetailLines); at++)
         {
             Label line = OptionsMenuLook.Words($"Detail{at}", Fitted(lines[at], DetailLetters), OptionsMenuLook.Lettering.Small, DetailsX, DetailsY + at * LineStep);
             layer.AddChild(line);
@@ -790,7 +776,7 @@ public partial class ModsMode : GameMode
         Act.OpenOffered => Shortened(NameOf(OfferedOf(Key(row)).Manifest), WideLetters),
         Act.Install => Session.Text.Get("mods_install"),
         Act.Tag => Session.Text.Get("mods_tag"),
-        Act.Description => Session.Text.Get("mods_description"),
+        Act.Details => Session.Text.Get("mods_details"),
         Act.More => Session.Text.Get("mods_more"),
         Act.Previews => Session.Text.Get("mods_previews"),
         Act.OpenRepository => Fitted(Key(row).ToUpperInvariant(), WideLetters),
@@ -815,9 +801,25 @@ public partial class ModsMode : GameMode
 
     private static string Key(Row row) => row.Key ?? throw new InvalidOperationException($"A row {row.Act} names nothing.");
 
-    /// <summary>The description of the mod whose page of it is shown, in lines that fit.</summary>
-    private IReadOnlyList<string> DescriptionWrapped() =>
-        OptionsMenuLook.Wrapped((ManifestShown()?.Description ?? "").ToUpperInvariant(), DetailLetters);
+    /// <summary>
+    /// The details of the mod whose DETAILS are shown, in lines that fit: its version and maker, the game versions it is
+    /// made for, the repository it is from, that it changes play (which TAS SYNC sets aside) where it is installed and
+    /// does, its tags, and, after a line left empty, what it does.
+    /// </summary>
+    private IReadOnlyList<string> DetailsWords()
+    {
+        Rebirth.Values.ModManifestData manifest = ManifestShown() ?? throw new InvalidOperationException("A mod's details are of no mod.");
+        var lines = new List<string> { About(manifest), Session.Text.Get("mods_game_versions", ("versions", manifest.GameVersions.ToUpperInvariant())) };
+        if (manifest.Source is { } source)
+            lines.AddRange(OptionsMenuLook.Wrapped(Session.Text.Get("mods_source", ("repository", source.ToUpperInvariant())), DetailLetters));
+        if (_from == Page.InstalledMod && Mods.Find(KeyShown()).ChangesPlay)
+            lines.Add(Session.Text.Get("mods_changes_play"));
+        if (manifest.Tags is { Count: > 0 } tags)
+            lines.AddRange(OptionsMenuLook.Wrapped(Session.Text.Get("mods_tags", ("tags", string.Join(", ", tags).ToUpperInvariant())), DetailLetters));
+        if (manifest.Description is { Length: > 0 } description)
+            lines.AddRange(["", .. OptionsMenuLook.Wrapped(description.ToUpperInvariant(), DetailLetters)]);
+        return lines;
+    }
 
     /// <summary>Shows <paramref name="pictures"/>, the previews of the mod shown, from the first.</summary>
     private void OpenPreviews(IReadOnlyList<byte[]> pictures)

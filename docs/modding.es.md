@@ -90,10 +90,10 @@ mi-mod/
 
 ## Descripciones, etiquetas y vistas previas
 
-- **Descripción.** Los detalles de un mod muestran tanto de su descripción como les cabe, a menudo una línea.
-  **DESCRIPTION** la muestra entera, una página cada vez.
-- **Etiquetas.** Los detalles de un mod enumeran sus etiquetas, **SEARCH** encuentra un mod por ellas, y **TAG** en
-  BROWSE reduce la lista a los mods con una de ellas. Da cada etiqueta una vez; las mayúsculas no cuentan.
+- **Descripción.** Los **DETAILS** de un mod muestran su descripción entera, tras su versión, su autor y sus
+  etiquetas, una página cada vez.
+- **Etiquetas.** Los **DETAILS** de un mod enumeran sus etiquetas, **SEARCH** encuentra un mod por ellas, y **TAG** en
+  SEARCH encuentra los mods con una de ellas. Da cada etiqueta una vez; las mayúsculas no cuentan.
 - **Vistas previas.** Imágenes PNG del mod, por sus rutas en él, que **PREVIEWS** muestra una a una sobre toda la
   pantalla, en el orden dado. Una vista previa mide como mucho la pantalla del juego, 256 por 224 píxeles, y se muestra
   tal cual o ampliada el mayor número entero de veces que cabe: una imagen de 128 por 112 se muestra al doble. Una captura

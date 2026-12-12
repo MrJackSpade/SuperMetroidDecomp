@@ -90,10 +90,10 @@ my-mod/
 
 ## Descriptions, tags and previews
 
-- **Description.** A mod's details show as much of its description as they have room for, often a line. **DESCRIPTION**
-  shows the whole of it, a page at a time.
-- **Tags.** A mod's details list its tags, **SEARCH** finds a mod by them, and BROWSE's **TAG** narrows the list to the
-  mods with one of them. Give each tag once; case does not count.
+- **Description.** A mod's **DETAILS** show the whole of its description, after its version, maker and tags, a page at
+  a time.
+- **Tags.** A mod's **DETAILS** list its tags, **SEARCH** finds a mod by them, and SEARCH's **TAG** finds the mods with
+  one of them. Give each tag once; case does not count.
 - **Previews.** PNG pictures in the mod, by their paths in it, which **PREVIEWS** shows one at a time over the whole
   screen, in the order given. A preview is at most the game's screen, 256 by 224 pixels, and is shown as it is or
   enlarged the most whole number of times that fits: a 128 by 112 picture is shown twice as large. A screenshot of the

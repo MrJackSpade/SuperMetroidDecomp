@@ -12,11 +12,11 @@ ROM, leave them as they are.
 On the title screen, choose **MODS**.
 
 - **INSTALLED** lists the mods you have installed, from the top of the order down, each **ON** or **OFF**. Choose one
-  for its details, and:
+  for its page:
   - **ENABLED** switches it on or off.
   - Each of its options, if it has any, by the name the mod gives it, switches that part of the mod on or off on its
     own. With the cursor on an option, the page says what it does.
-  - **DESCRIPTION**, for a mod that says what it does, shows all of it, a page at a time: **MORE** turns the page.
+  - **DETAILS** shows its details, a page at a time: **MORE** turns the page.
   - **PREVIEWS**, for a mod with preview pictures, shows them over the whole screen. Confirm, tap, or press or swipe
     left and right for the next and the one before; cancel goes back.
   - **MOVE UP** and **MOVE DOWN** change its place in the order. A mod higher in the list wins over the mods below it.
@@ -24,7 +24,7 @@ On the title screen, choose **MODS**.
     the one installed.
   - **UNINSTALL** takes it away.
 - **BROWSE** lists every mod the repositories offer your game: the game's own repository, always, and those you add.
-  Choose one for its details, its **DESCRIPTION** and **PREVIEWS**, and **INSTALL** it, **UPDATE** it to a newer
+  Choose one for its **DETAILS** and **PREVIEWS**, and **INSTALL** it, **UPDATE** it to a newer
   version, or **UNINSTALL** it.
 - **SEARCH** finds mods among them:
   - **SEARCH** asks for words, and finds the mods whose name, maker, description or a tag holds them. Type them and press
@@ -37,7 +37,7 @@ On the title screen, choose **MODS**.
 - **IMPORT** opens your system's file chooser. Choose a mod's archive (`.zip`), or a SpriteSomething sprite sheet
   (`.png`), which the game makes into a sprite set and installs as a mod of its own.
 
-A mod's details give its version and maker, the game versions it is made for, the repository it is from, whether it
+A mod's **DETAILS** give its version and maker, the game versions it is made for, the repository it is from, whether it
 changes play, its tags, and what it does.
 
 A mod installed under the same id as one already installed takes its place, keeping its place in the order and whether

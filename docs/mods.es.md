@@ -12,11 +12,11 @@ así que una actualización del juego, y los recursos creados de nuevo a partir 
 En la pantalla de título, elige **MODS**.
 
 - **INSTALLED** lista los mods que has instalado, de arriba abajo del orden, cada uno **ON** u **OFF**. Elige uno para
-  ver sus detalles, y:
+  ver su página:
   - **ENABLED** lo activa o lo desactiva.
   - Cada una de sus opciones, si tiene, con el nombre que le da el mod, activa o desactiva esa parte del mod por sí
     sola. Con el cursor sobre una opción, la página dice lo que hace.
-  - **DESCRIPTION**, para un mod que dice lo que hace, lo muestra entero, una página cada vez: **MORE** pasa la página.
+  - **DETAILS** muestra sus detalles, una página cada vez: **MORE** pasa la página.
   - **PREVIEWS**, para un mod con vistas previas, las muestra sobre toda la pantalla. Confirma, toca, o pulsa o desliza
     a izquierda y derecha para la siguiente y la anterior; cancelar vuelve atrás.
   - **MOVE UP** y **MOVE DOWN** cambian su puesto en el orden. Un mod más arriba en la lista gana a los de debajo.
@@ -24,7 +24,7 @@ En la pantalla de título, elige **MODS**.
     nueva que la instalada.
   - **UNINSTALL** lo quita.
 - **BROWSE** lista todos los mods que los repositorios ofrecen a tu juego: el repositorio propio del juego, siempre, y
-  los que añadas. Elige uno para ver sus detalles, su **DESCRIPTION** y sus **PREVIEWS**, e instálalo con **INSTALL**,
+  los que añadas. Elige uno para ver sus **DETAILS** y sus **PREVIEWS**, e instálalo con **INSTALL**,
   actualízalo a una versión más nueva con **UPDATE**, o quítalo con **UNINSTALL**.
 - **SEARCH** busca mods entre ellos:
   - **SEARCH** pide palabras, y encuentra los mods cuyo nombre, autor, descripción o alguna etiqueta las contiene.
@@ -37,7 +37,7 @@ En la pantalla de título, elige **MODS**.
 - **IMPORT** abre el selector de archivos de tu sistema. Elige el archivo de un mod (`.zip`), o una hoja de sprites de
   SpriteSomething (`.png`), que el juego convierte en un conjunto de sprites y instala como un mod propio.
 
-Los detalles de un mod dan su versión y su autor, las versiones del juego para las que está hecho, el repositorio del
+Los **DETAILS** de un mod dan su versión y su autor, las versiones del juego para las que está hecho, el repositorio del
 que viene, si cambia el juego, sus etiquetas, y lo que hace.
 
 Un mod instalado con el mismo id que uno ya instalado ocupa su lugar, y conserva su puesto en el orden y si está

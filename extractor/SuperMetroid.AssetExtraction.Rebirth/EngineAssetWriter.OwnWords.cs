@@ -208,7 +208,7 @@ public sealed partial class EngineAssetWriter
         ["mods_tags"] = "TAGS {tags}",
         ["mods_tag"] = "TAG",
         ["mods_all"] = "ALL",
-        ["mods_description"] = "DESCRIPTION",
+        ["mods_details"] = "DETAILS",
         ["mods_more"] = "MORE",
         ["mods_previews"] = "PREVIEWS",
         ["mods_preview_count"] = "{at} OF {count}",

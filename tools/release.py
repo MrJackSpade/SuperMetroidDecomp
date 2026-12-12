@@ -188,7 +188,7 @@ ANDROID_ENGINE_LIBRARIES = ("libgodot_android.so", "libc++_shared.so")
 # The Windows game runs on our own build of Godot's C# Windows release template (#4864): the release of our fork,
 # MrJackSpade/godot, built from rebirth-4.7.2, whose native file dialog is modal to the window that opened it. Its file
 # is checked against tools/windows-template/template.sha256. See docs/releases.md.
-WINDOWS_TEMPLATE_RELEASE = "rebirth-desktop-4.7.2-1"
+WINDOWS_TEMPLATE_RELEASE = "rebirth-desktop-4.7.2-2"
 WINDOWS_TEMPLATE_FOLDER = Path(__file__).resolve().parent / "windows-template"
 WINDOWS_TEMPLATE = "windows_release_x86_64.exe"
 

@@ -38,6 +38,9 @@ public sealed class ControllerSetup
     private string? _id;
     private LayoutCapture? _capture;
 
+    /// <summary>The controller picked and the button it was picked by, until that button is let go and its controls are asked for.</summary>
+    private (int Controller, int Button)? _picked;
+
     /// <summary>Begins picking the controller, among those read, whose layout <paramref name="options"/> will keep.</summary>
     public ControllerSetup(Options options)
     {
@@ -70,7 +73,7 @@ public sealed class ControllerSetup
     public bool Step()
     {
         if (_capture is not { } capture)
-            return Pick();
+            return _picked is { } picked ? Begin(picked.Controller, picked.Button) : Pick();
         (string, int)? before = Asked;
         if (!capture.Step())
             return Asked != before;
@@ -84,20 +87,35 @@ public sealed class ControllerSetup
         return true;
     }
 
-    /// <summary>Picks the controller a button is pressed on that was not held as picking began, and begins asking it for its controls as Godot gives it.</summary>
+    /// <summary>Picks the controller a button is pressed on that was not held as picking began; its controls are asked for once that button is let go.</summary>
     private bool Pick()
     {
         foreach ((int controller, HashSet<int> held) in _held)
         {
             held.RemoveWhere(button => !Pressed(controller, button));
-            if (!Enumerable.Range(0, ControllerInput.Buttons).Any(button => Pressed(controller, button) && !held.Contains(button)))
+            if (Enumerable.Range(0, ControllerInput.Buttons).Where(button => Pressed(controller, button) && !held.Contains(button))
+                    .Cast<int?>().FirstOrDefault() is not { } button)
                 continue;
             _id = ControllerInput.IdOf(controller);
-            _capture = new LayoutCapture(new GodotPad(controller), _options.Stick.Deadzone);
-            return true;
+            _picked = (controller, button);
+            return Begin(controller, button);
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Begins asking <paramref name="controller"/> for its controls as Godot gives it, once <paramref name="button"/>, which
+    /// picked it, is let go: where its axes rest is noted as asking begins, and a stick clicked to pick it is knocked
+    /// from rest until let go (#4877). Says whether asking began.
+    /// </summary>
+    private bool Begin(int controller, int button)
+    {
+        if (Pressed(controller, button))
+            return false;
+        _picked = null;
+        _capture = new LayoutCapture(new GodotPad(controller), _options.Stick.Deadzone);
+        return true;
     }
 
     private static bool Pressed(int controller, int button) => Godot.Input.IsJoyButtonPressed(controller, (Godot.JoyButton)button);

@@ -48,7 +48,7 @@ public partial class OptionsMenuMode : GameMode
     private const string GraphicsPage = "menu_graphics", ControlsPage = "menu_controls", GameplayPage = "menu_gameplay",
         AudioPage = "menu_audio", TextPage = "menu_text", MappingPage = "menu_mapping", AdvancedPage = "menu_advanced",
         FilterPage = "menu_filter", TouchMappingPage = "menu_touch_mapping", LanguagePage = "menu_language",
-        GamepadPage = "menu_gamepad", TouchPage = "menu_touch";
+        GamepadPage = "menu_gamepad", TouchPage = "menu_touch", LightingPage = "menu_lighting", DisplayPage = "menu_display";
 
     /// <summary>
     /// The groups of the first page as a page of the pause screen, in order: the tall GAMEPLAY last, so that on a wide
@@ -298,7 +298,15 @@ public partial class OptionsMenuMode : GameMode
         var presets = new Lazy<IReadOnlyList<string>>(() => FilterPresets.All(Session.Content));
         return
         [
+            // The graphics' settings are kept on pages of their own, each opened from GRAPHICS: the lighting's, the
+            // filter's, and on a computer the display's.
             Page(GraphicsPage,
+            [
+                new(Words(LightingPage), () => OnOff(!LightsOff()), Opens: LightingPage),
+                new(Words(FilterPage), () => OnOff(PlayerSettings.Filter.In(settings) is not null), Opens: FilterPage),
+                .. (OptionsRow[])(GameLoop.WindowIsSettable ? [Opener(DisplayPage)] : []),
+            ]),
+            Page(LightingPage,
             [
                 Flag("menu_enable_lights", PlayerSettings.Lights),
                 // The darkness, the visor's light and the effects in depth are the lighting's sub-items: with it off they
@@ -308,10 +316,9 @@ public partial class OptionsMenuMode : GameMode
                     Sub: true, Level: () => LightsOff() ? 0 : PlayerSettings.Darkness.Share(settings)),
                 Level("menu_visor_light", PlayerSettings.VisorLight) with { Locked = LightsOff, Sub = true },
                 Toggle("menu_3d_effects", () => !LightsOff() && PlayerSettings.Effects3D.In(settings), on => PlayerSettings.Effects3D.Set(_writes, on)) with { Locked = LightsOff, Blasts = true, Sub = true },
-                new(Words(FilterPage), () => OnOff(PlayerSettings.Filter.In(settings) is not null), Opens: FilterPage),
-                .. WindowRows(),
-                .. RendererRows(),
-            ], previews: true),
+            ], within: GraphicsPage, previews: true),
+            Page(DisplayPage, [.. WindowRows(), .. RendererRows()], within: GraphicsPage,
+                notice: RendererAwaitsStart() ? Words("menu_renderer_next_start") : null),
             Page(ControlsPage,
             [
                 // The Mapping page's rows go by the style, so MAPPING is the style's sub-item (#4454).
@@ -443,13 +450,33 @@ public partial class OptionsMenuMode : GameMode
         if (!Renderer.AreChosen)
             return [];
         LayeredSettings settings = Session.Settings;
+
+        // A renderer chosen other than the one the game started with is drawn with from its next start: while one is,
+        // the page says so, and RESTART starts the game again with it.
+        OptionsRow[] restart = RendererAwaitsStart() ? [new(Words("menu_restart"), () => "", OnConfirm: StartAgain, Sub: true)] : [];
         return
         [
             new(Words("menu_renderer"), () => ChoiceWords(PlayerSettings.RendererChoice, PlayerSettings.RendererChoice.In(settings)),
-                by => SetMachine(() => PlayerSettings.StepRenderer(settings, Session.Options.Settings, by))),
+                by =>
+                {
+                    SetMachine(() => PlayerSettings.StepRenderer(settings, Session.Options.Settings, by));
+                    ShowPage(_page, _row);
+                }),
             new(Words("menu_in_use"), () => ChoiceWords(PlayerSettings.RendererChoice, PlayerSettings.NameOf(Renderer.Running)
                 ?? throw new InvalidOperationException($"The game is drawn with {Renderer.Running}, which RENDERER names none of.")), Sub: true),
+            .. restart,
         ];
+    }
+
+    /// <summary>Whether the renderer chosen is other than the one the game started with, and so is drawn with from its next start.</summary>
+    private bool RendererAwaitsStart() => Renderer.AreChosen && Renderer.AwaitsStart(PlayerSettings.ChosenRenderer(Session.Settings));
+
+    /// <summary>Keeps what was set, the options saved, and starts the game again, with the renderer chosen.</summary>
+    private void StartAgain()
+    {
+        Keep();
+        Session.Options.Save();
+        Renderer.StartAgain();
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Godot;
 
 namespace Engine.Core;
@@ -45,6 +46,64 @@ public sealed record Renderer(string Method, string Driver)
     /// Linux, OpenGL and Vulkan.
     /// </summary>
     public static IReadOnlyList<Renderer> Offered { get; } = OS.HasFeature("windows") ? [OpenGl, Direct3D11, Vulkan, Direct3D12] : [OpenGl, Vulkan];
+
+    /// <summary>
+    /// The renderer the game's own start had Godot start with as this run began, none for Godot's own choice
+    /// (<see cref="GameLoop"/>): a renderer chosen since is drawn with from the next start.
+    /// </summary>
+    public static Renderer? StartedWith { get; private set; }
+
+    /// <summary>Notes the renderer the game's own start had Godot start with as this run began.</summary>
+    public static void NoteStarted(Renderer? renderer) => StartedWith = renderer;
+
+    /// <summary>
+    /// Whether <paramref name="chosen"/>, or the computer's own for none, is other than the renderer the game started
+    /// with, and so is drawn with from its next start.
+    /// </summary>
+    public static bool AwaitsStart(Renderer? chosen) => (chosen ?? ForMachine()) != StartedWith;
+
+    /// <summary>Ends the program and starts it again with the arguments it was started with: Godot reads its renderer only as it starts.</summary>
+    public static void StartAgain()
+    {
+        OS.SetRestartOnExit(true, StartArguments());
+        ((SceneTree)Godot.Engine.GetMainLoop()).Quit();
+    }
+
+    /// <summary>
+    /// The arguments the program was started with, Godot's own options among them (RecompLauncher's <c>--log-file</c>,
+    /// say), which Godot's list of them (<see cref="OS.GetCmdlineArgs"/>) leaves out: the system's own command line.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Windows could not split the command line.</exception>
+    private static string[] StartArguments()
+    {
+        if (!OS.HasFeature("windows"))
+        {
+            // Each argument is ended by a nought; the first is the program.
+            string[] all = File.ReadAllText("/proc/self/cmdline").Split('\0');
+            return all[1..^1];
+        }
+
+        nint list = CommandLineToArgvW(GetCommandLineW(), out int count);
+        if (list == 0)
+            throw new InvalidOperationException($"The program's command line could not be split: error {Marshal.GetLastPInvokeError()}.");
+        try
+        {
+            return [.. Enumerable.Range(1, count - 1).Select(at => Marshal.PtrToStringUni(Marshal.ReadIntPtr(list, at * nint.Size))!)];
+        }
+        finally
+        {
+            LocalFree(list);
+        }
+    }
+
+    [DllImport("kernel32.dll")]
+    private static extern nint GetCommandLineW();
+
+    [DllImport("shell32.dll", SetLastError = true)]
+    private static extern nint CommandLineToArgvW(nint commandLine, out int count);
+
+    [DllImport("kernel32.dll")]
+    private static extern nint LocalFree(nint memory);
 
     /// <summary>The renderer the game is drawn with now, as Godot started it, its own fallbacks taken.</summary>
     public static Renderer Running => new(RenderingServer.GetCurrentRenderingMethod(), RenderingServer.GetCurrentRenderingDriverName());

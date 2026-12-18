@@ -87,6 +87,7 @@ One room of the game: a scene. It owns its terrain, everything placed in it, its
 | `player_in_view` | `[across, down]` | Where in the view the player is kept: how many pixels from its left edge while they face right, and while they face left. The room's own until something says otherwise for a while (keep player in view at). |
 | `hides_below_view_rest` | true or false | Whether a display taller than the camera's view shows nothing lower than the view itself can reach: for a room that hides something in the rows of a screen the view rests short of. Elsewhere the display shows them. |
 | `priority_screens` | a list, each `[across, down]` | The room's screens, by column and row, whose closing wins over another's on a display wider than the camera's view: where an open stretch is narrower than the display and it must show a closed screen on one side or the other, it shows the side without one of these while they are closed (shown view). Not the cartridge's, whose screen is no wider than its view: Parlor's hidden area at its top left, closed beside its shaft, over the screens its triggers close only to steer the camera. |
+| `shown_against_right` | true or false | Whether a stretch of the room narrower than a wide display, that reaches the room's right edge, is shown against the display's right edge, not in its middle (shown view): for a door on the room's right edge reached by a way too narrow to fill the display, which stays at the display's edge as Samus goes to it and through it (Big Pink's door to the Spore Spawn Farming room, #5191). Not the cartridge's, whose screen is no wider than its view. |
 | `view_above_while_rising` | a whole number | How many pixels above the player the view's top makes for while they move up. |
 | `view_above_otherwise` | a whole number | How many pixels above the player the view's top makes for while they move any other way. |
 | `view_held` | true or false | Whether the view stays where the room holds it and does not follow the player. |
@@ -1733,9 +1734,10 @@ It has all a [RoomObject](#roomobject) has, and:
 | Setting | Written as | What it is |
 | --- | --- | --- |
 | `kind` | `saves`: It asks for the game to be saved, resuming at this station.; `reveals_map`: It reveals the map of the room's area.; `refills`: It fills the listed inventory amounts. | What the station does. |
-| `how_used` | `standing_in`: Standing still with their middle inside it. The station puts the player at the middle of its width and turns them to face out while it works. Used or refused, it cannot be used again until the room is entered anew; nor can it when the room was entered at the place its saved games resume at.; `running_against`: Running against its left or right side, facing it and aiming straight ahead. | How the player comes to use it. |
+| `how_used` | `standing_in`: Standing still with their middle inside it. The station puts the player at the middle of its width and turns them to face out while it works. Used or refused, it cannot be used again until the room is entered anew, nor when the room was entered at the place its saved games resume at. Two exceptions: where the game has a refused save asked again (asks again), and after a save made without asking is left, stepping out of the station and back in is enough.; `running_against`: Running against its left or right side, facing it and aiming straight ahead. | How the player comes to use it. |
 | `size` | `[across, down]` | The station's width and height, in pixels; its top-left is where it stands. |
 | `work_updates` | a whole number | How many updates the station works for. |
+| `fast_save_updates` | a whole number | For a station that saves, how many updates it works for in place of work updates where the game has its saves made fast. |
 | `resumes_at` | text | For a station that saves: the entry point of its room a game saved here resumes at. Empty for the station itself. |
 | `asks_first` | text | The message that asks whether to use it, by name, answered yes or no; empty when it does not ask. |
 | `done_message` | text | The message shown once it has finished, by name; empty for none. |
@@ -1750,6 +1752,7 @@ It has all a [RoomObject](#roomobject) has, and:
 | `working_effect_at` | `[across, down]` | Where that effect is left, in pixels from where the station stands. |
 | `working_effect_holds_place` | true or false | Whether that effect holds one of the room's places for what its enemies launch and leave, and so is not left when none is free (spawn). It does not, unless the station says. |
 | `start_sound` | text | The sound of it starting to work, by name; empty for none. |
+| `stop_sound` | text | The sound that cuts its start sound short, by name, asked for as its work ends before that sound would have: as a save made unasked is left, or a fast save is done (save ease). Empty for none. |
 | `done_sound` | text | The sound of it finishing, by name; empty for none. |
 | `done_sound_after` | a whole number | How many updates after it has finished that sound is asked for; none for the update it finishes on. |
 | `rest_updates` | a whole number | How many updates after it has finished it takes no one: until it has come back to rest. |

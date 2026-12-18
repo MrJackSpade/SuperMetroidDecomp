@@ -136,7 +136,7 @@ class ReleaseTests(unittest.TestCase):
                     release.check_archive(path)
 
     def test_recomplauncher_file_starts_a_program_the_rebirth_zip_ships(self):
-        manifest = json.loads((Path(__file__).resolve().parents[3] / "Game/recomplauncher.json").read_text(encoding="utf-8"))
+        manifest = json.loads((Path(__file__).resolve().parents[3] / "godot/recomplauncher.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["format"], 1)
         self.assertEqual(manifest["start"]["program"], ["SuperMetroidRebirth.exe"])
         self.assertIn(manifest["start"]["program"][0], release.REBIRTH_WINDOWS_FILES)

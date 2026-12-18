@@ -1,0 +1,118 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://game/bosses/mother_brain/MotherBrain.cs" id="1"]
+[ext_resource type="Script" path="res://engine/collision/Collider.cs" id="2"]
+[ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="3"]
+[ext_resource type="Script" path="res://game/bosses/mother_brain/MotherBrainBeam.cs" id="5"]
+[ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="6"]
+
+[node name="MotherBrain" type="Node2D"]
+script = ExtResource("1")
+Baby = "bosses/mother_brain_baby.json"
+DataFile = "bosses/mother_brain.json"
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="Neck0" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="Neck1" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="Neck2" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="Neck3" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="Neck4" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="Head" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="Body" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 0
+
+[node name="RightLeg" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 1
+
+[node name="Trunk" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 1
+
+[node name="Chest" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 1
+
+[node name="NeckPart" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 1
+
+[node name="Arm" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 1
+
+[node name="LeftLeg" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 1
+
+[node name="Brain" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 1
+
+[node name="Beam" type="Polygon2D" parent="."]
+visible = false
+script = ExtResource("5")
+
+[node name="VisualGlow" type="Node2D" parent="."]
+script = ExtResource("6")
+Visual = NodePath("../Visual")
+Glow = 0.25
+Strength = 1.2
+FollowsColours = true
+
+[node name="HeadGlow" type="Node2D" parent="."]
+script = ExtResource("6")
+Visual = NodePath("../Head")
+Glow = 0.25
+Strength = 0.8
+FollowsColours = true
+
+[node name="Neck0Glow" type="Node2D" parent="."]
+script = ExtResource("6")
+Visual = NodePath("../Neck0")
+Glow = 0.25
+Strength = 0.0
+FollowsColours = true
+
+[node name="Neck1Glow" type="Node2D" parent="."]
+script = ExtResource("6")
+Visual = NodePath("../Neck1")
+Glow = 0.25
+Strength = 0.0
+FollowsColours = true
+
+[node name="Neck2Glow" type="Node2D" parent="."]
+script = ExtResource("6")
+Visual = NodePath("../Neck2")
+Glow = 0.25
+Strength = 0.0
+FollowsColours = true
+
+[node name="Neck3Glow" type="Node2D" parent="."]
+script = ExtResource("6")
+Visual = NodePath("../Neck3")
+Glow = 0.25
+Strength = 0.0
+FollowsColours = true
+
+[node name="Neck4Glow" type="Node2D" parent="."]
+script = ExtResource("6")
+Visual = NodePath("../Neck4")
+Glow = 0.25
+Strength = 0.0
+FollowsColours = true

@@ -1,0 +1,39 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://engine/world/objects/station/Station.cs" id="1"]
+[ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="2"]
+[ext_resource type="Script" path="res://engine/collision/Collider.cs" id="3"]
+[ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="4"]
+
+[node name="MapStation" type="Node2D"]
+script = ExtResource("1")
+RestTimeline = "objects/map_station_rest.json"
+Kind = 1
+HowUsed = 1
+Size = Vector2i(64, 16)
+WorkUpdates = 102
+DoneMessage = "map_data_access_completed"
+PauseWaitUpdates = 154
+MessageHoldUpdates = 10
+PausesAfter = true
+DoneTimeline = "objects/map_station_done.json"
+WorkingEffect = "objects/map_station_arm_left.json"
+WorkingEffectOnRight = "objects/map_station_arm_right.json"
+StartSound = "enemy_station_engaged"
+DoneSound = "enemy_station_disengaged"
+DoneSoundAfter = 6
+RestUpdates = 18
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("2")
+
+[node name="Solid" type="Node2D" parent="."]
+script = ExtResource("3")
+Role = 3
+StandsAsTerrain = true
+
+[node name="Glow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+Glow = 0.35

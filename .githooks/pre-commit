@@ -1,0 +1,15 @@
+#!/bin/sh
+# Reject a commit that brings back Godot's movie maker. Recordings of the game are made by the game itself
+# (godot/game/tools/recorder, Recording): every frame drawn as fast as the machine can and encoded by ffmpeg on
+# every core, which runs several times faster than real time where the movie maker ran at about a tenth of it. The
+# owner had every trace of the movie maker removed so that it never comes back (2026-12-01).
+set -eu
+
+# The added lines of the staged changes, this file's own excepted.
+added=$(git diff --cached -U0 --no-color -- . ':(exclude).githooks/pre-commit' | grep '^+' | grep -v '^+++' || true)
+found=$(printf '%s\n' "$added" | grep -n -i -E -e '--write-movie|write_movie|movie_writer|moviewriter|movie_maker|movie maker' || true)
+if [ -n "$found" ]; then
+    printf '%s\n' "$found" >&2
+    echo 'Commit blocked: the lines above bring back Godot'"'"'s movie maker. Record with godot/record.ps1, which records through the game'"'"'s own Recording.' >&2
+    exit 1
+fi

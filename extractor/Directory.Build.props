@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- LibraryImport source generators emit unsafe pointer stubs behind the managed API. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- A Godot release export builds the Android game, and the asset extractor it carries, as ExportRelease, which the
+         SDK optimises only under the name Release: built so, the extractor's sound rendering and encoding take about
+         four times as long (#4776). -->
+    <Optimize Condition=" '$(Configuration)' == 'ExportRelease' ">true</Optimize>
+  </PropertyGroup>
+</Project>

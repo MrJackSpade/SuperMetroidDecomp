@@ -1,0 +1,62 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://game/bosses/draygon/Draygon.cs" id="1"]
+[ext_resource type="Script" path="res://engine/collision/Collider.cs" id="2"]
+[ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="3"]
+[ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="4"]
+
+[node name="Draygon" type="Node2D"]
+script = ExtResource("1")
+DataFile = "bosses/draygon.json"
+
+[node name="Tail" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="Eye" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="Arms" type="Node2D" parent="."]
+z_index = 10
+z_as_relative = false
+script = ExtResource("3")
+
+[node name="Belly" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 1
+
+[node name="BellyTouch" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 2
+
+[node name="Shell1" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 1
+
+[node name="Shell1Touch" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 2
+
+[node name="Shell2" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 1
+
+[node name="Shell2Touch" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 2
+
+[node name="Shell3" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 1
+
+[node name="Shell3Touch" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 2
+
+[node name="StomachGlow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+Strength = 0.0

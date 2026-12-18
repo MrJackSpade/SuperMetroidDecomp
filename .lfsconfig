@@ -1,0 +1,4 @@
+[lfs]
+	# The test fixtures are only needed to run the test suites; a plain clone skips them.
+	# To fetch them: git config lfs.fetchexclude "" && git lfs pull
+	fetchexclude = glitch-demos,csharp/test-fixtures,godot/game/tests/glitches/fixtures

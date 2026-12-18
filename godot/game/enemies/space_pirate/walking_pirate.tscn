@@ -1,0 +1,56 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://game/enemies/space_pirate/WalkingPirate.cs" id="1"]
+[ext_resource type="Script" path="res://engine/collision/Collider.cs" id="2"]
+[ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="3"]
+[ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="4"]
+
+[node name="WalkingPirate" type="Node2D"]
+script = ExtResource("1")
+DataFile = "enemies/walking_pirate_grey.json"
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="Body" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 0
+
+[node name="Part1" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 1
+
+[node name="Part2" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 1
+
+[node name="Part3" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 1
+
+[node name="Part1Touch" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 2
+
+[node name="Part2Touch" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 2
+
+[node name="Part3Touch" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 2
+
+[node name="Glow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+Strength = 0.0
+
+[node name="GoldGlow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+Map = "gold"
+FollowsColours = true
+RampsWithHue = 50.0
+Strength = 0.0

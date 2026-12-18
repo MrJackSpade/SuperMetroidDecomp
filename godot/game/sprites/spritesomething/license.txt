@@ -1,0 +1,8 @@
+layout.json is SpriteSomething's layout of a Samus sprite sheet, unchanged:
+https://github.com/Artheau/SpriteSomething/blob/f3428d26c4299ed1f7f4e648de69d0e8d05f746a/resources/app/snes/metroid3/samus/manifests/layout.json
+
+SpriteSomething (https://github.com/Artheau/SpriteSomething/) by Artheau & Mike Trethewey is licensed under
+CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+
+Super Metroid Rebirth reads it to cut a sprite sheet the player imports into Samus's pictures, and follows
+SpriteSomething's rules for the colours such a sheet writes into the cartridge.

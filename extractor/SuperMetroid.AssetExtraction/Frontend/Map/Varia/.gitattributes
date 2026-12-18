@@ -1,0 +1,3 @@
+# VARIA's map data and tiles are raw bytes: never convert their line endings.
+*.bin binary
+*.gfx binary

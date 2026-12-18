@@ -1,0 +1,8 @@
+[gd_resource type="FontVariation" load_steps=3 format=3]
+
+[ext_resource type="FontFile" path="res://game/fonts/super-metroid-snes/super-metroid-snes.ttf" id="1"]
+[ext_resource type="FontFile" uid="uid://2r6pe4mhqf2r" path="res://game/fonts/noto-color-emoji-flags/noto-color-emoji-flags.ttf" id="2"]
+
+[resource]
+fallbacks = Array[Font]([ExtResource("2")])
+base_font = ExtResource("1")

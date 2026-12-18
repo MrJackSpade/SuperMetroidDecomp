@@ -1,0 +1,35 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://game/objects/station/SaveStation.cs" id="1"]
+[ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="2"]
+[ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="3"]
+
+[node name="SaveStation" type="Node2D"]
+script = ExtResource("1")
+DataFile = "objects/save_station.json"
+RestTimeline = "objects/save_station_rest.json"
+WorkingTimeline = "objects/save_station_working.json"
+Kind = 0
+Size = Vector2i(16, 48)
+WorkUpdates = 168
+AsksFirst = "save_confirmation"
+DoneMessage = "save_completed"
+MessageHoldUpdates = 10
+WorkingEffect = "objects/save_station_electricity.json"
+WorkingEffectHoldsPlace = true
+StartSound = "samus_saving"
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("2")
+
+[node name="Glow" type="Node2D" parent="."]
+script = ExtResource("3")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+
+[node name="Shine" type="Node2D" parent="."]
+script = ExtResource("3")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+Map = "shine"
+Strength = 0.0

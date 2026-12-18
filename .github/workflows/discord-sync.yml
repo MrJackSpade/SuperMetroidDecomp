@@ -1,6 +1,6 @@
 name: Discord sync
 
-# Mirrors each newly opened issue into the Discord bugs forum with tools/discord-sync/sync.py: the issue becomes a post,
+# Mirrors each newly opened issue into the Discord bugs forum with tools/discord_sync.py: the issue becomes a post,
 # and its edits, comments, closing and reopening follow it there. An issue opened before this workflow has no post, and
 # its events are passed over; reopening it, or a manual run, makes one for it.
 #
@@ -57,7 +57,7 @@ jobs:
         if: ${{ steps.mirrored.outputs.run == 'true' }}
         with:
           path: code
-          sparse-checkout: tools/discord-sync
+          sparse-checkout: .github/workflows/tools
       - name: Mirror to Discord and tag the post, or delete it
         if: ${{ steps.mirrored.outputs.run == 'true' }}
         env:
@@ -69,12 +69,12 @@ jobs:
           # download: the private mirror's, which reads its issues.
           GITHUB_ATTACHMENT_TOKEN: ${{ secrets.PRIVATE_ISSUES_TOKEN }}
           SYNC_ISSUE: ${{ inputs.issue }}
-          PYTHONPATH: code/tools/discord-sync
+          PYTHONPATH: code/.github/workflows/tools
         run: |
           python3 - <<'PYTHON'
           import os
           import shutil
-          import sync
+          import discord_sync as sync
 
           issue = sync.github(f"/issues/{os.environ['ISSUE_NUMBER']}")
           if "pull request" in [label["name"] for label in issue["labels"]]:

@@ -1,7 +1,9 @@
 name: Tagged release
 
-# A pushed version tag builds the game, Rebirth (godot/), for Windows, Linux and Android and publishes the builds as
-# one release. Started by hand it builds the same three artifacts and publishes nothing: they are left on the run,
+# A pushed version tag builds the game, Rebirth, for Windows, Linux and Android and publishes the builds as one release.
+# Every branch is released by this workflow, whichever layout it has (release.py layout): the old one, the game in godot/,
+# built with Godot's official editor; or the new one, the game in Game/ and its diagnostics in Diagnostic/, built with our
+# own editor (EDITOR_RELEASE), which reads each project's resource folders and is the one its C# packages are made for. Started by hand it builds the same three artifacts and publishes nothing: they are left on the run,
 # for trying a build before it is tagged.
 #
 # Pushes to main that change what a build fetches, and a weekly run, build it too and publish nothing: they keep the
@@ -17,6 +19,8 @@ on:
       - '**/*.csproj'
       - 'godot/packages/**'
       - 'godot/NuGet.config'
+      - 'Game/packages/**'
+      - 'NuGet.config'
       - '.github/workflows/tools/**'
       - '.github/workflows/release.yml'
   schedule:
@@ -25,6 +29,10 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # Our editor and its C# packages, the release of our fork the new layout is built with (docs/releases.md).
+  EDITOR_RELEASE: rebirth-4.7.2-editor-6
 
 concurrency:
   group: release-${{ github.ref }}
@@ -71,6 +79,10 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read the layout of what is released
+        run: |
+          python .github/workflows/tools/release.py layout
+          if ($LASTEXITCODE) { throw "layout failed with $LASTEXITCODE" }
       # The SDK goes into a folder of its own, kept between runs, rather than being downloaded each time.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -85,7 +97,7 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**') }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**', 'NuGet.config', 'Game/packages/**') }}
           restore-keys: nuget-${{ runner.os }}-
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -120,46 +132,77 @@ jobs:
           New-Item -ItemType Directory -Force (Split-Path $installed) | Out-Null
           Move-Item (Join-Path $env:RUNNER_TEMP 'templates\templates') $installed
           # The Windows game runs on our template, whose file dialog is modal (#4864). See docs/releases.md.
-          python .github/workflows/tools/release.py fetch-template windows godot/.rebirth-engine
+          python .github/workflows/tools/release.py fetch-template windows "$env:GAME_DIR/.rebirth-engine"
           if ($LASTEXITCODE) { throw "fetch-template windows failed with $LASTEXITCODE" }
-          $godot = Get-ChildItem (Join-Path $env:RUNNER_TEMP 'godot') -Recurse -Filter 'Godot_v*_mono_win64_console.exe' | Select-Object -First 1
+          if ($env:NEW_LAYOUT -eq 'true') {
+            # The Windows diagnostic's own build runs on it too.
+            python .github/workflows/tools/release.py fetch-template windows Diagnostic/Windows/.rebirth-engine
+            if ($LASTEXITCODE) { throw "fetch-template windows failed with $LASTEXITCODE" }
+            # Our editor, checked against the sums its release keeps.
+            $ours = Join-Path $env:RUNNER_TEMP 'rebirth-editor'
+            gh release download $env:EDITOR_RELEASE --repo MrJackSpade/godot --pattern 'rebirth_editor_windows_x86_64.zip' --pattern 'SHA256SUMS.txt' --dir $ours
+            if ($LASTEXITCODE) { throw "the editor's download failed with $LASTEXITCODE" }
+            $expected = (Get-Content (Join-Path $ours 'SHA256SUMS.txt') | Where-Object { $_ -match '  rebirth_editor_windows_x86_64\.zip$' } | ForEach-Object { ($_ -split '\s+')[0] })
+            $actual = (Get-FileHash -Algorithm SHA256 (Join-Path $ours 'rebirth_editor_windows_x86_64.zip')).Hash.ToLowerInvariant()
+            if (@($expected).Count -ne 1 -or $actual -ne $expected) { throw "Our editor's zip has the SHA-256 $actual, not $expected." }
+            Expand-Archive (Join-Path $ours 'rebirth_editor_windows_x86_64.zip') $ours
+            $godot = Get-Item (Join-Path $ours 'rebirth_editor_windows_x86_64\godot.windows.editor.x86_64.mono.console.exe')
+          } else {
+            $godot = Get-ChildItem (Join-Path $env:RUNNER_TEMP 'godot') -Recurse -Filter 'Godot_v*_mono_win64_console.exe' | Select-Object -First 1
+          }
           if (-not $godot) { throw 'The Godot editor was not found in its zip.' }
           "GODOT=$($godot.FullName)" | Add-Content $env:GITHUB_ENV
       - name: Build the game and import the project
         run: |
           $ErrorActionPreference = 'Stop'
-          python .github/workflows/tools/release.py stamp-version godot/project.godot $env:RELEASE_VERSION
+          python .github/workflows/tools/release.py stamp-version "$env:GAME_DIR/project.godot" $env:RELEASE_VERSION
           if ($LASTEXITCODE) { throw "stamp-version failed with $LASTEXITCODE" }
-          dotnet build godot/Engine.csproj --configuration Debug --nologo
+          dotnet build "$env:GAME_DIR/Engine.csproj" --configuration Debug --nologo
           if ($LASTEXITCODE) { throw "dotnet build failed with $LASTEXITCODE" }
-          & $env:GODOT --headless --path godot --import
+          & $env:GODOT --headless --path $env:GAME_DIR --import
           if ($LASTEXITCODE) { throw "the import failed with $LASTEXITCODE" }
       - name: Export Rebirth for Windows
         run: |
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force out/rebirth-windows | Out-Null
-          python .github/workflows/tools/release.py stamp-windows godot/export_presets.cfg $env:RELEASE_VERSION $env:RELEASE_CODE
+          python .github/workflows/tools/release.py stamp-windows "$env:GAME_DIR/export_presets.cfg" $env:RELEASE_VERSION $env:RELEASE_CODE
           if ($LASTEXITCODE) { throw "stamp-windows failed with $LASTEXITCODE" }
-          & $env:GODOT --headless --path godot --export-release "Windows Desktop" "$PWD/out/rebirth-windows/SuperMetroidRebirth.exe"
+          & $env:GODOT --headless --path $env:GAME_DIR --export-release "Windows Desktop" "$PWD/out/rebirth-windows/SuperMetroidRebirth.exe"
           if ($LASTEXITCODE) { throw "the Windows export failed with $LASTEXITCODE" }
           if (-not (Test-Path out/rebirth-windows/SuperMetroidRebirth.exe)) { throw 'The Windows export made no game.' }
           # The program that makes the game's assets from the player's own ROM goes beside the game, compiled ahead of time.
-          dotnet publish extractor/SuperMetroid.RebirthAssets -c Release -r win-x64 -p:Version=$env:RELEASE_VERSION -o out/rebirth-assets-tool
+          dotnet publish $env:ASSETS_PROJECT -c Release -r win-x64 -p:Version=$env:RELEASE_VERSION -o out/rebirth-assets-tool
           if ($LASTEXITCODE) { throw "the asset maker's publish failed with $LASTEXITCODE" }
           Copy-Item out/rebirth-assets-tool/SuperMetroidRebirthAssets.exe out/rebirth-windows/
-          # The frame-time diagnostic goes beside the game too: it starts the player's own copy with --diagnose (#4907).
-          dotnet publish diagnostic/SuperMetroid.RebirthDiagnostic -c Release -r win-x64 -p:Version=$env:RELEASE_VERSION -o out/rebirth-diagnostic
+          # The frame-time diagnostic goes beside the game too (#4907): in the old layout it starts the player's own copy
+          # with --diagnose; in the new it starts the diagnostic's own build of the game, exported beside it.
+          dotnet publish $env:DIAGNOSTIC_PROJECT -c Release -r win-x64 -p:Version=$env:RELEASE_VERSION -o out/rebirth-diagnostic
           if ($LASTEXITCODE) { throw "the diagnostic's publish failed with $LASTEXITCODE" }
           Copy-Item out/rebirth-diagnostic/SuperMetroidRebirthDiagnostic.exe out/rebirth-windows/
-          Copy-Item godot/REBIRTH-SETUP.md out/rebirth-windows/
+          if ($env:NEW_LAYOUT -eq 'true') {
+            # Its project names the game's assets folder, which a release never has: it is made, empty.
+            New-Item -ItemType Directory -Force Game/assets | Out-Null
+            python .github/workflows/tools/release.py stamp-version Diagnostic/Windows/project.godot $env:RELEASE_VERSION diagnostic
+            if ($LASTEXITCODE) { throw "stamp-version failed with $LASTEXITCODE" }
+            python .github/workflows/tools/release.py stamp-windows Diagnostic/Windows/export_presets.cfg $env:RELEASE_VERSION $env:RELEASE_CODE
+            if ($LASTEXITCODE) { throw "stamp-windows failed with $LASTEXITCODE" }
+            dotnet build Diagnostic/Windows/WindowsDiagnostic.csproj --configuration Debug --nologo
+            if ($LASTEXITCODE) { throw "the diagnostic's build failed with $LASTEXITCODE" }
+            & $env:GODOT --headless --path Diagnostic/Windows --import
+            if ($LASTEXITCODE) { throw "the diagnostic's import failed with $LASTEXITCODE" }
+            & $env:GODOT --headless --path Diagnostic/Windows --export-release "Windows Diagnostic" "$PWD/out/rebirth-windows/SuperMetroidRebirthDemos.exe"
+            if ($LASTEXITCODE) { throw "the diagnostic's export failed with $LASTEXITCODE" }
+            if (-not (Test-Path out/rebirth-windows/SuperMetroidRebirthDemos.exe)) { throw "The diagnostic's export made no build." }
+          }
+          Copy-Item "$env:GAME_DIR/REBIRTH-SETUP.md" out/rebirth-windows/
           # The fonts' credits go beside the game, as their license asks.
-          Copy-Item godot/CREDITS.md out/rebirth-windows/
+          Copy-Item "$env:GAME_DIR/CREDITS.md" out/rebirth-windows/
           # RecompLauncher reads how to start the game from the top of its zip (#4669).
-          Copy-Item godot/recomplauncher.json out/rebirth-windows/
+          Copy-Item "$env:GAME_DIR/recomplauncher.json" out/rebirth-windows/
           python .github/workflows/tools/release.py package-rebirth-windows out/rebirth-windows out/artifacts
           if ($LASTEXITCODE) { throw "package-rebirth-windows failed with $LASTEXITCODE" }
           # The compiled game's symbols, which the zip does not carry, kept beside it as their own asset (#4950).
-          python .github/workflows/tools/release.py package-symbols windows godot/.godot/mono/temp/bin/ExportRelease/win-x64/native/Engine.pdb out/artifacts
+          python .github/workflows/tools/release.py package-symbols windows "$env:GAME_DIR/.godot/mono/temp/bin/ExportRelease/win-x64/native/Engine.pdb" out/artifacts
           if ($LASTEXITCODE) { throw "package-symbols windows failed with $LASTEXITCODE" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -188,6 +231,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read the layout of what is released
+        run: python3 .github/workflows/tools/release.py layout
       # The SDK goes into a folder of its own, kept between runs, rather than being downloaded each time.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -202,7 +247,7 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}${{ matrix.cache }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**') }}
+          key: nuget-${{ runner.os }}${{ matrix.cache }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**', 'NuGet.config', 'Game/packages/**') }}
           restore-keys: nuget-${{ runner.os }}${{ matrix.cache }}-
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -226,26 +271,36 @@ jobs:
           unzip -q "$templates" -d "$RUNNER_TEMP/templates"
           mkdir -p ~/.local/share/godot/export_templates
           mv "$RUNNER_TEMP/templates/templates" ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"
-          godot="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*_mono_linux.${{ matrix.machine }}')"
+          if [ "$NEW_LAYOUT" = true ]; then
+            # Our editor, checked against the sums its release keeps.
+            ours="$RUNNER_TEMP/rebirth-editor"
+            gh release download "$EDITOR_RELEASE" --repo MrJackSpade/godot --pattern 'rebirth_editor_linux_${{ matrix.machine }}.zip' --pattern SHA256SUMS.txt --dir "$ours"
+            (cd "$ours" && grep -F '  rebirth_editor_linux_${{ matrix.machine }}.zip' SHA256SUMS.txt | sha256sum --check)
+            unzip -q "$ours/rebirth_editor_linux_${{ matrix.machine }}.zip" -d "$ours"
+            godot="$ours/rebirth_editor_linux_${{ matrix.machine }}/godot.linuxbsd.editor.${{ matrix.machine }}.mono"
+            chmod +x "$godot"
+          else
+            godot="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*_mono_linux.${{ matrix.machine }}')"
+          fi
           [ -x "$godot" ]
           echo "GODOT=$godot" >> "$GITHUB_ENV"
       - name: Build the game and import the project
         run: |
           set -euo pipefail
-          python3 .github/workflows/tools/release.py stamp-version godot/project.godot "$RELEASE_VERSION"
-          dotnet build godot/Engine.csproj --configuration Debug --nologo
-          "$GODOT" --headless --path godot --import
+          python3 .github/workflows/tools/release.py stamp-version "$GAME_DIR/project.godot" "$RELEASE_VERSION"
+          dotnet build "$GAME_DIR/Engine.csproj" --configuration Debug --nologo
+          "$GODOT" --headless --path "$GAME_DIR" --import
       - name: Export Rebirth for Linux
         run: |
           set -euo pipefail
           # The Linux game runs on our template, whose SDL lets go of a removed controller (#4946). See docs/releases.md.
-          python3 .github/workflows/tools/release.py fetch-template ${{ matrix.template }} godot/.rebirth-engine
+          python3 .github/workflows/tools/release.py fetch-template ${{ matrix.template }} "$GAME_DIR/.rebirth-engine"
           mkdir -p out/rebirth-linux
-          "$GODOT" --headless --path godot --export-release "${{ matrix.preset }}" "$PWD/out/rebirth-linux/SuperMetroidRebirth.${{ matrix.machine }}"
+          "$GODOT" --headless --path "$GAME_DIR" --export-release "${{ matrix.preset }}" "$PWD/out/rebirth-linux/SuperMetroidRebirth.${{ matrix.machine }}"
           [ -s out/rebirth-linux/SuperMetroidRebirth.${{ matrix.machine }} ]
-          dotnet publish extractor/SuperMetroid.RebirthAssets -c Release -r ${{ matrix.runtime }} -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool-linux
+          dotnet publish "$ASSETS_PROJECT" -c Release -r ${{ matrix.runtime }} -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool-linux
           cp out/rebirth-assets-tool-linux/SuperMetroidRebirthAssets out/rebirth-linux/
-          cp godot/REBIRTH-SETUP.md godot/CREDITS.md out/rebirth-linux/
+          cp "$GAME_DIR/REBIRTH-SETUP.md" "$GAME_DIR/CREDITS.md" out/rebirth-linux/
           python3 .github/workflows/tools/release.py package-rebirth-linux-${{ matrix.machine }} out/rebirth-linux out/artifacts
           sudo apt-get install -y -q squashfs-tools
           python3 .github/workflows/tools/release.py package-rebirth-appimage-${{ matrix.machine }} out/rebirth-linux out/artifacts
@@ -282,6 +337,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read the layout of what is released
+        run: python .github/workflows/tools/release.py layout
       # The SDK goes into a folder of its own, kept between runs, rather than being downloaded each time.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -297,7 +354,7 @@ jobs:
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**') }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'godot/NuGet.config', 'godot/packages/**', 'NuGet.config', 'Game/packages/**') }}
           restore-keys: nuget-${{ runner.os }}-
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
@@ -334,15 +391,25 @@ jobs:
           # The editor is told where Java and the Android SDK are, as its settings screen would be.
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' \
             "$JAVA_HOME" "$ANDROID_HOME" > ~/.config/godot/editor_settings-4.7.tres
-          godot="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*_mono_linux.x86_64')"
+          if [ "$NEW_LAYOUT" = true ]; then
+            # Our editor, checked against the sums its release keeps.
+            ours="$RUNNER_TEMP/rebirth-editor"
+            gh release download "$EDITOR_RELEASE" --repo MrJackSpade/godot --pattern rebirth_editor_linux_x86_64.zip --pattern SHA256SUMS.txt --dir "$ours"
+            (cd "$ours" && grep -F '  rebirth_editor_linux_x86_64.zip' SHA256SUMS.txt | sha256sum --check)
+            unzip -q "$ours/rebirth_editor_linux_x86_64.zip" -d "$ours"
+            godot="$ours/rebirth_editor_linux_x86_64/godot.linuxbsd.editor.x86_64.mono"
+            chmod +x "$godot"
+          else
+            godot="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*_mono_linux.x86_64')"
+          fi
           [ -x "$godot" ]
           echo "GODOT=$godot" >> "$GITHUB_ENV"
       - name: Build the game and import the project
         run: |
           set -euo pipefail
-          python .github/workflows/tools/release.py stamp-version godot/project.godot "$RELEASE_VERSION"
-          dotnet build godot/Engine.csproj --configuration Debug --nologo
-          "$GODOT" --headless --path godot --import
+          python .github/workflows/tools/release.py stamp-version "$GAME_DIR/project.godot" "$RELEASE_VERSION"
+          dotnet build "$GAME_DIR/Engine.csproj" --configuration Debug --nologo
+          "$GODOT" --headless --path "$GAME_DIR" --import
       - name: Export Rebirth for Android and sign it
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -352,11 +419,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python .github/workflows/tools/release.py stamp-android godot/export_presets.cfg "$RELEASE_VERSION" "$RELEASE_CODE"
+          python .github/workflows/tools/release.py stamp-android "$GAME_DIR/export_presets.cfg" "$RELEASE_VERSION" "$RELEASE_CODE"
           # The Android game runs on our own build of Godot's engine, without what it does not use (#4818): fetched from
           # our fork's release, checked, and swapped into the Android build template. See docs/releases.md.
           python .github/workflows/tools/release.py prepare-android-template \
-            ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"/android_source.zip out/engine godot/.rebirth-engine/android_source.zip
+            ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"/android_source.zip out/engine "$GAME_DIR/.rebirth-engine/android_source.zip"
           # The Android game is compiled ahead of time (#4778), linked by the Android NDK's clang from the PATH.
           ndk_bin="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
           [ -x "$ndk_bin/clang" ]
@@ -378,17 +445,31 @@ jobs:
           follower=$!
           trap 'kill -- -"$follower" 2>/dev/null || true' EXIT
           # Exported by Godot's gradle build, from the build template installed with it (#4778).
-          "$GODOT" --headless --path godot --install-android-build-template --export-release "Android" "$PWD/out/rebirth-android/unsigned.apk"
+          "$GODOT" --headless --path "$GAME_DIR" --install-android-build-template --export-release "Android" "$PWD/out/rebirth-android/unsigned.apk"
           [ -s out/rebirth-android/unsigned.apk ]
           python .github/workflows/tools/release.py sign-android out/rebirth-android/unsigned.apk out/rebirth-android/signed.apk
           python .github/workflows/tools/release.py package-rebirth-android out/rebirth-android/signed.apk out/artifacts
-          # The frame-time diagnostic is an app of its own beside the game (#4942), signed with the same key.
-          python .github/workflows/tools/build_android_diagnostic.py "$RELEASE_VERSION" "$RELEASE_CODE" out/rebirth-android/diagnostic-unsigned.apk
+          # The frame-time diagnostic is an app of its own beside the game (#4942), signed with the same key: in the old
+          # layout plain Java, in the new a Godot project of its own on the game's engine.
+          if [ "$NEW_LAYOUT" = true ]; then
+            # Its project names the game's assets folder, which a release never has: it is made, empty.
+            mkdir -p Game/assets
+            python .github/workflows/tools/release.py stamp-android Diagnostic/Android/export_presets.cfg "$RELEASE_VERSION" "$RELEASE_CODE" "Android Diagnostic"
+            python .github/workflows/tools/release.py stamp-version Diagnostic/Android/project.godot "$RELEASE_VERSION" diagnostic
+            python .github/workflows/tools/release.py prepare-android-template \
+              ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"/android_source.zip out/engine-diagnostic Diagnostic/Android/.rebirth-engine/android_source.zip
+            dotnet build Diagnostic/Android/AndroidDiagnostic.csproj --configuration Debug --nologo
+            "$GODOT" --headless --path Diagnostic/Android --import
+            "$GODOT" --headless --path Diagnostic/Android --install-android-build-template --export-release "Android Diagnostic" "$PWD/out/rebirth-android/diagnostic-unsigned.apk"
+            [ -s out/rebirth-android/diagnostic-unsigned.apk ]
+          else
+            python .github/workflows/tools/build_android_diagnostic.py "$RELEASE_VERSION" "$RELEASE_CODE" out/rebirth-android/diagnostic-unsigned.apk
+          fi
           python .github/workflows/tools/release.py sign-android out/rebirth-android/diagnostic-unsigned.apk out/rebirth-android/diagnostic.apk
           python .github/workflows/tools/release.py package-rebirth-android-diagnostic out/rebirth-android/diagnostic.apk out/artifacts
           # The compiled game's symbols, which the APK no longer carries (#4816), kept beside it as their own asset.
           python .github/workflows/tools/release.py package-symbols android \
-            godot/.godot/mono/temp/bin/ExportRelease/linux-bionic-arm64/native/Engine.so.dbg out/artifacts
+            "$GAME_DIR/.godot/mono/temp/bin/ExportRelease/linux-bionic-arm64/native/Engine.so.dbg" out/artifacts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: android-release

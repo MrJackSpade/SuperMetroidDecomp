@@ -21,6 +21,19 @@ TAG = re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z]+(?:
 RECEIPT = re.compile(r"\n?<!-- discord-release: (\{[^\n]*\}) -->")
 GUILD_ID = "1547270817312809112"
 
+# The repository: this file is in its .github/workflows/tools.
+REPOSITORY = Path(__file__).resolve().parents[3]
+# The layout of what is released, as its files have it: the one main has had since the game's five projects (the game in
+# Game/, its tools in Tools/, the diagnostics in Diagnostic/), or the one the release branches cut before keep (godot/,
+# tools/, diagnostic/android). Every branch is released by these tools.
+NEW_LAYOUT = (REPOSITORY / "Game" / "project.godot").is_file()
+GAME = REPOSITORY / ("Game" if NEW_LAYOUT else "godot")
+
+
+def tool_folder(old, new):
+    # The folder of the repository's tools named `new` in the new layout, `old` in the old.
+    return REPOSITORY / "Tools" / new if NEW_LAYOUT else REPOSITORY / "tools" / old
+
 
 def version(tag):
     if not TAG.fullmatch(tag):
@@ -93,7 +106,7 @@ def check_tarball(path):
                 raise ValueError(f"Release archive is missing {program}.")
 
 
-# The builds a release carries of the game, Rebirth, the Godot game under godot/.
+# The builds a release carries of the game, Rebirth, the Godot game (GAME).
 ARTIFACTS = {
     "rebirth-windows": "SuperMetroid-Rebirth-windows-x64.zip",
     "rebirth-linux-x86_64": "SuperMetroid-Rebirth-linux-x86_64.tar.gz",
@@ -118,6 +131,9 @@ ANDROID_PUBLISHED = "assets/.godot/mono/publish/"
 REBIRTH_WINDOWS_FILES = ("SuperMetroidRebirth.exe", "SuperMetroidRebirthAssets.exe", "SuperMetroidRebirthDiagnostic.exe",
                          "REBIRTH-SETUP.md", "CREDITS.md",
                          "recomplauncher.json")
+# In the new layout the Windows diagnostic's launcher starts the diagnostic's own build of the game, shipped beside it.
+if NEW_LAYOUT:
+    REBIRTH_WINDOWS_FILES += ("SuperMetroidRebirthDemos.exe",)
 # What each of Rebirth's computer builds must carry.
 REBIRTH_DESKTOP_FILES = {"rebirth-windows": REBIRTH_WINDOWS_FILES} | {
     f"rebirth-{kind}-{machine}": (*linux_programs(machine), "REBIRTH-SETUP.md", "CREDITS.md")
@@ -161,14 +177,12 @@ def tar_folder(source, target, files):
 
 # An AppImage's runtime, the program it begins with, which mounts the files packed after it and runs their AppRun: the
 # AppImage project's own, a release that does not change, checked against the sums the repository keeps
-# (tools/appimage/runtime.sha256). Per machine, as it names them. See docs/releases.md.
+# (the tools' AppImage folder, runtime.sha256). Per machine, as it names them. See docs/releases.md.
 APPIMAGE_RUNTIME_REPO = "AppImage/type2-runtime"
 APPIMAGE_RUNTIME_RELEASE = "20251108"
 APPIMAGE_RUNTIMES = {"x86_64": "runtime-x86_64", "arm64": "runtime-aarch64"}
-# The repository: this file is in its .github/workflows/tools.
-REPOSITORY = Path(__file__).resolve().parents[3]
-APPIMAGE_FOLDER = REPOSITORY / "tools" / "appimage"
-APPIMAGE_ICON = REPOSITORY / "godot/game/icon/launcher_192.png"
+APPIMAGE_FOLDER = tool_folder("appimage", "AppImage")
+APPIMAGE_ICON = GAME / "game/icon/launcher_192.png"
 
 
 def appimage_runtime(machine, folder):
@@ -184,7 +198,7 @@ def appimage_runtime(machine, folder):
 
 def lay_out_appimage(source, files, machine, folder):
     # The files an AppImage packs (#4966): the game's in a folder of their own, what tells one build's from another's, the
-    # program that lays them out beside the AppImage and runs them (tools/appimage/AppRun), and what a desktop shows of it.
+    # program that lays them out beside the AppImage and runs them (AppRun, in APPIMAGE_FOLDER), and what a desktop shows of it.
     programs = linux_programs(machine)
     game = folder / "game"
     told = hashlib.sha256()
@@ -279,18 +293,19 @@ def package_symbols(build, source, output):
 
 
 # The Android game runs on our own build of Godot's engine (#4818): the release of our fork, MrJackSpade/godot, built
-# with the build profile the game's repository writes (tools/android-engine/BuildProfile.cs), its files checked
-# against tools/android-engine/engine.sha256. See docs/releases.md.
+# with the build profile the game's repository writes (BuildProfile.cs in ANDROID_ENGINE_FOLDER), its files checked
+# against engine.sha256 there. See docs/releases.md.
 ANDROID_ENGINE_REPO = "MrJackSpade/godot"
 ANDROID_ENGINE_RELEASE = "rebirth-4.7.2-android-engine-10"
-ANDROID_ENGINE_FOLDER = REPOSITORY / "tools" / "android-engine"
+ANDROID_ENGINE_FOLDER = tool_folder("android-engine", "AndroidEngine")
 ANDROID_ENGINE_PROFILE = "rebirth.gdbuild"
 ANDROID_ENGINE_PACKAGE = "libs/release/godot-lib.template_release.aar"
 ANDROID_ENGINE_LIBRARIES = ("libgodot_android.so", "libc++_shared.so")
 
 
 # The desktop games run on our own builds of Godot's C# release templates, releases of our fork, MrJackSpade/godot,
-# each checked against the sum the repository keeps (tools/<system>-template/template.sha256). See docs/releases.md.
+# each checked against the sum the repository keeps (template.sha256 in the system's template folder of the tools). See
+# docs/releases.md.
 # Windows (#4864), from rebirth-4.7.2-windows-template: its native file dialog is modal to the window that opened it,
 # its OpenGL 2D renderer gives a material's textures units of their own (#4918), and SDL lets go of a removed controller
 # (#4754). Linux (#4946, for ARM64 #4810), from rebirth-4.7.2-linux-template: SDL lets go of a removed controller (#4754).
@@ -301,15 +316,19 @@ DESKTOP_TEMPLATES = {
 }
 
 
+# The folder of each system's template sum among the tools, in the new layout.
+TEMPLATE_FOLDERS = {"windows": "WindowsTemplate", "linux": "LinuxTemplate", "linux-arm64": "LinuxArm64Template"}
+
+
 def fetch_template(system, folder):
-    # Downloads the template of `system` (windows, linux or linux-arm64) into `folder`, the game's godot/.rebirth-engine, whose file
+    # Downloads the template of `system` (windows, linux or linux-arm64) into `folder`, a project's .rebirth-engine, whose file
     # the system's preset names as its release template (export_presets.cfg), and checks it against the sum the
     # repository keeps. Without it the system's export fails: it is never built on Godot's own template.
     release, file = DESKTOP_TEMPLATES[system]
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     gh("release", "download", release, "--repo", ANDROID_ENGINE_REPO, "--pattern", file, "--dir", str(folder), "--clobber")
-    sums = REPOSITORY / "tools" / f"{system}-template" / "template.sha256"
+    sums = tool_folder(f"{system}-template", TEMPLATE_FOLDERS[system]) / "template.sha256"
     expected = sums.read_text(encoding="utf-8").split()[0]
     digest = hashlib.sha256((folder / file).read_bytes()).hexdigest()
     if digest != expected:
@@ -319,10 +338,10 @@ def fetch_template(system, folder):
 
 # The Android game's Gradle build runs offline, from every dependency its export uses and Gradle's own distribution, as
 # our fork's workflow fetched them once from an empty Gradle home (rebirth_android_gradle.yml): a release never asks
-# Maven Central, whose rate limit (429) failed one. The archive is checked against tools/android-gradle/gradle.sha256.
+# Maven Central, whose rate limit (429) failed one. The archive is checked against gradle.sha256 in ANDROID_GRADLE_FOLDER.
 # See docs/releases.md.
 ANDROID_GRADLE_RELEASE = "rebirth-gradle-4.7.2-1"
-ANDROID_GRADLE_FOLDER = REPOSITORY / "tools" / "android-gradle"
+ANDROID_GRADLE_FOLDER = tool_folder("android-gradle", "AndroidGradle")
 ANDROID_GRADLE_ARCHIVE = "android-gradle.tar.gz"
 # Put in the Gradle home's init.d, it has every build there run offline.
 ANDROID_GRADLE_OFFLINE = "// Every build runs offline, from the dependencies the release unpacked here (.github/workflows/tools/release.py).\ngradle.startParameter.offline = true\n"
@@ -376,7 +395,7 @@ def fetch_android_engine(folder):
         if sums.get(name) != digest:
             raise ValueError(f"{ANDROID_ENGINE_RELEASE}'s {name} has the SHA-256 {digest}, not the {sums.get(name)} that engine.sha256 keeps.")
     if (folder / ANDROID_ENGINE_PROFILE).read_bytes() != (ANDROID_ENGINE_FOLDER / ANDROID_ENGINE_PROFILE).read_bytes():
-        raise ValueError(f"{ANDROID_ENGINE_RELEASE} was built with another profile than tools/android-engine/{ANDROID_ENGINE_PROFILE}.")
+        raise ValueError(f"{ANDROID_ENGINE_RELEASE} was built with another profile than {ANDROID_ENGINE_FOLDER / ANDROID_ENGINE_PROFILE}.")
     print(f"Android engine {ANDROID_ENGINE_RELEASE} fetched and checked: {', '.join(names)}")
 
 
@@ -437,7 +456,7 @@ def launch_one_game(template):
 
 def prepare_android_template(source, folder, out):
     # Godot's Android build template `source` with our engine in it, written to `out`, the game's
-    # godot/.rebirth-engine/android_source.zip, which the Android presets name as their source template
+    # .rebirth-engine/android_source.zip of the project exported, which its Android presets name as their source template
     # (export_presets.cfg). Without it the Android export fails: it is never built on Godot's own engine.
     fetch_android_engine(folder)
     out = Path(out)
@@ -454,7 +473,7 @@ def prepare_android_template(source, folder, out):
 
 # An unstable build (vX.Y.Z-unstable.N, the one prerelease a tag may be) is an Android app of its own, so that a player
 # has it beside the full release: its own package, its name, and its icon in blue, the same design with its hues turned
-# half way round (godot/game/icon/*_unstable.png).
+# half way round (the game's game/icon/*_unstable.png).
 UNSTABLE_PACKAGE = "org.supermetroid.rebirth.unstable"
 UNSTABLE_NAME = "Rebirth Unstable"
 UNSTABLE_ICONS = {
@@ -469,29 +488,30 @@ def is_unstable(version_name):
     return match is not None and match.group(4) is not None
 
 
-def stamp_android(presets, version_name, code):
-    # The Android package's version is the release's: Android takes an update only with a higher code. Only the game's
-    # own preset, "Android", is stamped: the movie's ("Android Movie", #4815) is never released. An unstable build is
-    # stamped as an app of its own beside the full release.
+def stamp_android(presets, version_name, code, preset="Android"):
+    # The Android package's version is the release's: Android takes an update only with a higher code. The game's own
+    # preset, "Android", is stamped, and in the new layout the diagnostic's, "Android Diagnostic": the movie's ("Android
+    # Movie", #4815) is never released. An unstable build of the game is stamped as an app of its own beside the full
+    # release; the diagnostic is the same app whichever game it is installed beside.
     if not TAG.fullmatch("v" + version_name) or not re.fullmatch(r"[1-9]\d*", code):
         raise ValueError("The Android version must be the release's version and a positive whole code.")
     path = Path(presets)
     text = path.read_text(encoding="utf-8")
-    named = re.search(r'(?m)^\[preset\.(\d+)\]\n(?:(?!\[)[^\n]*\n)*?name="Android"\n', text)
+    named = re.search(rf'(?m)^\[preset\.(\d+)\]\n(?:(?!\[)[^\n]*\n)*?name="{re.escape(preset)}"\n', text)
     if named is None:
-        raise ValueError('The export presets have no preset named "Android".')
+        raise ValueError(f'The export presets have no preset named "{preset}".')
     options = re.search(rf"(?ms)^\[preset\.{named.group(1)}\.options\]\n.*?(?=^\[|\Z)", text)
     if options is None:
-        raise ValueError('The "Android" preset has no options.')
+        raise ValueError(f'The "{preset}" preset has no options.')
     section = options.group(0)
     stamped = [("version/code", code), ("version/name", f'"{version_name}"')]
-    if is_unstable(version_name):
+    if is_unstable(version_name) and preset == "Android":
         stamped += [("package/unique_name", f'"{UNSTABLE_PACKAGE}"'), ("package/name", f'"{UNSTABLE_NAME}"'),
                     *((key, f'"{icon}"') for key, icon in UNSTABLE_ICONS.items())]
     for key, value in stamped:
         section, count = re.subn(rf"(?m)^{re.escape(key)}=.*$", lambda _: f"{key}={value}", section)
         if count != 1:
-            raise ValueError(f'The "Android" preset sets {key} {count} times; exactly once is expected.')
+            raise ValueError(f'The "{preset}" preset sets {key} {count} times; exactly once is expected.')
     path.write_text(text[:options.start()] + section + text[options.end():], encoding="utf-8")
     print(f"Android version {version_name} ({code}){f', as {UNSTABLE_NAME} ({UNSTABLE_PACKAGE})' if is_unstable(version_name) else ''}")
 
@@ -519,8 +539,9 @@ def stamp_windows(presets, version_name, code):
     print(f"Windows version {windows_version}")
 
 
-def stamp_version(project, version_name):
+def stamp_version(project, version_name, kind="game"):
     # The Godot game's version is the release's, which it compares with GitHub's full releases for its title's UPDATE (#4586).
+    # A diagnostic's project (`kind` diagnostic) is stamped with it too, which its report names.
     if not TAG.fullmatch("v" + version_name):
         raise ValueError("The game's version must be the release's version.")
     path = Path(project)
@@ -531,7 +552,7 @@ def stamp_version(project, version_name):
     if count != 1:
         raise ValueError(f"The project names itself {count} times; exactly one [application] config/name is expected.")
     # An unstable build's Android app keeps its log in its own folder, which is named by its own package.
-    if is_unstable(version_name):
+    if is_unstable(version_name) and kind == "game":
         text, count = re.subn(rf"(?m)^(file_logging/log_path\.android=.*/Android/data/){re.escape(STABLE_PACKAGE)}/",
                               lambda m: f"{m.group(1)}{UNSTABLE_PACKAGE}/", text)
         if count != 1:
@@ -725,6 +746,15 @@ def main():
         values = f"tag={tag}\nversion={version(tag)}\ncode={run + int(os.environ['RELEASE_CODE_BASE'])}\n"
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
             output.write(values)
+    elif command == "layout":
+        # The paths of what is released, for the workflow's steps: the game's project, the asset maker's, the Windows
+        # diagnostic's launcher's, and whether the diagnostics are Godot projects of their own (the new layout).
+        values = (f"GAME_DIR={GAME.name}\nNEW_LAYOUT={'true' if NEW_LAYOUT else 'false'}\n"
+                  f"ASSETS_PROJECT={'Extractor/Assets' if NEW_LAYOUT else 'extractor/SuperMetroid.RebirthAssets'}\n"
+                  f"DIAGNOSTIC_PROJECT={'Diagnostic/Diagnostic' if NEW_LAYOUT else 'diagnostic/SuperMetroid.RebirthDiagnostic'}\n")
+        with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+            env.write(values)
+        print(values, end="")
     elif command == "package-symbols":
         package_symbols(*sys.argv[2:])
     elif command.startswith("package-"):

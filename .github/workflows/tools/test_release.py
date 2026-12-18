@@ -32,6 +32,11 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing recomplauncher.json"):
                 release.package("rebirth-windows", source, Path(root) / "out")
             (source / "recomplauncher.json").write_text("{}")
+            # In the new layout the diagnostic's launcher starts the diagnostic's own build, shipped beside it.
+            if release.NEW_LAYOUT:
+                with self.assertRaisesRegex(ValueError, "missing SuperMetroidRebirthDemos.exe"):
+                    release.package("rebirth-windows", source, Path(root) / "out")
+                (source / "SuperMetroidRebirthDemos.exe").write_bytes(b"synthetic diagnostic build")
             release.package("rebirth-windows", source, Path(root) / "out")
             with zipfile.ZipFile(Path(root) / "out/SuperMetroid-Rebirth-windows-x64.zip") as archive:
                 self.assertEqual(sorted(archive.namelist()), sorted(release.REBIRTH_WINDOWS_FILES))
@@ -136,7 +141,7 @@ class ReleaseTests(unittest.TestCase):
                     release.check_archive(path)
 
     def test_recomplauncher_file_starts_a_program_the_rebirth_zip_ships(self):
-        manifest = json.loads((Path(__file__).resolve().parents[3] / "godot/recomplauncher.json").read_text(encoding="utf-8"))
+        manifest = json.loads((release.GAME / "recomplauncher.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["format"], 1)
         self.assertEqual(manifest["start"]["program"], ["SuperMetroidRebirth.exe"])
         self.assertIn(manifest["start"]["program"][0], release.REBIRTH_WINDOWS_FILES)

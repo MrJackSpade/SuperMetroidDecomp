@@ -93,7 +93,7 @@ def check_tarball(path):
                 raise ValueError(f"Release archive is missing {program}.")
 
 
-# The builds a release carries of the game, Rebirth, the Godot game under Game/.
+# The builds a release carries of the game, Rebirth, the Godot game under godot/.
 ARTIFACTS = {
     "rebirth-windows": "SuperMetroid-Rebirth-windows-x64.zip",
     "rebirth-linux-x86_64": "SuperMetroid-Rebirth-linux-x86_64.tar.gz",
@@ -161,14 +161,14 @@ def tar_folder(source, target, files):
 
 # An AppImage's runtime, the program it begins with, which mounts the files packed after it and runs their AppRun: the
 # AppImage project's own, a release that does not change, checked against the sums the repository keeps
-# (Tools/AppImage/runtime.sha256). Per machine, as it names them. See Docs/releases.md.
+# (tools/appimage/runtime.sha256). Per machine, as it names them. See docs/releases.md.
 APPIMAGE_RUNTIME_REPO = "AppImage/type2-runtime"
 APPIMAGE_RUNTIME_RELEASE = "20251108"
 APPIMAGE_RUNTIMES = {"x86_64": "runtime-x86_64", "arm64": "runtime-aarch64"}
 # The repository: this file is in its .github/workflows/tools.
 REPOSITORY = Path(__file__).resolve().parents[3]
-APPIMAGE_FOLDER = REPOSITORY / "Tools" / "AppImage"
-APPIMAGE_ICON = REPOSITORY / "Game/game/icon/launcher_192.png"
+APPIMAGE_FOLDER = REPOSITORY / "tools" / "appimage"
+APPIMAGE_ICON = REPOSITORY / "godot/game/icon/launcher_192.png"
 
 
 def appimage_runtime(machine, folder):
@@ -184,7 +184,7 @@ def appimage_runtime(machine, folder):
 
 def lay_out_appimage(source, files, machine, folder):
     # The files an AppImage packs (#4966): the game's in a folder of their own, what tells one build's from another's, the
-    # program that lays them out beside the AppImage and runs them (Tools/AppImage/AppRun), and what a desktop shows of it.
+    # program that lays them out beside the AppImage and runs them (tools/appimage/AppRun), and what a desktop shows of it.
     programs = linux_programs(machine)
     game = folder / "game"
     told = hashlib.sha256()
@@ -279,18 +279,18 @@ def package_symbols(build, source, output):
 
 
 # The Android game runs on our own build of Godot's engine (#4818): the release of our fork, MrJackSpade/godot, built
-# with the build profile the game's repository writes (Tools/AndroidEngine/BuildProfile.cs), its files checked
-# against Tools/AndroidEngine/engine.sha256. See Docs/releases.md.
+# with the build profile the game's repository writes (tools/android-engine/BuildProfile.cs), its files checked
+# against tools/android-engine/engine.sha256. See docs/releases.md.
 ANDROID_ENGINE_REPO = "MrJackSpade/godot"
 ANDROID_ENGINE_RELEASE = "rebirth-4.7.2-android-engine-10"
-ANDROID_ENGINE_FOLDER = REPOSITORY / "Tools" / "AndroidEngine"
+ANDROID_ENGINE_FOLDER = REPOSITORY / "tools" / "android-engine"
 ANDROID_ENGINE_PROFILE = "rebirth.gdbuild"
 ANDROID_ENGINE_PACKAGE = "libs/release/godot-lib.template_release.aar"
 ANDROID_ENGINE_LIBRARIES = ("libgodot_android.so", "libc++_shared.so")
 
 
 # The desktop games run on our own builds of Godot's C# release templates, releases of our fork, MrJackSpade/godot,
-# each checked against the sum the repository keeps (Tools/<System>Template/template.sha256). See Docs/releases.md.
+# each checked against the sum the repository keeps (tools/<system>-template/template.sha256). See docs/releases.md.
 # Windows (#4864), from rebirth-4.7.2-windows-template: its native file dialog is modal to the window that opened it,
 # its OpenGL 2D renderer gives a material's textures units of their own (#4918), and SDL lets go of a removed controller
 # (#4754). Linux (#4946, for ARM64 #4810), from rebirth-4.7.2-linux-template: SDL lets go of a removed controller (#4754).
@@ -299,19 +299,17 @@ DESKTOP_TEMPLATES = {
     "linux": ("rebirth-4.7.2-linux-template-1", "linux_release.x86_64"),
     "linux-arm64": ("rebirth-4.7.2-linux-template-2", "linux_release.arm64"),
 }
-# The folder of Tools each system's template sum is kept in.
-TEMPLATE_FOLDERS = {"windows": "WindowsTemplate", "linux": "LinuxTemplate", "linux-arm64": "LinuxArm64Template"}
 
 
 def fetch_template(system, folder):
-    # Downloads the template of `system` (windows, linux or linux-arm64) into `folder`, the game's Game/.rebirth-engine, whose file
+    # Downloads the template of `system` (windows, linux or linux-arm64) into `folder`, the game's godot/.rebirth-engine, whose file
     # the system's preset names as its release template (export_presets.cfg), and checks it against the sum the
     # repository keeps. Without it the system's export fails: it is never built on Godot's own template.
     release, file = DESKTOP_TEMPLATES[system]
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     gh("release", "download", release, "--repo", ANDROID_ENGINE_REPO, "--pattern", file, "--dir", str(folder), "--clobber")
-    sums = REPOSITORY / "Tools" / TEMPLATE_FOLDERS[system] / "template.sha256"
+    sums = REPOSITORY / "tools" / f"{system}-template" / "template.sha256"
     expected = sums.read_text(encoding="utf-8").split()[0]
     digest = hashlib.sha256((folder / file).read_bytes()).hexdigest()
     if digest != expected:
@@ -321,10 +319,10 @@ def fetch_template(system, folder):
 
 # The Android game's Gradle build runs offline, from every dependency its export uses and Gradle's own distribution, as
 # our fork's workflow fetched them once from an empty Gradle home (rebirth_android_gradle.yml): a release never asks
-# Maven Central, whose rate limit (429) failed one. The archive is checked against Tools/AndroidGradle/gradle.sha256.
+# Maven Central, whose rate limit (429) failed one. The archive is checked against tools/android-gradle/gradle.sha256.
 # See docs/releases.md.
 ANDROID_GRADLE_RELEASE = "rebirth-gradle-4.7.2-1"
-ANDROID_GRADLE_FOLDER = REPOSITORY / "Tools" / "AndroidGradle"
+ANDROID_GRADLE_FOLDER = REPOSITORY / "tools" / "android-gradle"
 ANDROID_GRADLE_ARCHIVE = "android-gradle.tar.gz"
 # Put in the Gradle home's init.d, it has every build there run offline.
 ANDROID_GRADLE_OFFLINE = "// Every build runs offline, from the dependencies the release unpacked here (.github/workflows/tools/release.py).\ngradle.startParameter.offline = true\n"
@@ -378,7 +376,7 @@ def fetch_android_engine(folder):
         if sums.get(name) != digest:
             raise ValueError(f"{ANDROID_ENGINE_RELEASE}'s {name} has the SHA-256 {digest}, not the {sums.get(name)} that engine.sha256 keeps.")
     if (folder / ANDROID_ENGINE_PROFILE).read_bytes() != (ANDROID_ENGINE_FOLDER / ANDROID_ENGINE_PROFILE).read_bytes():
-        raise ValueError(f"{ANDROID_ENGINE_RELEASE} was built with another profile than Tools/AndroidEngine/{ANDROID_ENGINE_PROFILE}.")
+        raise ValueError(f"{ANDROID_ENGINE_RELEASE} was built with another profile than tools/android-engine/{ANDROID_ENGINE_PROFILE}.")
     print(f"Android engine {ANDROID_ENGINE_RELEASE} fetched and checked: {', '.join(names)}")
 
 
@@ -439,7 +437,7 @@ def launch_one_game(template):
 
 def prepare_android_template(source, folder, out):
     # Godot's Android build template `source` with our engine in it, written to `out`, the game's
-    # Game/.rebirth-engine/android_source.zip, which the Android presets name as their source template
+    # godot/.rebirth-engine/android_source.zip, which the Android presets name as their source template
     # (export_presets.cfg). Without it the Android export fails: it is never built on Godot's own engine.
     fetch_android_engine(folder)
     out = Path(out)
@@ -456,7 +454,7 @@ def prepare_android_template(source, folder, out):
 
 # An unstable build (vX.Y.Z-unstable.N, the one prerelease a tag may be) is an Android app of its own, so that a player
 # has it beside the full release: its own package, its name, and its icon in blue, the same design with its hues turned
-# half way round (Game/game/icon/*_unstable.png).
+# half way round (godot/game/icon/*_unstable.png).
 UNSTABLE_PACKAGE = "org.supermetroid.rebirth.unstable"
 UNSTABLE_NAME = "Rebirth Unstable"
 UNSTABLE_ICONS = {

@@ -11,12 +11,12 @@ from pathlib import Path
 
 # The repository: this file is in its .github/workflows/tools, beside release.py.
 ROOT = Path(__file__).resolve().parents[3]
-HERE = ROOT / "Diagnostic" / "Android"
+HERE = ROOT / "diagnostic" / "android"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from release import android_tool, run_tool  # noqa: E402
 
 PLATFORM = "android-36"
-ICON = ROOT / "Game/game/icon/launcher_192.png"
+ICON = ROOT / "godot/game/icon/launcher_192.png"
 
 
 def build(version, code, out):

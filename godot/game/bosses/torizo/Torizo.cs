@@ -229,9 +229,9 @@ public partial class Torizo : Enemy
     public void ShowLook(string look) => _look = look;
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         static (int From, int Digits) Field(DigitFieldData field) => (field.From, field.Digits);
         _colourings.Clear();
         foreach ((string name, ColourChangeData colours) in Values.Colourings)

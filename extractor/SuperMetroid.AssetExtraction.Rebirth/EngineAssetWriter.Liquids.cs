@@ -271,7 +271,7 @@ public sealed partial class EngineAssetWriter
             // Samus has her own way of moving in each liquid, so none slows her by a share of her speed in air.
             SpeedTimes = 1,
             SpeedOver = 1,
-            SlowingCancelledBy = ["free_in_liquid"],
+            SlowingCancelledBy = [GravitySuit],
             Surface = surface,
             Body = body,
             Blend = BlendName(effect),
@@ -281,7 +281,7 @@ public sealed partial class EngineAssetWriter
         {
             case RoomFxType.Lava:
                 type.DamageHundredths = Hundredths(SamusLiquidDamageDefinitions.Lava);
-                type.DamageCancelledBy = ["lava_protection"];
+                type.DamageCancelledBy = [GravitySuit];
                 type.Splash = SamusParticleFile(SamusParticleKind.LavaSpray);
                 break;
             case RoomFxType.Acid:

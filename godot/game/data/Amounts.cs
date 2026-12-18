@@ -1,7 +1,6 @@
 namespace Game.Data;
 
 /// <summary>The names of the amounts Samus's inventory counts, each with a capacity. Energy is the engine's own.</summary>
-[Engine.Mods.ModNames("Amounts")]
 public static class Amounts
 {
     /// <summary>Energy.</summary>

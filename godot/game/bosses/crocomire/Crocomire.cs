@@ -220,9 +220,9 @@ public partial class Crocomire : Enemy, ILatchable
     public int WallRumble => _dying == Dying.Rumbling ? _rumbleOffset : 0;
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _poses = ColliderPoses.From(Values.Poses, this);
         _partsIn.Clear();
         _mouthIn.Clear();
@@ -707,12 +707,12 @@ public partial class Crocomire : Enemy, ILatchable
     /// </summary>
     private void BlockSamus()
     {
-        Player samus = Room.Player;
+        var samus = (Samus)Room.Player;
         int halfWidth = (Body?.Size.X ?? 0) / 2;
         int edge = Position.X.Whole - halfWidth - samus.BodyRect.Width / 2;
         if (edge >= samus.Position.X.Whole)
             return;
-        ((ITakesHitsRegardless)samus).TakeHitRegardless(new Hit(Values.ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this });
+        samus.TakeHitRegardless(new Hit(Values.ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this });
         samus.Position = new PixelPosition(samus.Position.X.WithWhole(edge), samus.Position.Y);
         ShiftPlayer(PixelOffset.FromWhole(-4, -1));
     }

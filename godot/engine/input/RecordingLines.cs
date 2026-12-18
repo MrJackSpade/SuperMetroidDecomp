@@ -6,7 +6,6 @@ namespace Engine.Input;
 /// </summary>
 [Rebirth.Json.JsonSerializable]
 [Rebirth.Json.JsonLine]
-[Rebirth.Shared.NotForMods("A recording of the player's input.")]
 public sealed partial class RecordingStart
 {
     /// <summary>The form of the recording: 2, <see cref="InputRecording.Form"/>, or the first form, 1.</summary>
@@ -20,9 +19,6 @@ public sealed partial class RecordingStart
 
     /// <summary>The player's files, by their path within the player's folder, each its text; in the form 2.</summary>
     public Dictionary<string, string>? Files { get; set; }
-
-    /// <summary>The mods that change play the session started with, first first; missing in a recording made before they were kept, which is played with none (#4974).</summary>
-    public List<Content.RecordedMod>? Mods { get; set; }
 
     /// <summary>The options file's text, or none; in the first form alone.</summary>
     public string? Options { get; set; }
@@ -38,7 +34,6 @@ public sealed partial class RecordingStart
 /// </summary>
 [Rebirth.Json.JsonSerializable]
 [Rebirth.Json.JsonLine]
-[Rebirth.Shared.NotForMods("A recording of the player's input.")]
 public sealed partial class RecordingLine
 {
     /// <summary>The update, counting from 1.</summary>

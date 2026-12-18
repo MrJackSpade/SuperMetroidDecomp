@@ -83,21 +83,23 @@ public sealed class EquipmentPageChecks
 
         var options = Options.Load(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".json"), ProjectDefinition.Loaded.StandardBindings);
         options.AddMissingControls(ProjectDefinition.Loaded.StandardControls);
+        IReadOnlyList<GameAction> actions = ProjectDefinition.Loaded.AllActions;
+        options.ApplyBindings(actions);
         var devices = new DeviceInputSource();
         try
         {
-            devices.Watch(options);
-            var sampler = new InputSampler(new MappedDevices(devices));
+            devices.Watch(actions, options);
+            var sampler = new InputSampler(devices);
             void Hold(int updates, params Key[] keys)
             {
                 for (int update = 0; update < updates; update++)
                 {
                     foreach (Key key in keys)
                         devices._Input(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = true });
-                    play.Session.Step(sampler.Sample(play.Session.Schemes));
+                    play.Session.Step(sampler.Sample());
                 }
 
-                play.Session.Step(sampler.Sample(play.Session.Schemes));
+                play.Session.Step(sampler.Sample());
             }
 
             void Until(Func<bool> reached, string what)
@@ -106,7 +108,7 @@ public sealed class EquipmentPageChecks
                 {
                     if (update == 2000)
                         throw new CheckFailedException($"{what} did not come.");
-                    play.Session.Step(sampler.Sample(play.Session.Schemes));
+                    play.Session.Step(sampler.Sample());
                 }
             }
 
@@ -116,9 +118,9 @@ public sealed class EquipmentPageChecks
 
             // R, held as the pause screen takes it, turns to the equipment page; right enters the suits at the Morph
             // Ball, and down goes on into the boots.
-            Hold(10, Key.D);
+            Hold(20, Key.D);
             for (int update = 0; update < 120; update++)
-                play.Session.Step(sampler.Sample(play.Session.Schemes));
+                play.Session.Step(sampler.Sample());
             Hold(1, Key.Right);
             Hold(1, Key.Down);
             Hold(1, Key.Left, Key.X);
@@ -167,7 +169,7 @@ public sealed class EquipmentPageChecks
             }
 
             inUse++;
-            play.Step(inUse <= 40 ? [Actions.MenuPageRight] : presses.TryGetValue(inUse, out GameAction[]? pressed) ? pressed : []);
+            play.Step(inUse <= 40 ? [Actions.AngleUp] : presses.TryGetValue(inUse, out GameAction[]? pressed) ? pressed : []);
         }
 
         (string Equipment, int Bit)[] bits =

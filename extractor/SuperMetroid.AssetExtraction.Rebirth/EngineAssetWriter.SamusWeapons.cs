@@ -37,11 +37,11 @@ public sealed partial class EngineAssetWriter
     /// <summary>The pool of places her beams, missiles and a crash's echoes share.</summary>
     private const string ShotPool = "shots";
 
-    /// <summary>The beams that combine, with the ability that fires each in the Godot game and the kind its hit carries.</summary>
-    private static readonly (SamusBeamFlags Beam, string Ability, string Kind)[] SamusBeams =
+    /// <summary>The beams that combine, with the equipment each is in the Godot game and the kind its hit carries.</summary>
+    private static readonly (SamusBeamFlags Beam, string Equipment, string Kind)[] SamusBeams =
     [
-        (SamusBeamFlags.Wave, "wave_shots", "wave"), (SamusBeamFlags.Ice, "ice_shots", "ice"), (SamusBeamFlags.Spazer, "spazer_shots", "spazer"),
-        (SamusBeamFlags.Plasma, "plasma_shots", "plasma"),
+        (SamusBeamFlags.Wave, "wave_beam", "wave"), (SamusBeamFlags.Ice, "ice_beam", "ice"), (SamusBeamFlags.Spazer, "spazer", "spazer"),
+        (SamusBeamFlags.Plasma, "plasma_beam", "plasma"),
     ];
 
     /// <summary>The ways a shot can be launched, as the Godot game names them, with the old direction of each.</summary>
@@ -415,7 +415,6 @@ public sealed partial class EngineAssetWriter
     /// <summary>Writes the beam: every combination she can carry, plain and charged, and the hyper beam.</summary>
     private void WriteSamusBeam()
     {
-        WriteBeamCharacters();
         const SamusBeamCombination plain = SamusBeamCombination.Power;
         static List<string> Kinds(SamusBeamCombination beams, bool charged = false)
         {
@@ -469,7 +468,7 @@ public sealed partial class EngineAssetWriter
             Pool = ShotPool,
             Places = 1,
             ChargeUpdates = BeamChargeDefinitions.FullyChargedCounter,
-            ChargeNeeds = "charge_shots",
+            ChargeNeeds = "charge_beam",
             PartChargeFires = true,
             ChargedDamageTimes = SamusProjectileDamageDefinitions.ChargedBeamDamageMultiplier,
             ChargedKind = "charged",
@@ -483,7 +482,7 @@ public sealed partial class EngineAssetWriter
 
         // Each variant is named by its beams, so that a mod changes one by its name (#4859).
         var variants = new Dictionary<string, WeaponVariantData>();
-        static string Named(List<string> when) => string.Join("_", when.Select(ability => ability[..^"_shots".Length]));
+        static string Named(List<string> when) => string.Join("_", when.Select(equipment => equipment.EndsWith("_beam", StringComparison.Ordinal) ? equipment[..^"_beam".Length] : equipment));
         var variantOf = new Dictionary<SamusBeamCombination, WeaponVariantData>();
         foreach (SamusBeamCombination beams in SamusBeamCombinationKeys.ListedOrder)
         {
@@ -493,10 +492,10 @@ public sealed partial class EngineAssetWriter
                 SamusProjectileCooldowns.Read(beams, BeamShotCooldowns.Shot.HeldFire) != SamusProjectileCooldowns.Read(plain, BeamShotCooldowns.Shot.HeldFire))
                 throw new InvalidDataException($"The {beams} beam waits its own time after a charged or a held shot, which the weapon's one wait for each cannot say.");
             var when = new List<string>();
-            foreach ((SamusBeamFlags beam, string ability, string _) in SamusBeams)
+            foreach ((SamusBeamFlags beam, string equipment, string _) in SamusBeams)
             {
                 if ((beams.Components & beam) != SamusBeamFlags.None)
-                    when.Add(ability);
+                    when.Add(equipment);
             }
 
             var variant = new WeaponVariantData
@@ -529,10 +528,10 @@ public sealed partial class EngineAssetWriter
             if (!variantOf.TryGetValue(standard, out WeaponVariantData? copied))
                 throw new InvalidDataException($"The glitch beam {beams} has no ordinary {standard} beam to stand in for it.");
             var when = new List<string>();
-            foreach ((SamusBeamFlags beam, string ability, string _) in SamusBeams)
+            foreach ((SamusBeamFlags beam, string equipment, string _) in SamusBeams)
             {
                 if ((beams.Components & beam) != SamusBeamFlags.None)
-                    when.Add(ability);
+                    when.Add(equipment);
             }
 
             WeaponVariantData glitch = Copied(copied);
@@ -610,7 +609,7 @@ public sealed partial class EngineAssetWriter
         const SamusBeamCombination hyper = SamusBeamCombination.Plasma, hyperPictured = SamusBeamCombination.PlasmaWave;
         variants.Add("hyper", new WeaponVariantData
         {
-            When = ["hyper_shots", "charge_shots", "wave_shots", "plasma_shots"],
+            When = ["hyper_beam", "charge_beam", "wave_beam", "plasma_beam"],
             Damage = SamusProjectileDamageDefinitions.HyperBeamDamage,
             Kinds = Kinds(hyper, charged: true),
             Cooldown = SamusProjectileCooldownDefinitions.HyperBeamShot,
@@ -805,7 +804,7 @@ public sealed partial class EngineAssetWriter
             // The first bomb is laid whatever the wait: the old game asks about the wait only with a bomb out.
             UnwaitedWithNoneOut = ["bomb"],
             MaxLive = MorphBallBombDefinitions.PlaceCount,
-            Requires = "lay_bombs",
+            Requires = "bombs",
             Scene = "res://game/samus/bomb.tscn",
             Projectile = new()
             {

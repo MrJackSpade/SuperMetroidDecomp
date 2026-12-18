@@ -40,7 +40,7 @@ public sealed class CeresRidleyDeathChecks
         Expect.Equal(CapsuleOnFloor, ridley.Position.Y.Whole + (int)ridley.GetNode<ActorVisual>("Baby").Position.Y);
 
         // She leaves as the elevator has her leave.
-        play.Session.Service<Escape>().Depart("rooms/crateria/landing_site.room", "AtZebesArrival");
+        play.Session.Service<Escape>().Depart("res://game/rooms/crateria/landing_site.tscn", "AtZebesArrival");
         StepUntil(play, MostOfEnding, () => play.Session.Mode is CeresDestruction);
         Expect.True(play.Session.Saves.Read(play.Session.Slot).Facts.Contains(StoryEvents.CeresRidleyKilled));
         GameMode destruction = play.Session.Mode;
@@ -62,7 +62,7 @@ public sealed class CeresRidleyDeathChecks
 
     private static GlitchPlay Begin(bool tasSync)
     {
-        var play = new GlitchPlay("rooms/ceres/ceres_ridley.room", PixelPosition.FromWhole(60, 171), Facing.Right);
+        var play = new GlitchPlay("res://game/rooms/ceres/ceres_ridley.tscn", PixelPosition.FromWhole(60, 171), Facing.Right);
         PlayerSettings.TasSync.Set(play.Session.Options.Settings, tasSync);
         return play;
     }

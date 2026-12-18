@@ -70,9 +70,9 @@ public partial class Puyo : Enemy
     private bool _dropping;
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _hops.Clear();
         foreach ((string name, PuyoHopData hop) in Values.Hops)
             _hops[name] = new HopValues(hop.Height, hop.Across, hop.SearchStep, hop.CurveStep, hop.DropSpeed);

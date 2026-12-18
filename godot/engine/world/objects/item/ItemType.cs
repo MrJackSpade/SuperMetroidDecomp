@@ -11,8 +11,7 @@ namespace Engine.World.Objects;
 /// </code>
 /// With the capacity it raises it gives as much more of the amount, unless "adds" says how much it gives instead or
 /// "fills" has it fill the amount to its new capacity. "switches_off" lists equipment switched off as it is
-/// collected: what cannot be used together with what it grants. "in_shell" may give the "sound" and the "fanfare" of
-/// one held in a shell (<see cref="Item.LiesInShell"/>), each its own where not given.
+/// collected: what cannot be used together with what it grants.
 /// </remarks>
 public sealed class ItemType
 {
@@ -47,19 +46,13 @@ public sealed class ItemType
     public string Timeline { get; private init; } = "";
 
     /// <summary>The music played while its message shows, by name; empty for none.</summary>
-    public string Fanfare { get; private set; } = "";
+    public string Fanfare { get; private init; } = "";
 
     /// <summary>How many updates its message stays up before it can be dismissed.</summary>
     public int MessageHoldUpdates { get; private init; }
 
     /// <summary>The sound of it being collected, by name; empty for none.</summary>
-    public string Sound { get; private set; } = "";
-
-    /// <summary>
-    /// The kind as it is collected from a shell (<see cref="Item.LiesInShell"/>): itself, but for the sound and the
-    /// fanfare its data's "in_shell" gives.
-    /// </summary>
-    public ItemType InShell { get; private set; } = null!;
+    public string Sound { get; private init; } = "";
 
     /// <summary>
     /// The kinds of hit whose strike on the item as it lies raises a room object, which takes one of the room's object
@@ -106,16 +99,6 @@ public sealed class ItemType
             throw new InvalidDataException($"The item {data.Name} expands by a negative amount.");
         if (type.Adds < 0 || type.Adds > type.ExpandsBy)
             throw new InvalidDataException($"The item {data.Name} gives less than nothing, or more than the capacity it raises.");
-        type.InShell = type;
-        if (data.InShell is { } shell)
-        {
-            var inShell = (ItemType)type.MemberwiseClone();
-            inShell.Sound = shell.Sound ?? type.Sound;
-            inShell.Fanfare = shell.Fanfare ?? type.Fanfare;
-            inShell.InShell = inShell;
-            type.InShell = inShell;
-        }
-
         return type;
     }
 }

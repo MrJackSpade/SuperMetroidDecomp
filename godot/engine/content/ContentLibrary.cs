@@ -29,22 +29,17 @@ public sealed class ContentLibrary
     /// </summary>
     /// <exception cref="ArgumentException">The argument names no folder.</exception>
     /// <exception cref="DirectoryNotFoundException">There is no folder where it names.</exception>
-    public static string? AskedFolder(IEnumerable<string> arguments) => AskedFolder(arguments, FolderArgument);
-
-    /// <summary>The folder <paramref name="arguments"/> name after <paramref name="argument"/>, as an absolute path; null when none does.</summary>
-    /// <exception cref="ArgumentException">The argument names no folder.</exception>
-    /// <exception cref="DirectoryNotFoundException">There is no folder where it names.</exception>
-    internal static string? AskedFolder(IEnumerable<string> arguments, string argument)
+    public static string? AskedFolder(IEnumerable<string> arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
-        string? asked = arguments.FirstOrDefault(each => each.StartsWith(argument, StringComparison.Ordinal));
+        string? asked = arguments.FirstOrDefault(argument => argument.StartsWith(FolderArgument, StringComparison.Ordinal));
         if (asked is null)
             return null;
-        string folder = asked[argument.Length..];
+        string folder = asked[FolderArgument.Length..];
         if (folder.Length == 0)
-            throw new ArgumentException($"\"{asked}\" names no folder.");
+            throw new ArgumentException($"\"{asked}\" names no folder to read the assets from.");
         folder = Path.GetFullPath(folder);
-        return Directory.Exists(folder) ? folder : throw new DirectoryNotFoundException($"There is no folder at {folder}, as \"{asked}\" asks.");
+        return Directory.Exists(folder) ? folder : throw new DirectoryNotFoundException($"There is no assets folder at {folder}, as \"{asked}\" asks.");
     }
 
     /// <summary>
@@ -117,23 +112,11 @@ public sealed class ContentLibrary
         /// <summary>Each picture's front part by the picture's name; null for one with none (<see cref="FrontOf"/>).</summary>
         public Dictionary<string, string?> Fronts { get; } = new(StringComparer.Ordinal);
 
-        /// <summary>
-        /// The pictures others are drawn from, read as images as large as their files are, by their names: many pictures share
-        /// a few parts, read once for as long as what is laid over the tree stays (<see cref="DrawnFromParts"/>).
-        /// </summary>
-        public Dictionary<string, Image> Parts { get; } = new(StringComparer.Ordinal);
-
         /// <summary>The folders laid over the tree, first first, as absolute paths; none while none are (<see cref="LayOver"/>).</summary>
         public IReadOnlyList<string> Layers { get; set; } = [];
 
         /// <summary>How many times <see cref="Layers"/> has changed, shared by every library drawn from the one it was laid on.</summary>
         public int Layings { get; set; }
-
-        /// <summary>The scene each definition asked for so far names, by its path (<see cref="SceneOf"/>).</summary>
-        public Dictionary<string, string> DefinedScenes { get; } = new(StringComparer.Ordinal);
-
-        /// <summary>The code of the folders laid over the tree.</summary>
-        public Mods.ModCode Code { get; set; } = new();
     }
 
     /// <summary>
@@ -156,16 +139,12 @@ public sealed class ContentLibrary
     /// </summary>
     public const string GraphicsPlaceholder = "{graphics}";
 
-    /// <summary>
-    /// A library reading the assets tree at <paramref name="rootFolder"/>, an absolute path, over
-    /// <paramref name="own"/>, the project's own data files by their paths (<see cref="OwnFiles"/>); none for a tree
-    /// that is all there is.
-    /// </summary>
-    public ContentLibrary(string rootFolder, IReadOnlyDictionary<string, string>? own = null)
+    /// <summary>A library reading the assets tree at <paramref name="rootFolder"/>, an absolute path.</summary>
+    public ContentLibrary(string rootFolder)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootFolder);
         _root = Path.GetFullPath(rootFolder);
-        _textures = new LoadedPictures { Assets = AssetTree.Of(_root, own ?? new Dictionary<string, string>()) };
+        _textures = new LoadedPictures { Assets = AssetTree.Of(_root) };
     }
 
     private ContentLibrary(ContentLibrary whole, string graphics)
@@ -208,66 +187,8 @@ public sealed class ContentLibrary
         CommandLineFolder.Value ?? InstalledFolder;
 #endif
 
-    /// <summary>The library for the running program, reading <see cref="ProjectFolder"/> over the project's own files.</summary>
-    public static ContentLibrary ForProject() => new(ProjectFolder, OwnFiles.All);
-
-#if TOOLS
-    private static ContentLibrary? _forEditor;
-
-    /// <summary>The library Godot's editor shows the project's scenes from, one for all of them, its own files as they were when it was first asked for or last replaced.</summary>
-    public static ContentLibrary ForEditor => _forEditor ??= new(ProjectFolder, OwnFiles.Read());
-
-    /// <summary>The project's own file at <paramref name="path"/>, with no mod laid over it; null where it has none.</summary>
-    internal string? OwnText(string path) => _textures.Assets.BeneathLayers(path);
-
-    /// <summary>Reads <paramref name="text"/> for the project's own file at <paramref name="path"/> from now on, as it was just saved.</summary>
-    internal void ReplaceOwn(string path, string text)
-    {
-        _textures.Assets = _textures.Assets.WithOwn(path, text).LaidOver(_textures.Layers);
-        _textures.Layings++;
-    }
-#endif
-
-    /// <summary>The world's rooms, the mods' among them, each by its file's path (<see cref="World.RoomBuilder"/>), in order.</summary>
-    public IReadOnlyList<string> Rooms =>
-        [.. FilesWithin(World.RoomBuilder.Folder).Where(file => file.EndsWith(World.RoomBuilder.Ending, StringComparison.Ordinal)).Select(file => $"{World.RoomBuilder.Folder}/{file}")];
-
-    /// <summary>The scene what is defined by the file at <paramref name="definition"/> is made from (<see cref="DefinitionData"/>).</summary>
-    /// <exception cref="ContentException">There is no such file, or it names no scene.</exception>
-    public string SceneOf(string definition)
-    {
-        if (_textures.DefinedScenes.TryGetValue(definition, out string? known))
-            return known;
-        var data = new DefinitionData();
-        ReadData(definition, data.Deserialize);
-        return _textures.DefinedScenes[definition] = data.Scene ?? throw _textures.Assets.Wrong(definition, "", "names no scene, so nothing can be made from it");
-    }
-
-    /// <summary>
-    /// Makes a thing from the definition at <paramref name="definition"/>: its scene, instantiated, and
-    /// <paramref name="forEditing"/> kept being that scene's, so that only what is set on it is its own.
-    /// </summary>
-    /// <exception cref="ContentException">There is no such definition, or it names no scene.</exception>
-    public Node MakeFrom(string definition, bool forEditing = false) =>
-        LoadScene(SceneOf(definition)).Instantiate(forEditing ? PackedScene.GenEditState.Instance : PackedScene.GenEditState.Disabled);
-
-    /// <summary>Makes an enemy from the definition at <paramref name="definition"/>, whose values it reads as it enters a room.</summary>
-    /// <exception cref="ContentException">There is no such definition, or it defines no enemy.</exception>
-    public Actors.Enemy MakeEnemy(string definition)
-    {
-        Node made = MakeFrom(definition);
-        if (made is not Actors.Enemy enemy)
-        {
-            made.Free();
-            throw _textures.Assets.Wrong(definition, "scene", "defines no enemy");
-        }
-
-        enemy.DataFile = definition;
-        return enemy;
-    }
-
-    /// <summary>Every definition of what is made from the scene at <paramref name="scene"/>, by its path, in order.</summary>
-    internal IReadOnlyList<string> DefinitionsOf(string scene) => [.. _textures.Assets.DataHolding(scene).Where(path => SceneOf(path) == scene).Order(StringComparer.Ordinal)];
+    /// <summary>The library for the running program, reading <see cref="ProjectFolder"/>.</summary>
+    public static ContentLibrary ForProject() => new(ProjectFolder);
 
     /// <summary>Whether the assets tree holds a file at <paramref name="path"/>, or a picture by that name, or a folder laid over it does.</summary>
     public bool Has(string path) => Replacement(path) is not null || (IsPicture(path) ? Pictures.Has(ForSet(path)) : _textures.Assets.TryGetFile(ForSet(path), out _));
@@ -287,11 +208,10 @@ public sealed class ContentLibrary
 
     /// <summary>
     /// Lays the folders at <paramref name="folders"/> over the tree as <see cref="LayOver"/> does, their files read again
-    /// though the folders are those laid already: a mod's updated in its folder, or being written, its files saved from an
-    /// editor.
+    /// though the folders are those laid already: a mod's files replaced in its folder, as an update replaces them.
     /// </summary>
     /// <exception cref="DirectoryNotFoundException">A folder is not there.</exception>
-    internal void LayOverChanged(IReadOnlyList<string> folders) => Lay(folders, filesChanged: true);
+    public void LayOverChanged(IReadOnlyList<string> folders) => Lay(folders, filesChanged: true);
 
     private bool Lay(IReadOnlyList<string> folders, bool filesChanged)
     {
@@ -312,12 +232,9 @@ public sealed class ContentLibrary
         _textures.Kept.Clear();
         _textures.Assets = assets;
         _textures.Layers = full;
-        _textures.Code = new Mods.ModCode();
         _textures.RegionMaps.Clear();
         _textures.Maps.Clear();
         _textures.Fronts.Clear();
-        _textures.DefinedScenes.Clear();
-        _textures.Parts.Clear();
         _textures.Layings++;
         return true;
     }
@@ -328,30 +245,6 @@ public sealed class ContentLibrary
     /// changed since.
     /// </summary>
     public int Layings => _textures.Layings;
-
-    /// <summary>
-    /// The functions of the file of code at <paramref name="path"/>, with the mod's code they are part of (#4979): the
-    /// first folder laid over the tree that holds it. The game's own assets hold no code.
-    /// </summary>
-    /// <exception cref="ContentException">No folder laid over the tree holds it.</exception>
-    /// <remarks>A control scheme's code, which a saved game does not keep its mod for, plays nothing else: only with <paramref name="forControls"/> is it given.</remarks>
-    internal (Mods.ModThings Mod, int Module) LoadCode(string path, bool forControls = false)
-    {
-        if (!forControls && path.StartsWith(Input.ControlScheme.Folder + "/", StringComparison.Ordinal))
-            throw new ContentException(path, "is a control scheme's code, and nothing else goes by it.");
-        string file = Replacement(path) ?? throw new ContentException(path, "is a file of code that no mod laid over the assets holds.");
-        return _textures.Code.Load(path, LaidFolderOf(path)!, Path.GetFullPath(file));
-    }
-
-    /// <summary>The failure of the value at <paramref name="at"/> of the data file <paramref name="path"/>, which says where a mod gives it (<see cref="AssetTree.Wrong"/>).</summary>
-    internal ContentException Wrong(string path, string at, string problem, Exception cause) => _textures.Assets.Wrong(ForSet(path), at, problem, cause);
-
-    /// <summary>The folder laid over the tree that <paramref name="path"/>'s file is read from, an absolute path; null where it is the tree's own, or there is none.</summary>
-    internal string? LaidFolderOf(string path) => Replacement(path) is { } file
-        ? _textures.Layers.First(layer => Path.GetFullPath(file).StartsWith(layer + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) : null;
-
-    /// <summary>Lets go of what mods' code was given of things that are gone, as a room and what stood in it go.</summary>
-    internal void LetGoOfGone() => _textures.Code.LetGoOfGone();
 
     /// <summary>The file the first folder laid over the tree that holds one holds for <paramref name="path"/>, as an absolute path, or null where none does.</summary>
     private string? Replacement(string path) =>
@@ -414,28 +307,7 @@ public sealed class ContentLibrary
         }
         catch (Rebirth.Json.JsonReadException exception)
         {
-            throw _textures.Assets.Wrong(ForSet(path), exception.Path, exception.Message, exception);
-        }
-    }
-
-    /// <summary>
-    /// Reads the data file at <paramref name="path"/> through <paramref name="read"/> as the tree has it and then as each
-    /// folder laid over it does, the first over the rest last, each by itself: for what each of them adds to, and not only
-    /// takes the place of, what those beneath it give.
-    /// </summary>
-    /// <exception cref="ContentException">One of them cannot be read.</exception>
-    internal void ReadLayers(string path, Action<Rebirth.Json.JsonObject> read)
-    {
-        foreach ((string text, string? folder) in _textures.Assets.LayersOf(path))
-        {
-            try
-            {
-                read(Rebirth.Json.JsonValue.Parse(text) as Rebirth.Json.JsonObject ?? throw new Rebirth.Json.JsonReadException("", 1, "is not an object"));
-            }
-            catch (Rebirth.Json.JsonReadException wrong)
-            {
-                throw new ContentException(path, wrong.Message, wrong) { InMod = folder is null ? null : new ModPlace(folder, path, wrong.Line) };
-            }
+            throw new ContentException(path, exception.Message, exception);
         }
     }
 
@@ -467,9 +339,6 @@ public sealed class ContentLibrary
             throw new ContentException(path, exception.Message, exception);
         }
     }
-
-    /// <summary>What a file of code a mod holds ends in.</summary>
-    public const string CodeEnding = ".luau";
 
     /// <summary>What a picture's map of regions is named: the picture's own name with this in place of its ending.</summary>
     public const string RegionMapEnding = ".regions.png";
@@ -580,8 +449,7 @@ public sealed class ContentLibrary
     /// packs many pictures into one texture (<see cref="World.TileAtlas"/>) and reads where a tile is drawn. Each is read
     /// once and kept for as long as the library, by it and those made from it, in memory and never on the graphics
     /// card: every room read each of its tiles' pictures from its file as it was entered, twice, most of the time
-    /// entering it took (#4439). Whoever asks reads them and changes nothing of them. One redrawn larger is read here a
-    /// game pixel to a pixel; what draws it asks for <see cref="TileSurfacesDrawn"/>.
+    /// entering it took (#4439). Whoever asks reads them and changes nothing of them.
     /// </summary>
     public PictureSurfaces TileSurfaces(string path)
     {
@@ -595,31 +463,13 @@ public sealed class ContentLibrary
     }
 
     /// <summary>
-    /// A picture of a room's tiles as images, as <see cref="TileSurfaces"/> reads it, but for drawing: one redrawn larger
-    /// than its size in the game's pixels has its file's every pixel (#5100). Such a one is read from its file each time
-    /// it is asked for, and whoever asks keeps it: kept here, every tile of a long session would stay in memory at its
-    /// larger size.
-    /// </summary>
-    public PictureSurfaces TileSurfacesDrawn(string path)
-    {
-        PictureSurfaces read = TileSurfaces(path);
-        if (!read.Resized)
-            return read;
-        PictureSurfaces whole = ReadSurfaces(ForSet(path));
-        whole.Picture.Convert(Image.Format.Rgba8);
-        return whole;
-    }
-
-    /// <summary>
     /// A picture as images, read from its files: the picture, the map of how its surface faces, and its map of regions
     /// where it has one beside it; each at <paramref name="atSize"/>, the picture's size in the game's pixels, where one
     /// is given (<see cref="AtGameSize"/>), or else as its files are.
     /// </summary>
     private PictureSurfaces ReadSurfaces(string path, Vector2I? atSize = null)
     {
-        Image image = ReadImage(path);
-        bool resized = atSize is { } size && size != image.GetSize();
-        image = AtGameSize(image, atSize);
+        Image image = AtGameSize(ReadImage(path), atSize);
         string? regions = RegionsOf(path);
 
         // A map of regions is written in greys, one value a pixel; it is read as every picture is, four bytes a pixel, its
@@ -629,7 +479,7 @@ public sealed class ContentLibrary
 
         // Every picture carries a map of how its surface faces, worked out from its own shape and shading, so that a
         // light falling on it picks out its edges and bevels (the experiment of #3999).
-        return new PictureSurfaces(image, SurfaceOf(image), regionImage, resized);
+        return new PictureSurfaces(image, SurfaceOf(image), regionImage);
     }
 
     /// <summary>
@@ -647,11 +497,8 @@ public sealed class ContentLibrary
         return regions;
     }
 
-    /// <summary>
-    /// A picture as images: the picture, the map of how its surface faces, and its map of regions or none; and whether the
-    /// picture's file is of another size than the one it was read at.
-    /// </summary>
-    public sealed record PictureSurfaces(Image Picture, Image Surface, Image? Regions, bool Resized);
+    /// <summary>A picture as images: the picture, the map of how its surface faces, and its map of regions or none.</summary>
+    public sealed record PictureSurfaces(Image Picture, Image Surface, Image? Regions);
 
     /// <summary>
     /// The picture at <paramref name="path"/>, read as a plain image with nothing beside it, four bytes a pixel: for a
@@ -766,66 +613,17 @@ public sealed class ContentLibrary
 
     /// <summary>
     /// The picture named <paramref name="path"/>, read as an image: its file read and turned as the name shows it
-    /// (<see cref="PictureNames.TurnOf"/>), or one drawn from its parts (<see cref="DrawnFromParts"/>).
+    /// (<see cref="PictureNames.TurnOf"/>).
     /// </summary>
     private Image ReadImage(string path)
     {
-        if (PartsOf(path) is { } parts)
-            return DrawnFromParts(path, parts);
         Image image = Image.LoadFromFile(RequireFile(path)) ?? throw new ContentException(path, "is not a picture the game can read.");
         PictureTurns.Turn(image, TurnOf(path));
         return image;
     }
 
-    /// <summary>The parts the picture named <paramref name="path"/> is drawn from; null for one in a file.</summary>
-    private IReadOnlyList<PicturePart>? PartsOf(string path) =>
-        Replacement(path) is null && IsPicture(path) ? Pictures.PartsOf(ForSet(path)) : null;
-
-    /// <summary>
-    /// The picture named <paramref name="path"/> drawn from its parts: each, or the piece of it that is the part, turned by
-    /// its turn and laid over those before it where it lies, clear where none is. It is drawn as many pixels to a game
-    /// pixel as the largest of their files has, so that one a player has redrawn larger (#4812) is shown as large as it is.
-    /// </summary>
-    private Image DrawnFromParts(string path, IReadOnlyList<PicturePart> parts)
-    {
-        Vector2I SizeOf(string name) => Pictures.SizeOf(ForSet(name)) ?? throw new ContentException(name, "is drawn from parts, or one of them, but has no size.");
-        (PicturePart Part, Image Read, Vector2I Size)[] drawn = [.. parts.Select(part => (part, PartRead(part.Picture), SizeOf(part.Picture)))];
-        int scale = drawn.Max(each => Mathf.CeilToInt(Math.Max(each.Read.GetWidth() / (float)each.Size.X, each.Read.GetHeight() / (float)each.Size.Y)));
-        Vector2I size = SizeOf(path) * scale;
-        Image whole = Image.CreateEmpty(size.X, size.Y, false, Image.Format.Rgba8);
-        foreach ((PicturePart part, Image read, Vector2I own) in drawn)
-        {
-            var scaled = (Image)read.Duplicate();
-            if (scaled.GetSize() != own * scale)
-                scaled.Resize(own.X * scale, own.Y * scale, Image.Interpolation.Nearest);
-            Image piece = part.From is { } from ? scaled.GetRegion(new Rect2I(from.Position * scale, from.Size * scale)) : scaled;
-            PictureTurns.Turn(piece, part.Turn);
-            whole.BlendRect(piece, new Rect2I(Vector2I.Zero, piece.GetSize()), part.At * scale);
-        }
-
-        return whole;
-    }
-
-    /// <summary>The picture named <paramref name="path"/>, which others are drawn from, read once.</summary>
-    private Image PartRead(string path)
-    {
-        string name = ForSet(path);
-        if (!_textures.Parts.TryGetValue(name, out Image? read))
-        {
-            read = ReadImage(path);
-            read.Convert(Image.Format.Rgba8);
-            _textures.Parts[name] = read;
-        }
-
-        return read;
-    }
-
-    /// <summary>
-    /// What tells the picture named <paramref name="path"/> from others: its file and the turn it is read by, or its
-    /// name where it is drawn from parts.
-    /// </summary>
-    private string Stored(string path) =>
-        PartsOf(path) is null ? $"{RequireFile(path)}#{TurnOf(path)}" : $"parts:{ForSet(path)}";
+    /// <summary>What tells the picture named <paramref name="path"/> from others: its file and the turn it is read by.</summary>
+    private string Stored(string path) => $"{RequireFile(path)}#{TurnOf(path)}";
 
     /// <summary>How steep a picture's surface is made from the change in its height from pixel to pixel.</summary>
     private const float SurfaceSteepness = 3f;
@@ -903,9 +701,6 @@ public sealed class ContentLibrary
 
     /// <summary>The endings a player's own track for a piece of music is found by, beside it (<see cref="LoadMusic"/>).</summary>
     private static readonly string[] PlayersTrackEndings = [Msu1Track.Ending, WavEnding];
-
-    /// <summary>Whether a player's own track lies beside the music at <paramref name="path"/>, played in its place (<see cref="LoadMusic"/>).</summary>
-    public bool HasPlayersTrack(string path) => PlayersTrackEndings.Any(ending => Has(Path.ChangeExtension(path, ending)));
 
     /// <summary>Whether an Ogg Vorbis file is read as looping.</summary>
     private enum OggLoop

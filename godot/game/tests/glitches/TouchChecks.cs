@@ -5,9 +5,6 @@ using Engine.Shared;
 using Engine.Tests;
 using Engine.Ui;
 using Game.Data;
-using Game.Menus;
-using Game.Schemes;
-using Game.Settings;
 using Godot;
 
 namespace Game.Tests.Glitches;
@@ -65,16 +62,16 @@ public sealed class TouchChecks
     [Check]
     public void TheSticksZonesTurnMoveAndRun()
     {
-        Expect.Equal("", Names(Wanted(new Vector2(1, 0))), "pulled hardly at all, nothing");
-        Expect.Equal("face_left", Names(Wanted(new Vector2(-8, 0))), "inner, left");
-        Expect.Equal("face_left", Names(Wanted(new Vector2(-18, 0))), "inner, left, a fifth further out twice over (#4847, #4852)");
-        Expect.Equal("angle_up,face_right", Names(Wanted(new Vector2(6, -6))), "inner, up and right");
-        Expect.Equal("angle_down,face_left", Names(Wanted(new Vector2(-6, 6))), "inner, down and left");
-        Expect.Equal("up", Names(Wanted(new Vector2(0, -9))), "inner, up");
-        Expect.Equal("down", Names(Wanted(new Vector2(0, 9))), "inner, down");
-        Expect.Equal("left", Names(Wanted(new Vector2(-22, 0))), "middle, left");
-        Expect.Equal("right,up", Names(Wanted(new Vector2(15, -15))), "middle, up and right");
-        Expect.Equal("left,run", Names(Wanted(new Vector2(-38, 0))), "outer, left");
+        Expect.Equal("", Names(TouchStick.HeldPulled(new Vector2(1, 0))), "pulled hardly at all, nothing");
+        Expect.Equal("face_left", Names(TouchStick.HeldPulled(new Vector2(-8, 0))), "inner, left");
+        Expect.Equal("face_left", Names(TouchStick.HeldPulled(new Vector2(-18, 0))), "inner, left, a fifth further out twice over (#4847, #4852)");
+        Expect.Equal("angle_up,face_right", Names(TouchStick.HeldPulled(new Vector2(6, -6))), "inner, up and right");
+        Expect.Equal("angle_down,face_left", Names(TouchStick.HeldPulled(new Vector2(-6, 6))), "inner, down and left");
+        Expect.Equal("up", Names(TouchStick.HeldPulled(new Vector2(0, -9))), "inner, up");
+        Expect.Equal("down", Names(TouchStick.HeldPulled(new Vector2(0, 9))), "inner, down");
+        Expect.Equal("left", Names(TouchStick.HeldPulled(new Vector2(-22, 0))), "middle, left");
+        Expect.Equal("right,up", Names(TouchStick.HeldPulled(new Vector2(15, -15))), "middle, up and right");
+        Expect.Equal("left,run", Names(TouchStick.HeldPulled(new Vector2(-38, 0))), "outer, left");
     }
 
     /// <summary>
@@ -89,7 +86,7 @@ public sealed class TouchChecks
         play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchScheme.Name] = "MODERN";
         play.Steps(10);
 
-        Control stick = Overlay(play, "stick");
+        Control stick = Overlay(play, "Stick");
         Vector2 middle = stick.Size / 2;
         play.TouchAt(stick, middle + new Vector2(-8, 0), 30);
         Expect.Equal(Rebirth.Shared.Facing.Left, play.Samus.Facing, "the inner zone turned her left");
@@ -102,13 +99,13 @@ public sealed class TouchChecks
 
         play.Steps(20);
         int y = play.Samus.Position.Y.Whole;
-        play.TouchAt(Overlay(play, "jump"), Overlay(play, "jump").Size / 2, 8);
+        play.TouchAt(Overlay(play, "JUMP"), Overlay(play, "JUMP").Size / 2, 8);
         Expect.True(play.Samus.Position.Y.Whole < y, $"JUMP jumped her, in {play.Samus.State.GetType().Name}");
 
         play.Steps(120);
         play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchScheme.Name] = "CLASSIC";
         play.Step();
-        Control pad = Overlay(play, "pad");
+        Control pad = Overlay(play, "Pad");
         int before = play.Samus.Position.X.Whole;
         play.TouchAt(pad, pad.Size / 2 + new Vector2(20, 0), 30);
         Expect.True(play.Samus.Position.X.Whole > before, "the d-pad held right moved her right");
@@ -123,10 +120,10 @@ public sealed class TouchChecks
     {
         using GlitchPlay play = Play();
         Engine.Core.SettingValues settings = play.Session.Settings;
-        Expect.Equal(GameAction.Jump.Name, Game.Settings.PlayerSettings.TouchActionOf(settings, play.Session.Options, Controls.A), "A jumps until mapped");
+        Expect.Equal(GameAction.Jump, Game.Settings.PlayerSettings.TouchActionOf(settings, play.Session.Options, Controls.A), "A jumps until mapped");
         play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchMappingName(Controls.A)] = Actions.Run.Name;
-        Expect.Equal(Actions.Run.Name, Game.Settings.PlayerSettings.TouchActionOf(settings, play.Session.Options, Controls.A), "A runs, mapped to DASH");
-        Expect.Equal(Actions.Run.Name, Game.Settings.PlayerSettings.TouchActionOf(settings, play.Session.Options, Controls.B), "B keeps the cartridge's dash");
+        Expect.Equal(Actions.Run, Game.Settings.PlayerSettings.TouchActionOf(settings, play.Session.Options, Controls.A), "A runs, mapped to DASH");
+        Expect.Equal(Actions.Run, Game.Settings.PlayerSettings.TouchActionOf(settings, play.Session.Options, Controls.B), "B keeps the cartridge's dash");
     }
 
     /// <summary>
@@ -140,7 +137,7 @@ public sealed class TouchChecks
         play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchControls.Name] = "true";
         play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchScheme.Name] = "MODERN";
         play.Steps(10);
-        Control stick = Overlay(play, "stick");
+        Control stick = Overlay(play, "Stick");
         int x = play.Samus.Position.X.Whole;
         play.TouchAt(stick, stick.Size / 2 + new Vector2(-20, 0), 2);
         play.TouchAt(stick, stick.Size / 2 + new Vector2(-200, 0), 40);
@@ -149,8 +146,8 @@ public sealed class TouchChecks
     }
 
     /// <summary>
-    /// With the touch controls' jump, a fresh jump spinning toward a wall within reach jumps off it, turned from it, with
-    /// no press of the way away to ready the spin (#4853); with a button's, the same presses spin on, as on the cartridge.
+    /// With the touch controls shown, a fresh jump spinning toward a wall within reach jumps off it, turned from it, with
+    /// no press of the way away to ready the spin (#4853); with them off, the same presses spin on, as on the cartridge.
     /// </summary>
     [Check]
     public void WithTouchControlsAJumpSpinningTowardAWallJumpsOffIt()
@@ -195,6 +192,7 @@ public sealed class TouchChecks
         const int Wall = 24 * 16;
         var play = new GlitchPlay(GlitchRoom.Open("wall", 32, 16, (column, row) => row == 12 || column == 24), PixelPosition.FromWhole(256, 171), Rebirth.Shared.Facing.Right);
         Game.Settings.PlayerSettings.TasSync.Set(play.Session.Options.Settings, false);
+        play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchControls.Name] = touch ? "true" : "false";
         play.Steps(5);
         for (int update = 0; update < 60 && play.Samus.Position.X.Whole < Wall - 70; update++)
             play.Step(GameAction.Right);
@@ -203,7 +201,7 @@ public sealed class TouchChecks
             play.Step(GameAction.Right, GameAction.Jump);
         play.Step(GameAction.Right);
         Expect.True(play.Samus.State is SpinJumpingState, $"she spins at the wall, in {play.Samus.State.GetType().Name} at {play.Samus.Position}");
-        play.Step(touch ? [GameAction.Right, GameAction.Jump, Actions.EasyWallJump] : [GameAction.Right, GameAction.Jump]);
+        play.Step(GameAction.Right, GameAction.Jump);
         return play;
     }
 
@@ -217,7 +215,7 @@ public sealed class TouchChecks
         using GlitchPlay play = Play();
         play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchControls.Name] = "true";
         play.Steps(5);
-        Control shot = Overlay(play, "shot");
+        Control shot = Overlay(play, "SHOT");
         play.TouchAt(shot, shot.Size / 2, 1);
         Expect.True(play.Samus.Input.IsHeld(GameAction.Attack) && !play.Samus.Input.IsHeld(Actions.Run), "with the beam in hand, SHOT shoots");
 
@@ -231,153 +229,10 @@ public sealed class TouchChecks
         Expect.True(play.Samus.State is XrayState, $"held, it opened the scope, in {play.Samus.State.GetType().Name}");
     }
 
-    /// <summary>
-    /// What would lie under a touch control, as the weapon readout in the bottom right does under SHOT, is raised clear
-    /// of every control; what lies under none is left where it is, and so is everything while the controls are hidden.
-    /// </summary>
-    [Check]
-    public void WhatWouldLieUnderAControlIsRaisedClearOfThem()
-    {
-        using GlitchPlay play = Play();
-        play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchControls.Name] = "true";
-        play.Steps(5);
-        Control shot = Overlay(play, "shot");
-        var overlay = (TouchOverlay)shot.GetParent();
-        var under = new Rect2I((Vector2I)shot.Position.Floor(), new Vector2I(20, 20));
-        Rect2I raised = overlay.Clear(under);
-        Expect.Equal(under.Position.X, raised.Position.X);
-        Expect.True(raised.Position.Y < under.Position.Y, $"raised from {under.Position.Y}, to {raised.Position.Y}");
-        foreach (Control control in overlay.GetChildren().OfType<Control>())
-            Expect.False(raised.Intersects(new Rect2I((Vector2I)control.Position.Floor(), (Vector2I)control.Size.Ceil())), $"clear of {control.Name}");
-
-        var free = new Rect2I(-10, -10, 4, 4);
-        Expect.Equal(free, overlay.Clear(free));
-        play.Session.Options.Settings[Game.Settings.PlayerSettings.TouchControls.Name] = "false";
-        play.Steps(2);
-        Expect.Equal(under, overlay.Clear(under));
-    }
-
     /// <summary>Until the player sets the scheme, the touch controls are MODERN (#4839).</summary>
     [Check]
     public void ModernIsTheSchemeUntilSet() =>
-        Expect.Equal(ModernScheme.Called, Game.Settings.PlayerSettings.TouchScheme.In(new Engine.Core.SettingValues(new Dictionary<string, string>())));
-
-    /// <summary>
-    /// On the screen the controls are moved on (#5084), a finger drags one, and its handle makes it larger, the corner across
-    /// staying; left by BACK, play has it there and so large, and the others where they were.
-    /// </summary>
-    [Check]
-    public void AControlDraggedAndResizedStandsSoOverPlay()
-    {
-        foreach ((string scheme, string moved, string other) in new[] { ("MODERN", "jump", "shot"), ("CLASSIC", Controls.A, "pad") })
-        {
-            using GlitchPlay play = Layout(scheme);
-            Rect2 left = Laid(play, other).GetRect(), before = Laid(play, moved).GetRect();
-            DragFrom(play, before.GetCenter(), new Vector2(-60, -40));
-            Rect2 dragged = Laid(play, moved).GetRect();
-            Expect.Equal(new Rect2(before.Position + new Vector2(-60, -40), before.Size), dragged, $"{scheme}: dragged");
-
-            DragFrom(play, Handle(play), new Vector2(-20, -20));
-            Rect2 larger = Laid(play, moved).GetRect();
-            Expect.Equal(dragged.Size + new Vector2(20, 20), larger.Size, $"{scheme}: made larger");
-            Expect.Equal(dragged.End, larger.End, $"{scheme}: the corner across stays");
-
-            play.PointAt(play.Session.Mode.GetNode<Control>("Screen/Back"), press: true);
-            Expect.True(play.Session.Mode is PlayingMode, $"{scheme}: BACK leaves, to {play.Session.Mode.GetType().Name}");
-            play.Step();
-            Expect.Equal(larger, Overlay(play, moved).GetRect(), $"{scheme}: over play");
-            Expect.Equal(left, Overlay(play, other).GetRect(), $"{scheme}: the other as it was");
-        }
-    }
-
-    /// <summary>A control dragged past the display's edge stays whole on it, and one made as small as can be still holds its words (#5084).</summary>
-    [Check]
-    public void AControlStaysWholeOnTheDisplayAndNoSmallerThanItsWords()
-    {
-        using GlitchPlay play = Layout("MODERN");
-        Control jump = Laid(play, "jump");
-        DragFrom(play, jump.GetRect().GetCenter(), new Vector2(-1000, -1000));
-        Expect.Equal(Vector2.Zero, jump.Position, "in the corner it was dragged past");
-        DragFrom(play, Handle(play), new Vector2(1000, 1000));
-        Expect.Equal(play.Session.Shown.Size.Y, (int)jump.Size.Y, "as large as the display is tall");
-        Expect.True(new Rect2(Vector2.Zero, play.Session.Shown.Size).Encloses(jump.GetRect()), $"and whole on it: {jump.GetRect()}");
-        DragFrom(play, Handle(play), new Vector2(-1000, -1000));
-        Expect.True(jump.Size.X >= jump.GetNode<Label>("Words").Text.Length * OptionsMenuLook.CellWidth, $"its words fit in it, {jump.Size.X} wide");
-    }
-
-    /// <summary>
-    /// RESET TO DEFAULT on the screen the controls are moved on (#5084) puts each of the scheme's back where it was at first, as
-    /// large, and over play too; what the player changed of another scheme's stays.
-    /// </summary>
-    [Check]
-    public void ResetPutsTheSchemesControlsBack()
-    {
-        using GlitchPlay play = Layout("MODERN");
-        Dictionary<string, string> settings = play.Session.Options.Settings;
-        var classic = new TouchPlaceSetting("CLASSIC", Controls.A);
-        classic.Set(settings, new Vector2I(100, 100), 40);
-        Rect2 jump = Laid(play, "jump").GetRect(), shot = Laid(play, "shot").GetRect();
-        DragFrom(play, shot.GetCenter(), new Vector2(-40, -60));
-        DragFrom(play, jump.GetCenter(), new Vector2(-60, -40));
-        DragFrom(play, Handle(play), new Vector2(-20, -20));
-        Expect.True(Laid(play, "jump").GetRect() != jump && Laid(play, "shot").GetRect() != shot, "both were changed");
-
-        play.PointAt(play.Session.Mode.GetNode<Control>("Screen/Reset"), press: true);
-        Expect.True(play.Session.Mode is TouchLayoutMode, "the screen stays");
-        Expect.Equal(jump, Laid(play, "jump").GetRect(), "JUMP as it was at first");
-        Expect.Equal(shot, Laid(play, "shot").GetRect(), "SHOT as it was at first");
-        Expect.True(classic.In(play.Session.Settings) is not null, "CLASSIC's change stays");
-
-        play.PointAt(play.Session.Mode.GetNode<Control>("Screen/Back"), press: true);
-        play.Step();
-        Expect.Equal(jump, Overlay(play, "jump").GetRect(), "over play");
-    }
-
-    /// <summary>The stick's zones grow with it (#5084): half as large again, the pull that only turned her turns her yet at half as far again, and the one that moved her moves her.</summary>
-    [Check]
-    public void TheSticksZonesGrowWithIt()
-    {
-        using GlitchPlay play = Play();
-        Dictionary<string, string> settings = play.Session.Options.Settings;
-        settings[PlayerSettings.TouchControls.Name] = "true";
-        settings[PlayerSettings.TouchScheme.Name] = "MODERN";
-        new TouchPlaceSetting("MODERN", "stick").Set(settings, new Vector2I(90, 90), 132);
-        play.Steps(10);
-        Control stick = Overlay(play, "stick");
-        Expect.Equal(new Vector2(132, 132), stick.Size, "half as large again");
-        play.TouchAt(stick, stick.Size / 2 + new Vector2(-27, 0), 30);
-        Expect.True(play.Samus is { State: StandingState, Facing: Rebirth.Shared.Facing.Left }, $"27 pixels, which moved her before, only turn her: in {play.Samus.State.GetType().Name}");
-        int turned = play.Samus.Position.X.Whole;
-        play.TouchAt(stick, stick.Size / 2 + new Vector2(-35, 0), 30);
-        Expect.True(play.Samus.Position.X.Whole < turned, "35 move her");
-        Expect.False(play.Samus.Input.IsHeld(Actions.Run), "and do not run her");
-    }
-
-    /// <summary>The screen the touch controls are moved on, with <paramref name="scheme"/> chosen, over play at the Landing Site.</summary>
-    private static GlitchPlay Layout(string scheme)
-    {
-        const string Scene = "rooms/crateria/landing_site.room";
-        PixelPosition at = PixelPosition.FromWhole(1152, 1088);
-        var play = new GlitchPlay(Scene, at, Rebirth.Shared.Facing.Left, tasSync: false,
-            first: () => new TouchLayoutMode(new PlayingMode(Scene, new Engine.World.RoomEntry("", PixelVelocity.Zero, Rebirth.Shared.Facing.Left) { At = at })));
-        play.Session.Options.Settings[PlayerSettings.TouchControls.Name] = "true";
-        play.Session.Options.Settings[PlayerSettings.TouchScheme.Name] = scheme;
-        play.Step();
-        return play;
-    }
-
-    /// <summary>The control named <paramref name="name"/> on the screen the controls are moved on.</summary>
-    private static Control Laid(GlitchPlay play, string name) => play.Session.Mode.GetNode<Control>($"Screen/Controls/{name}");
-
-    private static Vector2 Handle(GlitchPlay play) => play.Session.Mode.GetNode<ResizeHandle>("Screen/Handle").At;
-
-    /// <summary>A finger put down at <paramref name="from"/> on the display, dragged <paramref name="by"/> and let go.</summary>
-    private static void DragFrom(GlitchPlay play, Vector2 from, Vector2 by)
-    {
-        foreach (Vector2 at in new[] { from, from + by })
-            play.Session.Step(new GameInput([], [], touches: [new Touch(0, (Vector2I)at.Floor())]));
-        play.Step();
-    }
+        Expect.Equal(TouchOverlay.Modern, Game.Settings.PlayerSettings.TouchScheme.In(new Engine.Core.SettingValues(new Dictionary<string, string>())));
 
     /// <summary>Play on a floor, Samus standing on it facing right.</summary>
     private static GlitchPlay Play() =>
@@ -390,9 +245,6 @@ public sealed class TouchChecks
             ?? throw new CheckFailedException("Play shows no HUD.");
         return hud.GetNode<Control>($"TouchOverlay/{name}");
     }
-
-    /// <summary>What MODERN's stick wants pulled by <paramref name="pixels"/> of the game's, at the size it stands at first.</summary>
-    private static IEnumerable<GameAction> Wanted(Vector2 pixels) => ModernTouchScheme.WantedBy(pixels / 44);
 
     /// <summary>The names of <paramref name="actions"/>, in order of their names.</summary>
     private static string Names(IEnumerable<GameAction> actions) => string.Join(",", actions.Select(action => action.Name).Order(StringComparer.Ordinal));

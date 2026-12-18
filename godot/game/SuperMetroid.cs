@@ -10,7 +10,6 @@ namespace Game;
 /// Super Metroid, as the engine sees it: the one thing the engine is pointed at. It names this game's actions and their
 /// buttons; the player's scene and everything else that is a setting is in its resource, <c>game_definition.tres</c>.
 /// </summary>
-[Tool]
 [GlobalClass]
 public partial class SuperMetroid : GameDefinition
 {
@@ -38,28 +37,6 @@ public partial class SuperMetroid : GameDefinition
     }
 
     /// <inheritdoc/>
-    public override IReadOnlyList<Engine.World.Decision> Decisions => Data.Decisions.All;
-
-    /// <inheritdoc/>
-    public override IReadOnlyList<Engine.World.Moment> Moments => Data.StoryMoments.All;
-
-    /// <inheritdoc/>
-    public override IReadOnlyList<Engine.World.PlacedKind> PlacedKinds => Rooms.RoomKinds.All;
-
-    /// <inheritdoc/>
-    public override IReadOnlySet<string> ItemScenes => Rooms.RoomKinds.ItemScenes;
-
-    /// <inheritdoc/>
-    public override IReadOnlySet<string> BarrierScenes => Rooms.RoomKinds.BarrierScenes;
-
-    /// <inheritdoc/>
-    public override void TakeUpMods(GameSession session) => Settings.ShownSettings.TakeUpMods(session);
-
-    /// <inheritdoc/>
-    public override GameMode CreateModFailureMode(Engine.Content.ModFailure failure) => new Menus.ModFailureMode(failure);
-
-
-    /// <inheritdoc/>
     public override Dictionary<string, List<string>> StandardBindings => Data.Actions.StandardBindings;
 
     /// <summary>The seven actions of play are on the cartridge's own controller's buttons, as a new file has them.</summary>
@@ -72,13 +49,6 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>On a computer the program shipped beside the game makes its assets, from the ROM the player chooses.</summary>
     public override Engine.Content.AssetsMaker AssetsMaker => new ExtractorProgramAssets();
 #endif
-
-    /// <summary>
-    /// Whether the game is played as a movie (#5102): begun by what plays a recording of the cartridge or renders one,
-    /// never by a player. Play is then held to the cartridge's whatever the player's TAS SYNC is, and the title offers no
-    /// menu, as the cartridge's has none (<see cref="Settings.CartridgePlay"/>).
-    /// </summary>
-    public virtual bool PlaysMovie => false;
 
     /// <summary>The game starts on its title screen.</summary>
     public override GameMode CreateFirstMode() => new Menus.TitleMode();
@@ -111,7 +81,7 @@ public partial class SuperMetroid : GameDefinition
     /// </summary>
     public override string LayoutLanguage(GameText words) => Settings.LanguageSetting.CartridgeLanguageOf(words);
 
-    /// <summary>Play goes by the display unless it is held to the cartridge's (TAS SYNC, a movie, a demo, the opening).</summary>
+    /// <summary>Play goes by the display unless it is held to the cartridge's (TAS SYNC, a demo, the opening).</summary>
     public override bool PlaysByDisplay(GameSession session) => !Settings.CartridgePlay.Holds(session);
 
     /// <summary>
@@ -133,20 +103,11 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>
     /// A mod's file is only look or sound (#4860) where it is a picture, a sound or a piece of music (the game's Ogg, or a
     /// player's MSU-1 or WAV track), a sound's list of layers, a language's words, a RetroArch filter's file, Samus's
-    /// colours, which a sprite set gives, or the list of the pictures' names; or a control scheme's, its code among them
-    /// (<see cref="Schemes.ScriptedScheme"/>). Every other data file may change play.
+    /// colours, which a sprite set gives, or the list of the pictures' names. Every other data file may change play.
     /// </summary>
     public override bool IsLookOrSound(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
-        // How the game is asked is the player's, whatever game they go on with (#5088): TAS SYNC sets the scheme aside itself.
-        if (path.StartsWith(Engine.Input.ControlScheme.Folder + "/", StringComparison.Ordinal))
-            return true;
-
-        // Code may do anything code can, wherever it lies.
-        if (path.EndsWith(Engine.Content.ContentLibrary.CodeEnding, StringComparison.OrdinalIgnoreCase))
-            return false;
         string[] endings = [".png", ".ogg", Engine.Content.Msu1Track.Ending, Engine.Content.ContentLibrary.WavEnding, Engine.Content.ContentLibrary.SoundLayersEnding];
         return endings.Any(ending => path.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
             || path.StartsWith(LanguagesFolder + "/", StringComparison.Ordinal)
@@ -156,7 +117,7 @@ public partial class SuperMetroid : GameDefinition
             || path == Engine.Content.PictureNames.File;
     }
 
-    /// <summary>Play is held to the game's own while it is held to the cartridge's (<see cref="Settings.CartridgePlay"/>): TAS SYNC, a movie, or a recording played.</summary>
+    /// <summary>Play is held to the game's own while it is held to the cartridge's (<see cref="Settings.CartridgePlay"/>): TAS SYNC, or a recording played.</summary>
     public override bool HoldsPlayToItsOwn(GameSession session) => Settings.CartridgePlay.Holds(session);
 
     /// <summary>
@@ -193,9 +154,6 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>The picture is shown through the RetroArch preset the player's settings name, if any (#4288).</summary>
     public override PictureFilter? FiltersPicture(GameSession session) => session.Service<Settings.ShownSettings>().Filter(session);
 
-    /// <summary>The HUD of every style but CLASSIC, whose strip is the cartridge's and is filtered with the room, is left alone by the player's filter (#5174).</summary>
-    public override Godot.Texture2D? ShownOverPicture(GameSession session) => Game.Hud.OwnPictureOf(session);
-
     /// <summary>A RetroArch preset whose filter was drawing the picture is not drawn on this device again (#4934).</summary>
     public override void ContextLost(GameSession session)
     {
@@ -207,17 +165,12 @@ public partial class SuperMetroid : GameDefinition
     public override Engine.World.Objects.ItemAnnouncement AnnouncesItem(GameSession session, Engine.World.Objects.ItemType type) =>
         Settings.NoItemFanfare.Announces(session, type);
 
-    /// <summary>The game's own controls are CLASSIC, the cartridge's.</summary>
-    public override Engine.Input.ControlScheme FirstScheme => Schemes.ClassicScheme.Instance;
-
-    /// <summary>Play goes by the player's STYLE (<see cref="Schemes.InstalledSchemes.Play"/>).</summary>
-    public override Engine.Input.ControlScheme SchemeOfPlay(GameSession session) => Schemes.InstalledSchemes.Of(session).Play(session);
-
-    /// <inheritdoc/>
-    public override Engine.Input.ControlScheme MenuScheme => Schemes.PlayInputs.Menus;
-
-    /// <summary>Samus settles what she can of what is wanted before her states read it (<see cref="Samus.Settles"/>).</summary>
-    public override Engine.Input.GameInput InputOfPlay(GameSession session, Engine.Input.GameInput input) => ((Samus)session.Player).Settles(input);
+    /// <summary>
+    /// Play goes by the input as the control style reads it (<see cref="Settings.ControlStyle"/>), with the way away from
+    /// a wall held in it for as long as the touch controls' wall jump holds it for her (<see cref="Samus.HeldAwayIn"/>).
+    /// </summary>
+    public override Engine.Input.GameInput InputOfPlay(GameSession session, Engine.Input.GameInput input) =>
+        ((Samus)session.Player).HeldAwayIn(Game.Settings.ControlStyle.Interprets(session, input));
 
     /// <summary>A message box cuts off the sounds playing as it opens, as on the cartridge, but under NO ITEM FANFARE.</summary>
     public override bool MessagesCutSoundsOff(GameSession session) => Settings.NoItemFanfare.MessagesCutSoundsOff(session);
@@ -225,19 +178,6 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>The item messages are written out, the manual's description of each item under its name (<see cref="Menus.ItemMessages"/>).</summary>
     public override Engine.Ui.WrittenMessage? WritesMessage(GameSession session, string message, Engine.Ui.MessageLettering lettering) =>
         Menus.ItemMessages.Write(session, message, lettering);
-
-    /// <summary>With the VISOR HUD the item messages and the stations' notices are on the visor's band (<see cref="VisorBand"/>), under the HUD.</summary>
-    public override Engine.Ui.ShownMessage? ShowsMessage(GameSession session, string message, bool asks, Engine.Ui.MessageBoxStyle style)
-    {
-        ArgumentNullException.ThrowIfNull(style);
-        if (!Settings.PlayerSettings.MessagesOnVisor(session.Settings))
-            return null;
-        BandMessage? shown = Menus.ItemMessages.ForBand(session, message, style.Lettering, VisorBand.DataOf(session.Content)) ?? Menus.StationMessages.ForBand(session, message, asks);
-        return shown is null ? null : new VisorBand(session, shown, style.Lettering.TextFont, style.CentreY, Game.Hud.HeightOf(session));
-    }
-
-    /// <summary>A station says that its work is done but where the visor's bar does (<see cref="Menus.StationMessages.BarReplacesMessage"/>).</summary>
-    public override bool ShowsDoneMessage(GameSession session, string message) => !Menus.StationMessages.BarReplacesMessage(session, message);
 
     /// <summary>Samus's death is played by its own mode, and the game over screen comes after it.</summary>
     public override GameMode CreateDeathMode(PlayingMode playing) => new DeathMode(playing);
@@ -247,7 +187,7 @@ public partial class SuperMetroid : GameDefinition
     /// demos is due, the elevator's journey, what was held on the pause screen from one pause to the next, the
     /// count of steps the cartridge's gradual fades share, the count Ceres's falling ceiling goes by, the pace of a
     /// stride the cartridge never wrote, the explored maps the cartridge keeps for its scroll checks, and the tester's
-    /// assists, the looks shown as the player's settings have them, and the control schemes there are to choose from.
+    /// assists, and the looks shown as the player's settings have them.
     /// </summary>
     public override IReadOnlyList<ISessionService> CreateServices() =>
     [
@@ -265,7 +205,6 @@ public partial class SuperMetroid : GameDefinition
         new Compatibility.KeptExploredMaps(),
         CreateAssists(),
         new Settings.ShownSettings(Filters.UndrawablePresets.OfPlayer()),
-        new Schemes.InstalledSchemes(),
     ];
 
     /// <summary>Makes the schedule of the title's demos for a session: the title's own, a set each time it is left alone.</summary>
@@ -282,7 +221,7 @@ public partial class SuperMetroid : GameDefinition
 
     /// <summary>An enemy stays frozen only while the ice beam is switched on: switched off, it thaws on its next turn.</summary>
     public override bool StatusLasts(GameSession session, string status) =>
-        status != Engine.Actors.Enemy.Frozen || session.Player.Inventory.Can(Data.Abilities.IceShots);
+        status != Engine.Actors.Enemy.Frozen || session.Player.Inventory.IsOn(Data.Equipment.IceBeam);
 
     /// <summary>Sounds and music wait their turn as the cartridge's do, the sound program answering by its own clock.</summary>
     public override ISoundFlow CreateSoundFlow(Engine.Content.ContentLibrary content) =>

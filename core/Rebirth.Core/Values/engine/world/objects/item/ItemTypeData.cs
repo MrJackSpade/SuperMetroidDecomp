@@ -4,9 +4,6 @@ namespace Rebirth.Values;
 [Rebirth.Json.JsonSerializable]
 public sealed partial class ItemTypeData
 {
-    /// <summary>The scene a thing placed by this file is made from (<see cref="DefinitionData"/>); none for values no thing is placed by.</summary>
-    public string? Scene { get; set; }
-
     /// <summary>Its name.</summary>
     public string Name { get; set; } = "";
 
@@ -45,9 +42,6 @@ public sealed partial class ItemTypeData
 
     /// <summary>Its sound.</summary>
     public string? Sound { get; set; }
-
-    /// <summary>How it is heard when held in a shell; as anywhere else when not given.</summary>
-    public ItemInShellData? InShell { get; set; }
 
     /// <summary>The kinds of hit that strike it.</summary>
     public List<string>? StruckBy { get; set; }

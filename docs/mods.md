@@ -18,14 +18,12 @@ its name.
   - **ENABLED** switches it on or off.
   - Each of its options, if it has any, by the name the mod gives it, switches that part of the mod on or off on its
     own. With the cursor on an option, the page says what it does.
-  - A page of the mod's own, if it has any, opens by the name the mod gives it.
   - **DETAILS** shows its details, a page at a time: **MORE** turns the page.
   - **PREVIEWS**, for a mod with preview pictures, shows them over the whole screen. Confirm, tap, or press or swipe
     left and right for the next and the one before; cancel goes back.
   - **MOVE UP** and **MOVE DOWN** change its place in the order. A mod higher in the list wins over the mods below it.
   - **UPDATE**, for a mod from a repository, installs the newest version there made for your game, if it is newer than
-    the one installed. A mod from a file has **READ AGAIN** in its place, which takes its files as they are now, for whoever is
-    making it.
+    the one installed.
   - **UNINSTALL** takes it away.
 - **BROWSE** lists every mod the repositories offer your game: the game's own repository, always, and those you add.
   Choose one for its **DETAILS** and **PREVIEWS**, and **INSTALL** it, **UPDATE** it to a newer
@@ -65,19 +63,6 @@ the game's own assets.
 A mod's options that are on are laid over the mod's own files, an option higher in the mod's list over those below
 it.
 
-## Saved games
-
-A saved game holds nothing of your mods. It is played with them as the MODS page has them now: what you switch, update or uninstall
-there is so in every game. A game saved in a room that only a mod gives needs that mod on.
-
-## When a mod is wrong
-
-If something in a mod is wrong, play stops as the game comes to it, on a screen that says which mod, which file and what. **TITLE**
-goes to the title and **MODS** to the mod's page. Its maker will want to know what the screen says.
-
-A mod may have code. It cannot reach your files, the network or other mods. If it goes on without end, the game says so, and
-Escape, a controller's Start or a touch on the screen stops it.
-
 ## TAS SYNC
 
 With **TAS SYNC** on, play is held to the original game's, frame for frame. A mod that may change play is set aside
@@ -90,8 +75,7 @@ is one of these, and only those parts stay on under TAS SYNC:
 - languages (`languages/`);
 - filters (`filters/`);
 - Samus's colours (`samus/colours.json`), which a sprite set gives;
-- the pictures' names (`pictures.json`);
-- control schemes (`controls/`), though TAS SYNC plays by CLASSIC.
+- the pictures' names (`pictures.json`).
 
 A mod's details say CHANGES PLAY of a mod with any part that holds anything else.
 

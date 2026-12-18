@@ -7,29 +7,6 @@ namespace Engine.Tests.Core;
 /// <summary>The engine's stand-in game for its own checks: it starts in a <see cref="StandInMode"/>.</summary>
 public partial class StandInDefinition : GameDefinition
 {
-    /// <inheritdoc/>
-    public override IReadOnlyList<Engine.World.PlacedKind> PlacedKinds => [];
-
-    /// <inheritdoc/>
-    public override IReadOnlySet<string> ItemScenes { get; } = new HashSet<string>();
-
-    /// <inheritdoc/>
-    public override IReadOnlySet<string> BarrierScenes { get; } = new HashSet<string>();
-
-    /// <inheritdoc/>
-    public override IReadOnlyList<Engine.World.Decision> Decisions => [];
-
-    /// <inheritdoc/>
-    public override IReadOnlyList<Engine.World.Moment> Moments => [];
-
-    /// <summary>The stand-in game keeps nothing it read.</summary>
-    public override void TakeUpMods(GameSession session)
-    {
-    }
-
-    /// <summary>The stand-in game has no screen for a mod's failure: no check of the engine's plays with one.</summary>
-    public override GameMode CreateModFailureMode(Engine.Content.ModFailure failure) => throw new Engine.Content.ModException(failure);
-
     /// <summary>How many updates the first mode runs before handing over.</summary>
     public int UpdatesBeforeHandOver { get; set; } = 3;
 
@@ -68,9 +45,6 @@ public partial class StandInDefinition : GameDefinition
     /// <summary>The stand-in game's picture is shown as it is.</summary>
     public override PictureFilter? FiltersPicture(GameSession session) => null;
 
-    /// <inheritdoc/>
-    public override Godot.Texture2D? ShownOverPicture(GameSession session) => null;
-
     /// <summary>The stand-in game draws nothing of its own that a lost context could be laid to.</summary>
     public override void ContextLost(GameSession session)
     {
@@ -88,19 +62,6 @@ public partial class StandInDefinition : GameDefinition
     /// <summary>The stand-in game announces every item as its type has it.</summary>
     public override ItemAnnouncement AnnouncesItem(GameSession session, ItemType type) => ItemAnnouncement.Of(type);
 
-    /// <summary>The stand-in game's controls: each of the engine's intents by an input of its own name.</summary>
-    private static readonly Engine.Input.ControlScheme Controls = new Engine.Input.DirectScheme(
-        "stand_in", [.. Engine.Input.GameAction.Standard.Select(action => new Engine.Input.SchemeInput(action.Name, action.Name, []))]);
-
-    /// <inheritdoc/>
-    public override Engine.Input.ControlScheme FirstScheme => Controls;
-
-    /// <inheritdoc/>
-    public override Engine.Input.ControlScheme SchemeOfPlay(GameSession session) => Controls;
-
-    /// <inheritdoc/>
-    public override Engine.Input.ControlScheme MenuScheme => Controls;
-
     /// <summary>The stand-in game plays by the input as it is.</summary>
     public override Engine.Input.GameInput InputOfPlay(GameSession session, Engine.Input.GameInput input) => input;
 
@@ -109,15 +70,6 @@ public partial class StandInDefinition : GameDefinition
 
     /// <summary>Every message is shown as its picture.</summary>
     public override Engine.Ui.WrittenMessage? WritesMessage(GameSession session, string message, Engine.Ui.MessageLettering lettering) => null;
-
-    /// <inheritdoc/>
-    public override Engine.Ui.ShownMessage? ShowsMessage(GameSession session, string message, bool asks, Engine.Ui.MessageBoxStyle style) => null;
-
-    /// <summary>Whether a station's message that its work is done is shown; a check may have it not.</summary>
-    public bool DoneMessagesShow { get; set; } = true;
-
-    /// <inheritdoc/>
-    public override bool ShowsDoneMessage(GameSession session, string message) => DoneMessagesShow;
 
     /// <summary>The language the stand-in game's words are in.</summary>
     public string Words { get; set; } = "english";
@@ -175,7 +127,7 @@ public partial class StandInDefinition : GameDefinition
     public override bool PauseMayBeAsked(GameSession session, Engine.World.Room room) => true;
 
     /// <inheritdoc/>
-    public override GameMode CreateModeForNewGame(GameSession session) => new PlayingMode("a", "Start");
+    public override GameMode CreateModeForNewGame(GameSession session) => new PlayingMode();
 
     /// <inheritdoc/>
     public override GameMode CreateDeathMode(PlayingMode playing) => new StandInLoading();

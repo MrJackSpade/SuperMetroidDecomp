@@ -1,5 +1,4 @@
 using Engine.Actors;
-using Engine.Content;
 using Engine.World;
 using Rebirth.Json;
 
@@ -17,7 +16,6 @@ namespace Engine.Core;
 [JsonSerializable]
 [JsonNaming(JsonCase.Pascal)]
 [JsonTolerant]
-[Rebirth.Shared.NotForMods("A saved game.")]
 public sealed partial class SaveData
 {
     /// <summary>The facts recorded in progress.</summary>

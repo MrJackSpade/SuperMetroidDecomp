@@ -1,5 +1,0 @@
-{
-  "name": "Example boss",
-  "description": "The example mod's boss alone, with as many missiles as you choose.",
-  "code": "code/practice.luau",
-}

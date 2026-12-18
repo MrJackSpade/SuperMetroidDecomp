@@ -14,8 +14,8 @@ public sealed class InputPlayback : IInputSource
     /// <summary>The player's files the recording starts from, by their path within the player's folder, each its text.</summary>
     private readonly Dictionary<string, string> _files;
 
-    /// <summary>Each update's inputs down, by name, buttons pressed, pointer and fingers, the first update's first.</summary>
-    private readonly List<(string[] Held, string[] Buttons, Pointer Pointer, Touch[] Touches)> _updates;
+    /// <summary>Each update's actions held, buttons pressed, pointer and fingers, the first update's first.</summary>
+    private readonly List<(GameAction[] Held, string[] Buttons, Pointer Pointer, Touch[] Touches)> _updates;
 
     /// <summary>The picture's size as of each update it changed on, in order.</summary>
     private readonly List<(long Update, int Width, int Height)> _screens;
@@ -23,14 +23,10 @@ public sealed class InputPlayback : IInputSource
     /// <summary>The update whose input was last given, 0 before the first.</summary>
     private int _given;
 
-    /// <summary>The mods that change play the session started with.</summary>
-    private readonly IReadOnlyList<Content.RecordedMod> _mods;
-
-    private InputPlayback(string file, Dictionary<string, string> files, IReadOnlyList<Content.RecordedMod> mods, List<(string[], string[], Pointer, Touch[])> updates, List<(long, int, int)> screens)
+    private InputPlayback(string file, Dictionary<string, string> files, List<(GameAction[], string[], Pointer, Touch[])> updates, List<(long, int, int)> screens)
     {
         File = file;
         _files = files;
-        _mods = mods;
         _updates = updates;
         _screens = screens;
     }
@@ -56,7 +52,7 @@ public sealed class InputPlayback : IInputSource
     /// <exception cref="InvalidDataException">It is not a recording, or a line of it is not one a recording writes.</exception>
     public static InputPlayback Read(string file)
     {
-        string[] lines = [.. System.IO.File.ReadAllLines(file).Select(World.EarlierRoomNames.Renamed)];
+        string[] lines = System.IO.File.ReadAllLines(file);
         if (lines.Length == 0)
             throw new InvalidDataException($"The recording {file} is empty.");
         var start = new RecordingStart();
@@ -70,7 +66,7 @@ public sealed class InputPlayback : IInputSource
                 foreach ((string name, string save) in Required(file, 0, start.Saves, "saves"))
                     files[$"{InputRecording.SavesFolder}/{name}"] = save;
                 break;
-            case 2 or InputRecording.Form:
+            case InputRecording.Form:
                 foreach ((string name, string text) in Required(file, 0, start.Files, "files"))
                     files[name] = text;
                 break;
@@ -78,7 +74,7 @@ public sealed class InputPlayback : IInputSource
                 throw new InvalidDataException($"{file} is no recording of a form this game plays: its first line is {lines[0]}.");
         }
 
-        var updates = new List<(string[], string[], Pointer, Touch[])>();
+        var updates = new List<(GameAction[], string[], Pointer, Touch[])>();
         var screens = new List<(long, int, int)>();
 
         // The pointer stays where it last moved to, as the recording writes where it stands only as it moves.
@@ -110,7 +106,7 @@ public sealed class InputPlayback : IInputSource
                     touches = [.. fingers.Select(finger => new Touch(finger[2], new Godot.Vector2I(finger[0], finger[1])))];
                 }
 
-                updates.Add(([.. held], [.. Required(file, index, line.Buttons, "buttons")], pointer, touches));
+                updates.Add(([.. held.Select(action => new GameAction(action))], [.. Required(file, index, line.Buttons, "buttons")], pointer, touches));
             }
             else if (line.Screen is { } screen)
             {
@@ -124,17 +120,15 @@ public sealed class InputPlayback : IInputSource
             }
         }
 
-        return new InputPlayback(file, files, start.Mods ?? [], updates, screens);
+        return new InputPlayback(file, files, updates, screens);
     }
 
     /// <summary>
     /// Puts the player's files the recording starts from in a new folder of their own under <paramref name="parent"/>,
-    /// with the mods its session had, copied from <paramref name="mods"/>, and says which.
+    /// and says which.
     /// </summary>
-    /// <exception cref="InvalidDataException">A mod it was made with is not among <paramref name="mods"/> at that version.</exception>
-    public string Unpack(string parent, Content.InstalledMods mods)
+    public string Unpack(string parent)
     {
-        ArgumentNullException.ThrowIfNull(mods);
         string folder = Path.Combine(parent, $"{Path.GetFileNameWithoutExtension(File)}-{DateTime.Now:yyyyMMdd-HHmmss}");
         Directory.CreateDirectory(Path.Combine(folder, InputRecording.SavesFolder));
         foreach ((string name, string text) in _files)
@@ -144,8 +138,6 @@ public sealed class InputPlayback : IInputSource
                 throw new InvalidDataException($"The recording {File} holds a file, \"{name}\", outside the player's folder.");
             System.IO.File.WriteAllText(path, text);
         }
-
-        mods.CopyTo(Path.Combine(folder, Content.InstalledMods.Folder), _mods);
 
         return folder;
     }
@@ -169,27 +161,27 @@ public sealed class InputPlayback : IInputSource
     public bool ScreenChangesOn(long update) => _screens.Any(screen => screen.Update == update);
 
     /// <inheritdoc/>
-    /// <remarks>The next update's inputs down; once the recording is over, none.</remarks>
-    public IReadOnlySet<string> TakeInputsDown(ControlSchemes schemes)
+    /// <remarks>The next update's actions held; once the recording is over, none.</remarks>
+    public IReadOnlySet<GameAction> TakeActionsDown()
     {
         _given++;
-        return _given <= _updates.Count ? _updates[_given - 1].Held.ToHashSet() : new HashSet<string>();
+        return _given <= _updates.Count ? new HashSet<GameAction>(_updates[_given - 1].Held) : new HashSet<GameAction>();
     }
 
     /// <inheritdoc/>
-    /// <remarks>The buttons the recording has going down in the update whose inputs were last given.</remarks>
+    /// <remarks>The buttons the recording has going down in the update whose actions were last given.</remarks>
     public IReadOnlyList<string> TakeButtonsPressed() => _given >= 1 && _given <= _updates.Count ? _updates[_given - 1].Buttons : [];
 
     /// <inheritdoc/>
     /// <remarks>
-    /// The pointer the recording has in the update whose inputs were last given; once the recording is over, where it
+    /// The pointer the recording has in the update whose actions were last given; once the recording is over, where it
     /// last stood, asked nothing.
     /// </remarks>
     public Pointer TakePointer() => _given >= 1 && _given <= _updates.Count ? _updates[_given - 1].Pointer
         : _updates.Count > 0 ? _updates[^1].Pointer with { Moved = false, Pressed = false, Back = false, Wheel = 0 } : Pointer.None;
 
     /// <inheritdoc/>
-    /// <remarks>The fingers the recording has in the update whose inputs were last given; once the recording is over, none.</remarks>
+    /// <remarks>The fingers the recording has in the update whose actions were last given; once the recording is over, none.</remarks>
     public IReadOnlyList<Touch> TakeTouches() => _given >= 1 && _given <= _updates.Count ? _updates[_given - 1].Touches : [];
 
     /// <summary>Fills a line's class from line <paramref name="index"/> of the recording.</summary>

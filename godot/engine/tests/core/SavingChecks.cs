@@ -195,13 +195,31 @@ public sealed class SavingChecks
     }
 
     [Check]
+    public void KeysArePutIntoTheInputMapAndAControllersBindingsAreNot()
+    {
+        // A controller is read through ControllerInput, which a layout the player made changes (#4753), never by the map.
+        var options = new Options { Bindings = { ["check jump"] = ["key:Space", "pad:3", "axis:5+"] } };
+        options.ApplyBindings([new GameAction("check jump"), new GameAction("check unbound")]);
+
+        Expect.True(InputMap.HasAction("check unbound"));
+        Godot.Collections.Array<InputEvent> events = InputMap.ActionGetEvents("check jump");
+        Expect.Equal(1, events.Count);
+        Expect.Equal(Key.Space, ((InputEventKey)events[0]).Keycode);
+
+        options.Bindings["check jump"] = ["key:A"];
+        options.ApplyBindings([new GameAction("check jump")]);
+        Expect.Equal(Key.A, ((InputEventKey)InputMap.ActionGetEvents("check jump")[0]).Keycode);
+        InputMap.EraseAction("check jump");
+        InputMap.EraseAction("check unbound");
+    }
+
+    [Check]
     public void ABindingThatCannotBeReadSaysSo()
     {
-        Expect.Equal("key:Space", InputMapping.Read("key:space"), "a key is read by its name however it is written");
-        foreach (string good in new[] { "pad:3", "axis:5+", "face:1", InputMapping.PrintedConfirm })
-            Expect.Equal(good, InputMapping.Read(good));
-        foreach (string bad in new[] { "key:NoSuchKeyAtAll", "mouse:1", "pad:x", "face:4", "axis:5", "printed:a" })
-            Expect.Throws<InvalidDataException>(() => InputMapping.Read(bad));
+        Expect.Throws<InvalidDataException>(() => new Options { Bindings = { ["check bad"] = ["key:NoSuchKeyAtAll"] } }.ApplyBindings([new GameAction("check bad")]));
+        Expect.Throws<InvalidDataException>(() => new Options { Bindings = { ["check bad"] = ["mouse:1"] } }.ApplyBindings([new GameAction("check bad")]));
+        Expect.Throws<InvalidDataException>(() => new Options { Bindings = { ["check bad"] = ["pad:x"] } }.ApplyBindings([new GameAction("check bad")]));
+        InputMap.EraseAction("check bad");
     }
 
     [Check]
@@ -236,17 +254,18 @@ public sealed class SavingChecks
         Expect.Equal(4, recording.Updates.Count);
 
         var source = new RecordedInputSource(recording);
-        GameInput first = source.Next();
+        var sampler = new InputSampler(source);
+        GameInput first = sampler.Sample();
         Expect.True(first.WasPressed(GameAction.Right));
-        GameInput second = source.Next();
+        GameInput second = sampler.Sample();
         Expect.True(second.IsHeld(GameAction.Right));
         Expect.False(second.WasPressed(GameAction.Right));
-        GameInput third = source.Next();
+        GameInput third = sampler.Sample();
         Expect.True(third.WasPressed(GameAction.Jump));
         Expect.False(source.IsOver);
-        Expect.False(source.Next().IsHeld(GameAction.Right));
+        Expect.False(sampler.Sample().IsHeld(GameAction.Right));
         Expect.True(source.IsOver);
-        Expect.False(source.Next().IsHeld(GameAction.Right));
+        Expect.False(sampler.Sample().IsHeld(GameAction.Right));
     }
 
     [Check]

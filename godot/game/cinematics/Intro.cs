@@ -158,9 +158,6 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     /// <summary>The circle that fills as shoot or start is held to skip the opening.</summary>
     private HoldToSkip? _skip;
 
-    /// <summary>How many updates in a row shoot or start is held to skip the opening: three seconds (#5176).</summary>
-    private const int SkipHeldUpdates = 180;
-
     /// <inheritdoc/>
     protected override void Enter()
     {
@@ -226,7 +223,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
         // The hold to skip's circle lies over everything, the fade's black included.
         var skipLayer = new ScreenLayer { Name = "Skip", Layer = 6 };
         AddChild(skipLayer);
-        _skip = new HoldToSkip { Name = "HoldToSkip", Visible = false, HeldUpdates = SkipHeldUpdates };
+        _skip = new HoldToSkip { Name = "HoldToSkip", Visible = false };
         skipLayer.AddChild(_skip);
         _phase = Phase.Initial;
 
@@ -237,10 +234,10 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     /// <inheritdoc/>
     protected override bool Play(int elapsed)
     {
-        // Shoot or start held for three seconds skips the opening (#3034, #5176), and the new game begins, and so does a finger
-        // held on a touch screen, a long press (#4842); under TAS SYNC and in a movie the hold does nothing, and the
-        // opening plays through as on the cartridge.
-        bool holding = !Settings.CartridgePlay.HoldsThroughout(Session) &&
+        // Shoot or start held for five seconds skips the opening (#3034), and the new game begins, and so does a finger
+        // held on a touch screen, a long press (#4842); under TAS SYNC the hold does nothing, and the opening plays through
+        // as on the cartridge.
+        bool holding = !Settings.PlayerSettings.TasSync.In(Session.Settings) &&
             (Input.IsHeld(Engine.Input.GameAction.Attack) || Input.IsHeld(Engine.Input.GameAction.Pause) || Input.Touches.Count > 0);
         if ((_skip ?? throw NotEntered()).Step(holding))
             return true;
@@ -441,7 +438,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
         // forgotten there, and the game begins with her as she starts. A flashback skipped part way lets go of the
         // cartridge's look it was shown in.
         Session.Light.ShowsCartridgeOnly = false;
-        return Menus.GameLoad.OfNewGame(_newGameFacts);
+        return Menus.GameLoad.OfNewGame(_newGameFacts, Session.WorldIndex.Authored);
     }
 
     /// <summary>Starts a page: its words begin to be typed from the top.</summary>

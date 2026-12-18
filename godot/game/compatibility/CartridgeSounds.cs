@@ -90,17 +90,14 @@ public sealed class CartridgeSounds : ISoundFlow
 
     /// <summary>How long a set of music takes to load.</summary>
     private readonly IMusicLoadTime _loads;
-    private Dictionary<string, string> _themes = [];
+    private readonly Dictionary<string, string> _themes;
     private readonly string _setAtPowerOn;
     private readonly MusicQueue _music;
     private readonly List<(string Library, string? Sound)> _askedOfProgram = [];
     private readonly List<AcceptedSound> _started = [];
-    private HeardLibraries _heard;
+    private readonly HeardLibraries _heard;
     private string _lastRoomAsked = "";
     private bool _programDropsAsked;
-
-    /// <summary>The sounds of no library that have been heard, each on the channel of its own name, and those of them to fall silent.</summary>
-    private readonly HashSet<string> _ownChannels = new(StringComparer.Ordinal), _silenced = new(StringComparer.Ordinal);
     private int _downtime;
 
     /// <summary>
@@ -114,25 +111,11 @@ public sealed class CartridgeSounds : ISoundFlow
         ArgumentNullException.ThrowIfNull(loads);
         _program = program;
         _loads = loads;
-        _setAtPowerOn = Read(content, SetsFile, new MusicSetsData(), data => data.Deserialize).LoadedAtStart;
+        MusicSetsData sets = Read(content, SetsFile, new MusicSetsData(), data => data.Deserialize);
+        _themes = sets.Themes;
+        _setAtPowerOn = sets.LoadedAtStart;
         _setNamed = _setAtPowerOn;
         _music = new MusicQueue(_setAtPowerOn);
-        TakeUp(content);
-    }
-
-    /// <summary>
-    /// Reads what the sounds go by from <paramref name="content"/>: the sets of music, the versions of sounds and tracks in
-    /// them, how each piece loops and what each library lets be heard. Again as other mods are laid over it (#4974); what
-    /// is playing goes on.
-    /// </summary>
-    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_heard))]
-    public void TakeUp(ContentLibrary content)
-    {
-        _themes = Read(content, SetsFile, new MusicSetsData(), data => data.Deserialize).Themes;
-        _versions.Clear();
-        _musicVersions.Clear();
-        _songsWithSoundEffects.Clear();
-        _musicLoops.Clear();
         foreach ((string sound, List<string> setsWithOne) in Read(content, VersionsFile, new SoundVersionsData(), data => data.Deserialize).Sounds)
             _versions[sound] = [.. setsWithOne];
         foreach ((string track, List<string> setsWithOne) in Read(content, MusicVersionsFile, new MusicVersionsData(), data => data.Deserialize).Tracks)
@@ -180,7 +163,6 @@ public sealed class CartridgeSounds : ISoundFlow
         _setNamed = _setAtPowerOn;
         _downtime = 0;
         _heard.Reset();
-        SilenceOwn();
         _lastRoomAsked = "";
         SavedGameAppears = false;
         _askedOfProgram.Clear();
@@ -250,37 +232,11 @@ public sealed class CartridgeSounds : ISoundFlow
     /// </summary>
     public SoundAdmission Ask(string sound, string channel, SoundPriority priority, ISoundSource? from)
     {
+        string library = LibraryOf(sound);
         bool turnedAway = DoorTurnsSoundsAway || DemoPlaying || PowerBombExploding;
-        if (LibraryOf(sound) is not { } library)
-            return AskOnItsOwn(sound, turnedAway, from);
-        if (sound == Data.Sounds.EnemyStop)
-            SilenceOwn();
         if (!turnedAway && _heard.Hears(sound, library))
             _started.Add(new AcceptedSound(AsHeardHere(sound), library, from));
         return _queues[library].Admit(sound, priority, turnedAway);
-    }
-
-    /// <summary>
-    /// A sound of none of the cartridge's libraries, which only a mod has (#5072): it is heard at once on a channel of
-    /// its own, over whatever else is, unless the game is turning sounds away, and waits in no queue.
-    /// </summary>
-    private SoundAdmission AskOnItsOwn(string sound, bool turnedAway, ISoundSource? from)
-    {
-        if (!turnedAway)
-        {
-            _started.Add(new AcceptedSound(sound, sound, from));
-            _ownChannels.Add(sound);
-        }
-
-        return new SoundAdmission(true, 0);
-    }
-
-    /// <summary>Has every sound of no library fall silent: where the enemies' library is stopped, they are too.</summary>
-    private void SilenceOwn()
-    {
-        _started.RemoveAll(sound => _ownChannels.Contains(sound.Channel));
-        _silenced.UnionWith(_ownChannels);
-        _ownChannels.Clear();
     }
 
     /// <summary>Asks each library, in order, for the sound that stops everything it is sounding.</summary>
@@ -479,13 +435,8 @@ public sealed class CartridgeSounds : ISoundFlow
         return taken;
     }
 
-    /// <summary>The sounds of no library that are to fall silent: a library does by a stop being asked of it, which is a sound of its own.</summary>
-    public IReadOnlyCollection<string> TakeSilenced()
-    {
-        string[] taken = [.. _silenced];
-        _silenced.Clear();
-        return taken;
-    }
+    /// <summary>Nothing falls silent but by a stop being asked for.</summary>
+    public bool TakeSilence() => false;
 
     /// <summary>One turn of the three libraries: withdrawn alike after a change of music, and otherwise each its own exchange.</summary>
     private void TakeSoundTurn()
@@ -548,11 +499,14 @@ public sealed class CartridgeSounds : ISoundFlow
         ? theme
         : throw new ContentException(SetsFile, $"gives no theme for the set of music \"{set}\".");
 
-    /// <summary>The library a sound belongs to, the part of its name before the first underscore; null for one of none of the three.</summary>
-    private static string? LibraryOf(string sound)
+    /// <summary>The library a sound belongs to: the part of its name before the first underscore.</summary>
+    /// <exception cref="InvalidOperationException">The name begins with none of the three libraries'.</exception>
+    private static string LibraryOf(string sound)
     {
         int end = sound.IndexOf('_');
         string library = end < 0 ? sound : sound[..end];
-        return Array.IndexOf(Libraries, library) >= 0 ? library : null;
+        return Array.IndexOf(Libraries, library) >= 0
+            ? library
+            : throw new InvalidOperationException($"The sound \"{sound}\" is in none of the cartridge's libraries: its name begins with none of {string.Join(", ", Libraries)}.");
     }
 }

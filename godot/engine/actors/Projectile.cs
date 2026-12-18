@@ -1,6 +1,5 @@
 using Engine.Actors.Components;
 using Engine.Collision;
-using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -12,7 +11,6 @@ namespace Engine.Actors;
 /// itself. It never decides what its target does about the hit, and never knows what its target is. How it behaves is
 /// its <see cref="ProjectileSettings"/>; a projectile with behaviour no setting gives is a class on this one.
 /// </summary>
-[ModKind("shot")]
 public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured, ILeavesInPlace, Core.ISoundSource
 {
     /// <summary>A projectile leaves, in the place it held among the room's, where it was and the speed it had.</summary>
@@ -92,12 +90,10 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             _visual?.Show(Named(_settings.Picture));
     }
 
-    /// <summary>Where it is, exactly.</summary>
-    [ForMods(Settable = true)]
+    /// <inheritdoc/>
     public new PixelPosition Position { get; set; }
 
     /// <summary>Its speed.</summary>
-    [ForMods(Settable = true)]
     public PixelVelocity Velocity { get; set; }
 
     /// <summary>The hit it delivers.</summary>
@@ -112,22 +108,16 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <summary>Whatever launched it.</summary>
     public ICollisionOwner? Launcher => _launcher;
 
-    /// <summary>Whether it takes none of the room's count of places, as what launched it says (<see cref="Enemy.ShotsTakePlaces"/>).</summary>
-    public bool TakesNoPlace => _launcher is Enemy { ShotsTakePlaces: false };
-
     /// <summary>The room it is in.</summary>
-    [ForMods]
     protected Room Room => _room ?? throw new InvalidOperationException("The projectile is not in a room.");
 
     /// <summary>The pixels it covers, in the room.</summary>
     public PixelRect Area => PixelRect.Around(Position.X.Whole, Position.Y.Whole, _width / 2, _height / 2);
 
     /// <summary>Whether it has ended.</summary>
-    [ForMods]
     public bool HasEnded { get; private set; }
 
     /// <summary>How many updates it has been in its room.</summary>
-    [ForMods]
     public int Age { get; private set; }
 
     /// <summary>
@@ -243,8 +233,6 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         .Replace("{side}", Velocity.X.IsNegative ? "left" : "right", StringComparison.Ordinal);
 
     /// <summary>Starts the projectile on another timeline, by its data file.</summary>
-    /// <param name="file">The timeline's data file, by its path, as "effects/dud_shot.json".</param>
-    [ForMods]
     protected void PlayTimeline(string file)
     {
         _timeline = new TimelinePlayer(FrameTimeline.Read(Room.Content, Named(file)));
@@ -259,8 +247,6 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     }
 
     /// <summary>Called once as the projectile enters its room.</summary>
-    /// <param name="room">The room it enters.</param>
-    [AsksMods]
     protected virtual void OnLaunched(Room room)
     {
     }
@@ -502,16 +488,11 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// Called for each cue the projectile's timeline reaches, but a cue of its size, which the projectile takes itself.
     /// A projectile of its own class acts on its cues here.
     /// </summary>
-    /// <param name="room">The room it is in.</param>
-    /// <param name="cue">The cue, as the timeline's step writes it.</param>
-    [AsksMods]
     protected virtual void OnCue(Room room, string cue)
     {
     }
 
     /// <summary>Called each update before the projectile changes speed and travels. A projectile of its own class acts here.</summary>
-    /// <param name="room">The room it is in.</param>
-    [AsksMods]
     protected virtual void BeforeTravel(Room room)
     {
     }
@@ -521,7 +502,6 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <see cref="MoveAgainstTerrain"/>), so that its speed carries it nowhere of itself: it then only meets what is
     /// where its class left it. Its speed is still its speed, for whatever reads it.
     /// </summary>
-    [AsksMods]
     protected virtual bool MovesItself => false;
 
     /// <inheritdoc/>
@@ -1433,8 +1413,6 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     }
 
     /// <summary>Called as the projectile is stopped by terrain or a solid, before it ends.</summary>
-    /// <param name="room">The room it is in.</param>
-    [AsksMods]
     protected virtual void OnMetTerrain(Room room)
     {
     }
@@ -1577,8 +1555,6 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     }
 
     /// <summary>Called as the projectile ends, after it has left what its settings say it leaves.</summary>
-    /// <param name="room">The room it is in.</param>
-    [AsksMods]
     protected virtual void OnEnded(Room room)
     {
     }

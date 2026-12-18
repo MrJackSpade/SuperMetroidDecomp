@@ -12,7 +12,7 @@ namespace Game.Tests.Randomizer;
 /// <summary>Checks of a randomizer game's objectives (#5068): what must be done before the way to Mother Brain opens, as Map Rando has it.</summary>
 public sealed class ObjectiveChecks
 {
-    private const string MotherBrainsRoom = "rooms/tourian/mother_brain.room";
+    private const string MotherBrainsRoom = "res://game/rooms/tourian/mother_brain.tscn";
 
     /// <summary>
     /// Come in by Mother Brain's right door, Samus is stopped by a column of wall for each objective not done, the first one's
@@ -87,7 +87,7 @@ public sealed class ObjectiveChecks
     [Check]
     public void AnXMarksEachObjectiveOnTheMapUntilItIsDone()
     {
-        string scenes = string.Concat(Engine.Content.OwnFiles.All.Where(file => file.Key.EndsWith(RoomBuilder.Ending, StringComparison.Ordinal)).Select(file => file.Value));
+        string scenes = string.Concat(Directory.GetFiles(Godot.ProjectSettings.GlobalizePath("res://game/rooms"), "*.tscn", SearchOption.AllDirectories).Select(File.ReadAllText));
         foreach (Objective objective in Enum.GetValues<Objective>())
         {
             string fact = GameObjectives.FactOf(objective);
@@ -116,7 +116,7 @@ public sealed class ObjectiveChecks
 
     private static ContentLibrary Randomized()
     {
-        ContentLibrary content = ContentLibrary.ForProject();
+        var content = new ContentLibrary(ContentLibrary.ProjectFolder);
         content.LayOver([Path.GetFullPath(Path.Combine(Godot.ProjectSettings.GlobalizePath("res://"), "..", "Mods", "randomizer", "1.5.0"))]);
         return content;
     }

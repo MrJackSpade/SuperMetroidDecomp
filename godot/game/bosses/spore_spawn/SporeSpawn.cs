@@ -131,9 +131,9 @@ public partial class SporeSpawn : Enemy
     public override bool IsHitBy(HitSide side) => (Husk || _hardened || !_dying) && base.IsHitBy(side);
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _emitters.Clear();
         _emitters.AddRange(Values.Emitters.Select(emitter =>
             (PixelOffset.FromWhole(emitter.X, emitter.Y), emitter.Drift switch

@@ -5,8 +5,6 @@ namespace Rebirth.Values;
 /// the player added to find mods in.
 /// </summary>
 [Rebirth.Json.JsonSerializable]
-[Rebirth.Json.JsonTolerant]
-[Rebirth.Shared.NotForMods("The list of the mods installed, which the game keeps.")]
 public sealed partial class InstalledModsData
 {
     /// <summary>Each mod installed, first first.</summary>
@@ -18,8 +16,6 @@ public sealed partial class InstalledModsData
 
 /// <summary>A mod installed: which, whether it is switched on, and which of its options the player switched.</summary>
 [Rebirth.Json.JsonSerializable]
-[Rebirth.Json.JsonTolerant]
-[Rebirth.Shared.NotForMods("The list of the mods installed, which the game keeps.")]
 public sealed partial class InstalledModData
 {
     /// <summary>Its id, which names its folder.</summary>

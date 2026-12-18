@@ -2,7 +2,6 @@ using Engine.Actors.Components;
 using Engine.Actors.Movement;
 using Engine.Collision;
 using Engine.Content;
-using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -13,17 +12,14 @@ namespace Engine.World.Objects;
 /// supplies only its behaviour; the base shows the timelines its data names, passes it their cues, and moves it
 /// through terrain.
 /// </summary>
-[ModKind("creature")]
 public abstract partial class Creature : RoomObject, IMoves
 {
     private TimelinePlayer? _animation;
 
-    /// <summary>The speed it is moving at, an update.</summary>
-    [ForMods(Settable = true)]
+    /// <inheritdoc/>
     public PixelVelocity Velocity { get; set; }
 
-    /// <summary>The way it faces.</summary>
-    [ForMods(Settable = true)]
+    /// <inheritdoc/>
     public Facing Facing { get; set; }
 
     /// <inheritdoc/>
@@ -38,13 +34,12 @@ public abstract partial class Creature : RoomObject, IMoves
     public TimelineSet Timelines { get; private set; } = TimelineSet.None;
 
     /// <summary>The name of the timeline it is showing.</summary>
-    [ForMods]
     protected string Playing { get; private set; } = "";
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         Timelines = TimelineSet.From(DataFile, Values.Timelines);
     }
 
@@ -56,23 +51,17 @@ public abstract partial class Creature : RoomObject, IMoves
     }
 
     /// <summary>This creature's own behaviour for one update.</summary>
-    [AsksMods]
     protected abstract void Behave();
 
     /// <summary>
     /// Called for each cue its timeline reaches that is its own. The base acts on one itself: "sound:" and a sound's
     /// name asks for that sound.
     /// </summary>
-    /// <param name="cue">The cue, as the timeline's step writes it.</param>
-    [AsksMods]
     protected virtual void OnCue(string cue)
     {
     }
 
     /// <summary>Shows the timeline named <paramref name="name"/> from its start. Naming the one showing changes nothing unless <paramref name="restart"/> is asked for.</summary>
-    /// <param name="name">The timeline, by its name among the definition's <c>timelines</c>.</param>
-    /// <param name="restart">Whether it begins again where it is the one showing already; it goes on when not given.</param>
-    [ForMods]
     protected void Play(string name, bool restart = false)
     {
         if (name == Playing && !restart && _animation is not null)
@@ -83,8 +72,6 @@ public abstract partial class Creature : RoomObject, IMoves
     }
 
     /// <summary>Asks for a sound; an empty name asks for none.</summary>
-    /// <param name="sound">The sound, by its name: its file is <c>sounds/</c>, the name, and <c>.ogg</c>.</param>
-    [ForMods]
     protected void Sound(string sound)
     {
         if (sound.Length > 0)

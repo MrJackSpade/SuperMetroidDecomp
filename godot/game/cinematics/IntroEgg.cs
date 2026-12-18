@@ -90,9 +90,9 @@ public partial class IntroEgg : RoomObject
     public bool BabyIsInFront { get; private set; }
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _timelines = TimelineSet.From(DataFile, Values.Timelines);
         _shellPictures.Clear();
         _shellPictures.AddRange(Values.Shell);

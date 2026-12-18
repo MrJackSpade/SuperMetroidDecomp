@@ -10,20 +10,16 @@ namespace Game.Menus;
 /// (<see cref="Rebirth.Values.ModRepositoryData"/>), names each mod and the versions of it there, each with the game
 /// versions it is made for, a range written as NuGet writes one; a version's files are in
 /// <c>Mods/&lt;id&gt;/&lt;version&gt;/</c>, laid out as a mod's are. A mod is offered at its newest version made for the
-/// running game. Everything is read at the repository's newest commit.
+/// running game. Everything is read at the repository's newest commit, and each file downloaded is checked against the git
+/// hash GitHub gives of it, so that what is installed is what the repository holds.
 /// </summary>
 public static class ModRepository
 {
     /// <summary>The folder at a repository's top that holds its mods.</summary>
     public const string Folder = "Mods";
 
-    /// <summary>A repository's version manifest, in its <c>Mods</c> folder: every mod it holds, with each version of it.</summary>
-    [Engine.Mods.ModFile(typeof(Rebirth.Values.ModRepositoryData))]
+    /// <summary>The version manifest's name, in that folder.</summary>
     public const string Manifest = "mods.json";
-
-    /// <summary>The file of a version's folder that says what the version needs (<see cref="Rebirth.Values.ModNeedsData"/>).</summary>
-    [Engine.Mods.ModFile(typeof(Rebirth.Values.ModNeedsData))]
-    public const string NeedsFile = "needs.json";
 
     /// <summary>Where GitHub serves a repository's files as they were at a commit.</summary>
     private const string Files = "https://raw.githubusercontent.com";
@@ -103,11 +99,12 @@ public static class ModRepository
 
     /// <summary>
     /// Installs <paramref name="mod"/> into <paramref name="mods"/>: every file of its version's folder, downloaded at the
-    /// commit it was found at, with its manifest as the repository's gives it. Nothing is changed where it cannot be installed. <paramref name="progress"/> is told how much of it is
+    /// commit it was found at and checked against the git hash GitHub gives of it, with its manifest as the repository's
+    /// gives it. Nothing is changed where it cannot be installed. <paramref name="progress"/> is told how much of it is
     /// done, from none to all (#4926): the bytes of its files downloaded of all of them, all once they are written.
     /// </summary>
     /// <exception cref="IOException">GitHub could not be asked, or did not answer.</exception>
-    /// <exception cref="InvalidDataException">The version's folder is not there, GitHub gave it cut short, it holds a manifest of its own, a submodule or a file Git LFS keeps elsewhere.</exception>
+    /// <exception cref="InvalidDataException">The version's folder is not there, GitHub gave it cut short, it holds a manifest of its own, a submodule or a file Git LFS keeps elsewhere, or a file is not the one GitHub hashed.</exception>
     public static async Task<InstalledMod> Install(InstalledMods mods, RepositoryMod mod, SceneTree frames, IProgress<double> progress)
     {
         ArgumentNullException.ThrowIfNull(mods);
@@ -132,82 +129,48 @@ public static class ModRepository
                 downloaded += length;
                 progress.Report(total == 0 ? 0 : Math.Min(1, (double)downloaded / total));
             });
-            RefusePointer(bytes, path);
+            Check(bytes, path, file.Sha);
             files.Add((file.Path, bytes));
         }
 
-        InstalledMod installed = await Task.Run(() => mods.Install(staging => Fill(staging, mod.Manifest, files)));
+        string manifest = mod.Manifest.Serialize();
+        InstalledMod installed = await Task.Run(() => mods.Install(staging =>
+        {
+            foreach ((string path, byte[] bytes) in files)
+                File.WriteAllBytes(InstalledMods.PlaceIn(staging, path), bytes);
+            File.WriteAllText(InstalledMods.PlaceIn(staging, InstalledMods.ManifestFile), manifest);
+        }));
         progress.Report(1);
         return installed;
     }
 
     /// <summary>
-    /// Puts a version's <paramref name="files"/> in the folder <paramref name="staging"/> as the mod is installed, with its
-    /// manifest: <paramref name="described"/>, as the repository's version manifest describes it, and what the version's own
-    /// <see cref="NeedsFile"/> says it needs.
-    /// </summary>
-    /// <exception cref="InvalidDataException">A file lies outside the mod, or what it needs cannot be read.</exception>
-    public static void Fill(string staging, Rebirth.Values.ModManifestData described, IEnumerable<(string Path, byte[] Bytes)> files)
-    {
-        ArgumentNullException.ThrowIfNull(described);
-        ArgumentNullException.ThrowIfNull(files);
-        var needs = new Rebirth.Values.ModNeedsData();
-        foreach ((string path, byte[] bytes) in files)
-        {
-            if (path != NeedsFile)
-            {
-                File.WriteAllBytes(InstalledMods.PlaceIn(staging, path), bytes);
-                continue;
-            }
-
-            try
-            {
-                needs.Deserialize(System.Text.Encoding.UTF8.GetString(bytes));
-            }
-            catch (Rebirth.Json.JsonReadException wrong)
-            {
-                throw new InvalidDataException($"The mod's {NeedsFile} cannot be read: {wrong.Message}", wrong);
-            }
-        }
-
-        (described.Api, described.Requires, described.Conflicts) = (needs.Api, needs.Requires, needs.Conflicts);
-        File.WriteAllText(InstalledMods.PlaceIn(staging, InstalledMods.ManifestFile), InstalledMods.ManifestOf(described.Serialize()).Serialize());
-    }
-
-    /// <summary>
     /// The preview pictures of <paramref name="mod"/>, in the order its manifest gives them, downloaded from its version's
-    /// folder at the commit it was found at.
+    /// folder at the commit it was found at, each checked against the git hash GitHub gives of it and as a preview
+    /// (<see cref="InstalledMods.PreviewSizeOf"/>).
     /// </summary>
     /// <exception cref="IOException">GitHub could not be asked, or did not answer.</exception>
-    /// <exception cref="InvalidDataException">A preview is not in the version's folder, is kept by Git LFS, or is no PNG.</exception>
-    public static async Task<IReadOnlyList<Image>> Previews(RepositoryMod mod, SceneTree frames)
+    /// <exception cref="InvalidDataException">A preview is not in the version's folder, is not the file GitHub hashed, or is not a preview.</exception>
+    public static async Task<IReadOnlyList<byte[]>> Previews(RepositoryMod mod, SceneTree frames)
     {
         ArgumentNullException.ThrowIfNull(mod);
         IReadOnlyList<string> previews = mod.Manifest.Previews ?? [];
         if (previews.Count == 0)
             return [];
         (string within, Rebirth.Values.GitHubTreeData folder) = await VersionFolder(mod, frames);
-        var pictures = new List<Image>();
+        var pictures = new List<byte[]>();
         foreach (string preview in previews)
         {
             Rebirth.Values.GitHubTreeEntryData file = folder.Tree.FirstOrDefault(entry => entry.Path == preview && entry.Type == "blob")
                 ?? throw new InvalidDataException($"{mod.Repository}'s {within} has no {preview}, which its {Folder}/{Manifest} names as a preview.");
             string path = $"{within}/{preview}";
             byte[] bytes = await GitHub.Get(FileOf(mod.Repository, mod.Commit, path), frames);
-            RefusePointer(bytes, path);
-            pictures.Add(PictureOf(bytes, preview));
+            Check(bytes, path, file.Sha);
+            InstalledMods.PreviewSizeOf(bytes, preview);
+            pictures.Add(bytes);
         }
 
         return pictures;
-    }
-
-    /// <summary>The picture of the PNG <paramref name="png"/>, the mod's file <paramref name="path"/>.</summary>
-    /// <exception cref="InvalidDataException">It is no PNG.</exception>
-    public static Image PictureOf(byte[] png, string path)
-    {
-        var picture = new Image();
-        Error read = picture.LoadPngFromBuffer(png);
-        return read == Error.Ok ? picture : throw new InvalidDataException($"The mod's preview {path} cannot be read as a PNG: {read}.");
     }
 
     /// <summary>The folder of <paramref name="mod"/>'s version in its repository, by its path there, with everything beneath it.</summary>
@@ -248,13 +211,21 @@ public static class ModRepository
         return newest.IsNewerThan(mod) ? await Install(mods, newest, frames, progress) : null;
     }
 
-    /// <summary>Refuses <paramref name="bytes"/>, downloaded as the file at <paramref name="path"/>, where they are the pointer Git LFS leaves in a file's place.</summary>
-    /// <exception cref="InvalidDataException">They are.</exception>
-    public static void RefusePointer(byte[] bytes, string path)
+    /// <summary>Checks that <paramref name="bytes"/>, the file at <paramref name="path"/>, are the file whose git hash is <paramref name="sha"/>.</summary>
+    /// <exception cref="InvalidDataException">They are not, or they are the pointer Git LFS leaves in a file's place.</exception>
+    public static void Check(byte[] bytes, string path, string sha)
     {
         ArgumentNullException.ThrowIfNull(bytes);
         if (bytes.AsSpan().StartsWith(LfsPointer))
             throw new InvalidDataException($"{path} is kept by Git LFS, which a mod's files cannot be.");
+        byte[] blob = [.. System.Text.Encoding.ASCII.GetBytes($"blob {bytes.Length}\0"), .. bytes];
+        // Godot's SHA-1, not .NET's: on Android .NET's crypto loads OpenSSL, which the phone lacks, and aborts the game.
+        using var sha1 = new HashingContext();
+        sha1.Start(HashingContext.HashType.Sha1);
+        sha1.Update(blob);
+        string got = Convert.ToHexStringLower(sha1.Finish());
+        if (!string.Equals(got, sha, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"{path} downloaded is not the file GitHub hashed: {got}, not {sha}.");
     }
 
     /// <summary>A version a repository's manifest gives of the mod <paramref name="id"/>, and the game versions it is made for.</summary>

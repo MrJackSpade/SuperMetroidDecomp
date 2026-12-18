@@ -9,12 +9,9 @@ namespace Game.Tools;
 /// </summary>
 public partial class EndingGame : SuperMetroid
 {
-    /// <inheritdoc/>
-    public override bool PlaysMovie => true;
-
     /// <summary>It begins on the ending.</summary>
     public override GameMode CreateFirstMode() =>
-        new Cinematics.Ending { ClearTime = TimeSpan.FromHours(1), ItemsFound = 100, AnimalsEscaped = true };
+        new Cinematics.Ending { ClearHours = 1, ClearMinutes = 0, ItemsFound = 100, AnimalsEscaped = true };
 
     /// <summary>It plays as the cartridge plays: with none of the tester's assists, whatever they last kept.</summary>
     protected override Assists.TesterAssists CreateAssists() => Assists.TesterAssists.Off();

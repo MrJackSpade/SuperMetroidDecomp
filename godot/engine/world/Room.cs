@@ -3,7 +3,6 @@ using Engine.Collision;
 using Engine.Content;
 using Engine.Core;
 using Engine.Input;
-using Engine.Mods;
 using Engine.Shared;
 using Engine.Ui;
 using Godot;
@@ -15,7 +14,6 @@ namespace Engine.World;
 /// is alive in it. It sets itself up when entered, steps everything in it in a fixed order, and forgets everything
 /// when it is left; only facts recorded in progress survive. It holds no enemy's or object's behaviour.
 /// </summary>
-[ModKind("room")]
 public partial class Room : Node2D
 {
     /// <summary>
@@ -37,15 +35,11 @@ public partial class Room : Node2D
     [Export]
     public Godot.Collections.Array<Vector2I> MapCells { get; set; } = [];
 
-    /// <summary>The width and height of one map cell, in room pixels, of a room that says nothing of it.</summary>
-    internal static readonly Vector2I StandardMapCell = new(256, 256);
-
     /// <summary>The width and height of one map cell, in room pixels.</summary>
     [Export]
-    public Vector2I MapCellSize { get; set; } = StandardMapCell;
+    public Vector2I MapCellSize { get; set; } = new(256, 256);
 
     /// <summary>The name the world knows the room by: its scene, or for a room made by code, its node's name.</summary>
-    [ForMods("path")]
     public string Scene => SceneFilePath.Length > 0 ? SceneFilePath : Name.ToString();
 
     /// <summary>Where the world's layout puts the room on the maps (<see cref="WorldLayout.PlaceOf"/>).</summary>
@@ -54,30 +48,6 @@ public partial class Room : Node2D
     /// <summary>The room's versions, in order; the first whose condition holds is used. Empty for a room with one version.</summary>
     [Export]
     public Godot.Collections.Array<RoomVersion> Versions { get; set; } = [];
-
-    /// <summary>What follows the moments of this room (<see cref="MomentRule"/>), each by its name, in order; after them come the rules of every room (<see cref="GameSession.Rules"/>).</summary>
-    [Export]
-    public Godot.Collections.Array<MomentRule> Rules { get; set; } = [];
-
-    /// <summary>
-    /// Something has just happened in the room: what its rules, and then those of every room, say follows is done now.
-    /// </summary>
-    /// <param name="moment">What has happened.</param>
-    /// <param name="by">Who or what it is by, by each of the names a rule may name it by.</param>
-    internal void Happens(Moment moment, params ReadOnlySpan<string> by)
-    {
-        foreach (MomentRule rule in _momentRules)
-        {
-            if (rule.On == moment.Name)
-                rule.Answer(this, by);
-        }
-    }
-
-    /// <summary>Whether anything follows any moment here: what has none to name says nothing, as most rooms' cues have not.</summary>
-    internal bool AnswersMoments => _momentRules.Length > 0;
-
-    /// <summary>The room's rules and then every room's, as the room was set up.</summary>
-    private MomentRule[] _momentRules = [];
 
     /// <summary>
     /// How many updates a status lasts in this room, by the status's name, in place of what the hit that gave it says.
@@ -91,9 +61,6 @@ public partial class Room : Node2D
 
     private GameSession? _session;
     private Player? _player;
-
-    /// <summary>Whether the player has entered the room, not only been put in it: entering can fail, a mod's values for them unreadable (#5181).</summary>
-    private bool _playerEntered;
     private Terrain? _terrain;
     private CollisionWorld? _world;
     private Mover? _mover;
@@ -151,12 +118,6 @@ public partial class Room : Node2D
     /// <summary>The places of what the enemies launch and leave behind, which decide whether each is made and when it takes its turn.</summary>
     private Places _places = new(0, []);
 
-    /// <summary>The places, as many as are asked for, of the shots that take none of the room's count (<see cref="Projectile.TakesNoPlace"/>): only the order of their turns.</summary>
-    private Places _uncounted = new(0, []);
-
-    /// <summary>Everything the enemies launched and left that takes its turn by a place, in the order of their turns: those of the room's count, then the rest.</summary>
-    private IEnumerable<IRoomEntity> LaunchedInTurn() => _places.Held().Concat(_uncounted.Held());
-
     /// <summary>Things waiting to be added to the room: each once what it waits for has gone, and then after its count of updates.</summary>
     private readonly List<(Node2D Node, List<Node> After, int Updates)> _arriving = [];
     private readonly List<RoomObject> _objects = [];
@@ -194,7 +155,6 @@ public partial class Room : Node2D
     private ContentLibrary? _content;
 
     /// <summary>The player.</summary>
-    [ForMods]
     public Player Player => _player ?? throw NotSetUp();
 
     /// <summary>The room's terrain.</summary>
@@ -285,14 +245,12 @@ public partial class Room : Node2D
         target is Node node && EntityNode.CollidersOf(node).Any(collider => collider.Role == ColliderRole.Solid && collider.StandsAsTerrain);
 
     /// <summary>How many enemies have been killed in the room since it was set up, counting each time one that comes back is killed.</summary>
-    [ForMods]
     public int EnemiesKilled { get; private set; }
 
     /// <summary>Counts an enemy's death.</summary>
     internal void CountKilled() => EnemiesKilled++;
 
     /// <summary>Whether any enemy in the room is alive.</summary>
-    [ForMods]
     public bool HasLiveEnemies => _enemies.Any(enemy => !enemy.IsDead && !_leaving.Contains(enemy));
 
     /// <summary>
@@ -368,16 +326,11 @@ public partial class Room : Node2D
 
     public void Setup(GameSession session, Player player, RoomEntry entry, bool asksForMusic = false)
     {
-        _playerEntered = false;
-        // The room before is gone, and what stood in it: mods' code lets go of it.
-        ArgumentNullException.ThrowIfNull(session);
-        session.Content.LetGoOfGone();
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(entry);
         _session = session;
         _player = player;
-        _momentRules = [.. Rules, .. session.Rules];
         _gone.Clear();
         _hurt.Clear();
         ItemWasTaken = false;
@@ -385,7 +338,6 @@ public partial class Room : Node2D
         // A room is as dark as the world until something of it darkens it further.
         session.Light.RoomDark = 0;
         _places = new Places(session.Definition.EnemyPlaces, session.PlaceLeftovers);
-        _uncounted = new Places(0, []);
         EnemiesKilled = 0;
         Entry = entry;
         ShownTurn = null;
@@ -452,10 +404,8 @@ public partial class Room : Node2D
 
         // The player has a depth of their own, so nothing is in front of them or behind them by when it came in.
         player.ZIndex = RoomDepth.Player;
-        _playerEntered = false;
 
         Join(player);
-        _playerEntered = true;
 
         // Said on the console, so that whoever plays can name the room when they report something, and kept by the
         // session for a recording of it to write.
@@ -517,7 +467,7 @@ public partial class Room : Node2D
                 case global::Engine.World.Liquid:
                     break;
                 case IRoomEntity entity:
-                    if (HoldsPlace(entity) && !PlacesFor(entity).TryTake(entity))
+                    if (HoldsPlace(entity) && !_places.TryTake(entity))
                         throw new InvalidOperationException($"The room \"{Name}\" places more of what enemies launch and leave than it has places for: \"{child.Name}\" has none.");
                     if (entry.EnemiesEnterLater && entity is Enemy or RoomObject { ActsWithEnemies: true })
                         _enemiesToEnter.Add(entity);
@@ -567,7 +517,6 @@ public partial class Room : Node2D
 
         foreach (RoomSequence sequence in _sequences)
             sequence.Setup(this);
-        Happens(RoomMoments.RoomEntered, entry.EntryPoint, Scene);
         ShowAll();
     }
 
@@ -1090,10 +1039,7 @@ public partial class Room : Node2D
         // What took a place over since the last turns were taken has waited its update.
         _takenOver.Clear();
         var turned = new HashSet<IRoomEntity>();
-        _places.TakeTurns(TakeTurn);
-        _uncounted.TakeTurns(TakeTurn);
-
-        void TakeTurn(IRoomEntity thing)
+        _places.TakeTurns(thing =>
         {
             if (_leaving.Contains(thing) || _takenOver.Contains(thing) || !turned.Add(thing))
                 return;
@@ -1112,8 +1058,7 @@ public partial class Room : Node2D
                     effect.Step();
                     break;
             }
-        }
-
+        });
         _takenOver.Clear();
         JoinArrived();
     }
@@ -1134,9 +1079,6 @@ public partial class Room : Node2D
     private static bool HoldsPlace(IRoomEntity entity) =>
         entity is Pickup or Remains or Projectile { Side: not HitSide.Player } or Effect { HoldsPlace: true };
 
-    /// <summary>Where something that holds a place holds it: among the room's count, or uncounted.</summary>
-    private Places PlacesFor(IRoomEntity entity) => entity is Projectile { TakesNoPlace: true } ? _uncounted : _places;
-
     /// <summary>Whether the room has a place free for something more the enemies launch or leave.</summary>
     public bool HasFreePlace => _places.HasFree;
 
@@ -1156,7 +1098,7 @@ public partial class Room : Node2D
 
     /// <summary>The enemies' projectiles in the order they are tried: that of their places.</summary>
     private List<Projectile> EnemyShotsInTurn() =>
-        [.. LaunchedInTurn().OfType<Projectile>().Where(projectile => projectile.Side == HitSide.Enemies)];
+        [.. _places.Held().OfType<Projectile>().Where(projectile => projectile.Side == HitSide.Enemies)];
 
     /// <summary>The room's objects take their turns, all but those that act with the enemies.</summary>
     private void StepObjects()
@@ -1246,7 +1188,7 @@ public partial class Room : Node2D
             throw new ArgumentException($"A {node.GetType().Name} is not something that lives in a room.", nameof(node));
         if (HoldsPlace(entity))
         {
-            if (!PlacesFor(entity).TryTake(entity))
+            if (!_places.TryTake(entity))
             {
                 node.QueueFree();
                 return false;
@@ -1311,7 +1253,7 @@ public partial class Room : Node2D
             _leaving.Add(entity);
 
         // The place it held is free at once, for whatever is made next.
-        PlacesFor(entity).Free(entity);
+        _places.Free(entity);
     }
 
     /// <summary>Whether something has been taken out of the room during this update.</summary>
@@ -1448,11 +1390,6 @@ public partial class Room : Node2D
     /// Starts the room shaking: so hard, for so long, thrown which way, and what of it is thrown (its tiles, its
     /// backdrops, what its enemies have launched and left). A room with no earthquake of its own is given one.
     /// </summary>
-    /// <param name="strength">How hard, in pixels it is thrown.</param>
-    /// <param name="updates">For how many updates, sixty to a second.</param>
-    /// <param name="way">Which way it is thrown.</param>
-    /// <param name="reach">What of the room is thrown.</param>
-    [ForMods]
     public void Shake(int strength, int updates, ShakeWay way, ShakeReach reach) => OwnEarthquake().Shake(strength, updates, way, reach);
 
     /// <summary>
@@ -1522,21 +1459,11 @@ public partial class Room : Node2D
     /// (<see cref="TurningFloor"/>) is the picture of the room's rock, the cartridge's first layer, which its X-ray keeps,
     /// not its background: it stays (#4688, where Ceres's whole elevator shaft went, floor and all).
     /// </summary>
-    /// <param name="shown">True to show them, false to hide them.</param>
-    [ForMods]
     public void ShowBackdrops(bool shown)
     {
         foreach (Backdrop backdrop in _backdrops.Where(backdrop => backdrop is not TurningFloor))
             backdrop.Visible = shown;
     }
-
-    /// <summary>
-    /// The parts within <paramref name="area"/> (the room's pixels) of its backdrops that scroll with it, each where it
-    /// lies in the room and where it is taken from in its picture: the rock of a room drawn behind it, for a scope that
-    /// sees it (<see cref="Backdrop.PartsScrollingWithRoom"/>).
-    /// </summary>
-    public IEnumerable<(Texture2D Picture, Rect2 To, Rect2 From)> BackdropPartsScrollingWithRoom(Rect2 area) =>
-        _backdrops.Where(backdrop => backdrop is not TurningFloor).SelectMany(backdrop => backdrop.PartsScrollingWithRoom(area));
 
     /// <summary>
     /// Adds a room-wide condition to the room while it is being played: whatever starts one that the room's scene does
@@ -1574,19 +1501,11 @@ public partial class Room : Node2D
         Session.PlaceLeftovers = _places.Leftovers();
         if (_player is not null && _player.GetParent() == this)
         {
-            // A player whose entering failed, a mod's values for them unreadable, never entered, and has nothing to
-            // leave (#5181).
-            if (_playerEntered)
-            {
-                _player.OnLeavingRoom(this);
-                foreach (Collider collider in EntityNode.CollidersOf(_player))
-                    Collision.Unregister(collider);
-            }
-
+            _player.OnLeavingRoom(this);
+            foreach (Collider collider in EntityNode.CollidersOf(_player))
+                Collision.Unregister(collider);
             RemoveChild(_player);
         }
-
-        _playerEntered = false;
 
         foreach ((Node2D node, _, _) in _arriving)
             node.Free();
@@ -1818,7 +1737,7 @@ public partial class Room : Node2D
         {
             PixelRect doorway = exit.Area;
             _terrain.WallUp(new Rect2I(doorway.Left / size, doorway.Top / size, doorway.Width / size, doorway.Height / size));
-            foreach (Objects.Barrier barrier in GetChildren().OfType<Objects.Barrier>().Where(barrier => RoomExit.StandsAt(exit.Area, PlacedBarrier.Of(barrier), size)).ToList())
+            foreach (Objects.Barrier barrier in GetChildren().OfType<Objects.Barrier>().Where(barrier => exit.StandsAt(barrier, size)).ToList())
             {
                 var corner = new Vector2I(Mathf.RoundToInt(((Node2D)barrier).Position.X) / size, Mathf.RoundToInt(((Node2D)barrier).Position.Y) / size);
                 _terrain.ClearToAir(new Rect2I(corner, doorway.Width / size, doorway.Height / size));
@@ -1972,7 +1891,7 @@ public partial class Room : Node2D
         _hiddenLaunched.Clear();
         if (!_launchedHidden)
             return;
-        foreach (Node2D held in LaunchedInTurn().OfType<Node2D>())
+        foreach (Node2D held in _places.Held().OfType<Node2D>())
         {
             held.Visible = false;
             _hiddenLaunched.Add(held);
@@ -2062,7 +1981,7 @@ public partial class Room : Node2D
         // shake that reaches it; and while it is held still it is not shown at all.
         if (quake is { ThrowsThings: true })
         {
-            foreach (Node2D held in LaunchedInTurn().OfType<Node2D>())
+            foreach (Node2D held in _places.Held().OfType<Node2D>())
                 held.Position += thrown;
         }
 

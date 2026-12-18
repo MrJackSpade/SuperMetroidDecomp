@@ -1,4 +1,3 @@
-using Engine.Content;
 using Engine.Tests;
 using Game.Menus;
 
@@ -6,30 +5,10 @@ namespace Game.Tests;
 
 /// <summary>
 /// Checks of what the game reads of a repository's mods (#4860): versions and ranges of game versions as NuGet writes
-/// them, and that a file Git LFS keeps elsewhere is refused.
+/// them, and each file downloaded taken only as the one GitHub hashed.
 /// </summary>
 public sealed class ModRepositoryChecks
 {
-    /// <summary>
-    /// The project's version manifest names nothing that games released before 2.1.0 do not know: they read it from the
-    /// project's newest commit, and one name they refuse leaves every one of them with no mods to browse.
-    /// </summary>
-    [Check]
-    public void TheProjectsManifestHasOnlyWhatReleasedGamesRead()
-    {
-        string file = Path.Combine(Godot.ProjectSettings.GlobalizePath("res://"), "..", ModRepository.Folder, ModRepository.Manifest);
-        var manifest = (Rebirth.Json.JsonObject)Rebirth.Json.JsonValue.Parse(File.ReadAllText(file));
-        Expect.Equal("mods", string.Join(" ", manifest.Members.Select(member => member.Key)));
-        string[] mod = ["name", "author", "description", "versions", "options", "tags", "previews"], option = ["id", "name", "description", "on"];
-        foreach ((string id, Rebirth.Json.JsonValue described) in ((Rebirth.Json.JsonObject)manifest["mods"]!).Members)
-        {
-            var given = (Rebirth.Json.JsonObject)described;
-            Expect.Equal("", string.Join(" ", given.Members.Select(member => member.Key).Except(mod)), id);
-            foreach (Rebirth.Json.JsonValue part in (given["options"] as Rebirth.Json.JsonArray)?.Items ?? [])
-                Expect.Equal("", string.Join(" ", ((Rebirth.Json.JsonObject)part).Members.Select(member => member.Key).Except(option)), id);
-        }
-    }
-
     /// <summary>Versions are ordered as NuGet orders them, a missing number 0 and a pre-release before its release.</summary>
     [Check]
     public void VersionsAreOrderedAsNuGetOrdersThem()
@@ -62,11 +41,15 @@ public sealed class ModRepositoryChecks
             Expect.Throws<FormatException>(() => VersionRange.Parse(wrong));
     }
 
-    /// <summary>A file downloaded is never taken as Git LFS's pointer to one.</summary>
+    /// <summary>A file downloaded is taken only as the one whose git hash GitHub gave, and never as Git LFS's pointer to one.</summary>
     [Check]
-    public void APointerOfGitLfsIsRefused()
+    public void AFileIsTakenOnlyAsTheOneGitHubHashed()
     {
-        ModRepository.RefusePointer("hello\n"u8.ToArray(), "Mods/a/1/hello.txt");
-        Expect.Throws<InvalidDataException>(() => ModRepository.RefusePointer("version https://git-lfs.github.com/spec/v1\noid sha256:00\nsize 1\n"u8.ToArray(), "Mods/a/1/music.pcm"));
+        ModRepository.Check("hello\n"u8.ToArray(), "Mods/a/1/hello.txt", "ce013625030ba8dba906f756967f9e9ca394464a");
+        ModRepository.Check([], "Mods/a/1/empty.txt", "E69DE29BB2D1D6434B8B29AE775AD8C2E48C5391");
+        Expect.Throws<InvalidDataException>(() => ModRepository.Check("hello!\n"u8.ToArray(), "Mods/a/1/hello.txt", "ce013625030ba8dba906f756967f9e9ca394464a"));
+        byte[] pointer = "version https://git-lfs.github.com/spec/v1\noid sha256:00\nsize 1\n"u8.ToArray();
+        string pointerSha = Convert.ToHexStringLower(System.Security.Cryptography.SHA1.HashData([.. System.Text.Encoding.ASCII.GetBytes($"blob {pointer.Length}\0"), .. pointer]));
+        Expect.Throws<InvalidDataException>(() => ModRepository.Check(pointer, "Mods/a/1/music.pcm", pointerSha));
     }
 }

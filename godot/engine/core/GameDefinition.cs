@@ -1,7 +1,6 @@
 using Engine.Ui;
 using Engine.Actors;
 using Engine.Content;
-using Engine.Mods;
 using Engine.Shared;
 using Engine.World;
 using Engine.World.Objects;
@@ -13,11 +12,13 @@ namespace Engine.Core;
 /// The game the engine is running. It is the one thing the engine is pointed at, by the project setting
 /// "engine/game_definition", and everything the engine knows about a particular game it learns from here.
 /// </summary>
-[Tool]
 [GlobalClass]
 public abstract partial class GameDefinition : Resource
 {
-    /// <summary>The names of the intents this game adds to the engine's own (<see cref="Engine.Input.GameAction"/>).</summary>
+    /// <summary>
+    /// The names of the actions this game adds to the engine's own. Each is also the name of an action in Godot's input
+    /// map, where the player's buttons are bound to it.
+    /// </summary>
     [Export]
     public string[] Actions { get; set; } = [];
 
@@ -34,18 +35,9 @@ public abstract partial class GameDefinition : Resource
     /// </summary>
     public abstract IReadOnlyDictionary<string, string> StandardControls { get; }
 
-    /// <summary>Every intent there is: the engine's own and this game's.</summary>
+    /// <summary>Every action there is: the engine's own and this game's.</summary>
     public IReadOnlyList<Engine.Input.GameAction> AllActions =>
         [.. Engine.Input.GameAction.Standard, .. Actions.Select(name => new Engine.Input.GameAction(name))];
-
-    /// <summary>The control scheme the game is played with until the player chooses another, which is the game's own and on its own controls.</summary>
-    public abstract Engine.Input.ControlScheme FirstScheme { get; }
-
-    /// <summary>The control scheme play goes by now, as the player chose it: asked each update.</summary>
-    public abstract Engine.Input.ControlScheme SchemeOfPlay(GameSession session);
-
-    /// <summary>The menus' own control scheme, which is read beside the one of play.</summary>
-    public abstract Engine.Input.ControlScheme MenuScheme { get; }
 
     /// <summary>
     /// How an exported game that starts with no assets, or another version's, has them made from a file the player
@@ -60,71 +52,56 @@ public abstract partial class GameDefinition : Resource
     [Export]
     public PackedScene? PlayerScene { get; set; }
 
-    /// <summary>The data file that says what each piece of equipment lets the player do; empty for a game in which each is an ability of its own (<see cref="EquipmentAbilities"/>).</summary>
+    /// <summary>The scene of the room a new game starts in. Its root is a <see cref="Room"/>.</summary>
+    [Export(PropertyHint.File, "*.tscn")]
+    public string FirstRoom { get; set; } = "";
+
+    /// <summary>The name of the entry point in that room where the player starts.</summary>
     [Export]
-    [ModFile(typeof(EquipmentListData))]
-    public string EquipmentFile { get; set; } = "";
+    public string FirstEntryPoint { get; set; } = "";
 
     /// <summary>
-    /// The data file in which mods answer the game's decisions, each by its name: <c>true</c> or <c>false</c>; an answer that
-    /// holds under a condition, <c>{ "when": { ... }, "answer": true }</c>; or a file of code that answers,
-    /// <c>{ "code": "code/rules.luau" }</c> (<see cref="DecisionAnswers"/>). Empty for a game with none.
+    /// The scene of every room in the game. As the game loads, the names their placed things are remembered by are
+    /// checked across all of them.
     /// </summary>
-    [Export]
-    [ModFile(null)]
-    public string DecisionsFile { get; set; } = "";
-
-    /// <summary>The data file in which mods say what follows the moments of every room: rules, each by a name of its own. Empty for a game with none.</summary>
-    [Export]
-    [ModFile(typeof(MomentRule))]
-    public string RulesFile { get; set; } = "";
-
-    /// <summary>The decisions of play that are this game's own, beside the engine's of any player's (<see cref="PlayerDecisions"/>).</summary>
-    public abstract IReadOnlyList<Decision> Decisions { get; }
-
-    /// <summary>The moments that are this game's own, beside the engine's of any room (<see cref="RoomMoments"/>).</summary>
-    public abstract IReadOnlyList<Moment> Moments { get; }
-
-    /// <summary>The answers <paramref name="content"/> gives the decisions of play.</summary>
-    internal DecisionAnswers ReadDecisions(ContentLibrary content) => DecisionAnswers.Read(content, DecisionsFile, [.. PlayerDecisions.All, .. Decisions]);
-
-    /// <summary>What <paramref name="content"/> says follows the moments of every room.</summary>
-    /// <exception cref="ContentException">A rule is on what is no moment of the engine's or of this game's.</exception>
-    internal IReadOnlyList<MomentRule> ReadRules(ContentLibrary content)
-    {
-        List<MomentRule> rules = [];
-        if (RulesFile.Length > 0 && content.Has(RulesFile))
-            content.ReadData(RulesFile, text => rules = PlacedSettings.Named<MomentRule>(Rebirth.Json.JsonValue.Parse(text), ""));
-        string[] moments = [.. RoomMoments.All.Concat(Moments).Select(moment => moment.Name)];
-        if (rules.FirstOrDefault(rule => !moments.Contains(rule.On)) is { } wrong)
-            throw new ContentException(RulesFile, $"has a rule on \"{wrong.On}\", which is none of the game's moments: {string.Join(", ", moments)}.");
-        return rules;
-    }
-
-    /// <summary>What <paramref name="content"/> says each piece of equipment lets the player do.</summary>
-    internal EquipmentAbilities ReadAbilities(ContentLibrary content) =>
-        EquipmentFile.Length == 0 ? EquipmentAbilities.ByName : EquipmentAbilities.Read(content, EquipmentFile);
+    [Export(PropertyHint.File, "*.tscn")]
+    public string[] Rooms { get; set; } = [];
 
     /// <summary>
-    /// Every room of the game as <paramref name="content"/> gives them, those of the mods laid over it among them.
+    /// Checks the names things are remembered by across every room in <see cref="Rooms"/>: none is shared, and nothing
+    /// that must be remembered is without one.
     /// </summary>
-    public virtual IReadOnlyList<string> RoomsIn(ContentLibrary content)
+    /// <exception cref="InvalidOperationException">A name is shared, or something that must be remembered has none.</exception>
+    /// <remarks>
+    /// The rooms are made from <paramref name="content"/>, which does not change while it is loaded: a list of rooms
+    /// found sound with one library is not checked again with it, as when many games are started in one process.
+    /// </remarks>
+    public void CheckRememberedNames(ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(content);
-        return content.Rooms;
+        string rooms = string.Join("\n", Rooms);
+        HashSet<string> checkedWith = CheckedRoomLists.GetOrCreateValue(content);
+        lock (checkedWith)
+        {
+            if (checkedWith.Contains(rooms))
+                return;
+        }
+
+        var names = new RememberedNames();
+        foreach (string scene in Rooms)
+        {
+            Room room = CreateRoom(scene, content);
+            names.Add(scene, room);
+            room.Free();
+        }
+
+        names.Require();
+        lock (checkedWith)
+            checkedWith.Add(rooms);
     }
 
-    /// <summary>The kinds of thing of this game's own that its rooms place by name, beside the engine's (<see cref="PlacedKind.Engine"/>).</summary>
-    public abstract IReadOnlyList<PlacedKind> PlacedKinds { get; }
-
-    /// <summary>Every kind of thing a room of this game is made of: the engine's and this game's.</summary>
-    public IReadOnlyList<PlacedKind> AllPlacedKinds => [.. PlacedKind.Engine, .. PlacedKinds];
-
-    /// <summary>The scenes items are made from, by which one is told in a room's file with nothing made (<see cref="RoomOutline.Read"/>).</summary>
-    public abstract IReadOnlySet<string> ItemScenes { get; }
-
-    /// <summary>The scenes barriers are made from, by which one is told in a room's file with nothing made (<see cref="RoomOutline.Read"/>).</summary>
-    public abstract IReadOnlySet<string> BarrierScenes { get; }
+    /// <summary>The lists of rooms whose remembered names were found sound, by the content they were made from.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ContentLibrary, HashSet<string>> CheckedRoomLists = [];
 
     /// <summary>How many save slots the game has.</summary>
     [Export]
@@ -135,7 +112,6 @@ public abstract partial class GameDefinition : Resource
     /// The languages the game offers are the files there (#4834): a language is added by adding its file.
     /// </summary>
     [Export]
-    [ModFile(null, "/*.json")]
     public string LanguagesFolder { get; set; } = "languages";
 
     /// <summary>
@@ -167,19 +143,6 @@ public abstract partial class GameDefinition : Resource
     /// (<paramref name="lettering"/>), as <paramref name="session"/> shows it now; null for a message shown as its picture.
     /// </summary>
     public abstract Ui.WrittenMessage? WritesMessage(GameSession session, string message, Ui.MessageLettering lettering);
-
-    /// <summary>
-    /// What shows the message named <paramref name="message"/>, a question where it <paramref name="asks"/>, where that is
-    /// something of the game's own, as <paramref name="session"/> shows it now; null for a message shown in a box as
-    /// <paramref name="style"/> says.
-    /// </summary>
-    public abstract Ui.ShownMessage? ShowsMessage(GameSession session, string message, bool asks, Ui.MessageBoxStyle style);
-
-    /// <summary>
-    /// Whether a station whose work is done shows <paramref name="message"/>, its message that says so, as
-    /// <paramref name="session"/> stands now: not where the game tells of it some other way.
-    /// </summary>
-    public abstract bool ShowsDoneMessage(GameSession session, string message);
 
     /// <summary>The folder, within the assets tree, of the game's sounds: one file per sound, named for it.</summary>
     [Export]
@@ -278,12 +241,6 @@ public abstract partial class GameDefinition : Resource
     public abstract PictureFilter? FiltersPicture(GameSession session);
 
     /// <summary>
-    /// The picture shown over the game's picture as it is, after its filter (<see cref="GamePicture.Over"/>), or none:
-    /// asked each update.
-    /// </summary>
-    public abstract Texture2D? ShownOverPicture(GameSession session);
-
-    /// <summary>
     /// Called as Godot's rendering context was lost, with everything in it, drawing the session's picture, just before
     /// the program starts again (#4934): the game keeps what it needs so as not to draw the same again.
     /// </summary>
@@ -293,8 +250,8 @@ public abstract partial class GameDefinition : Resource
     public abstract ItemAnnouncement AnnouncesItem(GameSession session, ItemType type);
 
     /// <summary>
-    /// The input the player plays an update of play by, from what they want (<paramref name="input"/>): what the game
-    /// settles of an intent before the player's states read it. Asked each update a room hands the player their input.
+    /// The input the player plays an update of play by, from what they are doing (<paramref name="input"/>): asked each
+    /// update a room hands the player their input.
     /// </summary>
     public abstract Engine.Input.GameInput InputOfPlay(GameSession session, Engine.Input.GameInput input);
 
@@ -473,12 +430,6 @@ public abstract partial class GameDefinition : Resource
     /// </summary>
     public abstract GameMode CreateRoomTransition(PlayingMode playing, RoomExit exit);
 
-    /// <summary>Other mods were laid over the assets: what the game keeps of its own that it read from them is taken up again, and what is shown is shown from them.</summary>
-    public abstract void TakeUpMods(GameSession session);
-
-    /// <summary>Makes the mode that tells the player of <paramref name="failure"/>, which stopped play, and goes on to the title or the mods from there (#4974).</summary>
-    public abstract GameMode CreateModFailureMode(ModFailure failure);
-
     /// <summary>Makes the session-long services this game adds, one of each.</summary>
     public abstract IReadOnlyList<ISessionService> CreateServices();
 
@@ -493,17 +444,17 @@ public abstract partial class GameDefinition : Resource
     }
 
     /// <summary>
-    /// Makes the room whose file is <paramref name="path"/>, as <paramref name="content"/> gives it (<see cref="RoomBuilder"/>).
+    /// Makes the room at <paramref name="scenePath"/>, from its scene, which <paramref name="content"/> loads once and
+    /// keeps (<see cref="ContentLibrary.LoadScene"/>).
     /// </summary>
-    /// <exception cref="ContentException">There is no such file, or it cannot be built.</exception>
-    public virtual Room CreateRoom(string path, ContentLibrary content)
+    /// <exception cref="InvalidOperationException">The scene does not exist, or its root is not a room.</exception>
+    public virtual Room CreateRoom(string scenePath, ContentLibrary content)
     {
-        return new RoomBuilder(content, AllPlacedKinds).Build(path);
+        ArgumentNullException.ThrowIfNull(content);
+        Node root = content.LoadScene(scenePath).Instantiate();
+        return root as Room
+            ?? throw new InvalidOperationException($"The scene \"{scenePath}\" has a {root.GetType().Name} at its root, not a Room.");
     }
-
-    /// <summary>What the world's index takes of the room whose file is <paramref name="path"/>, read from the file as <paramref name="content"/> gives it.</summary>
-    /// <exception cref="ContentException">There is no such file, or it cannot be read.</exception>
-    public virtual RoomOutline OutlineOf(string path, ContentLibrary content) => RoomOutline.Read(path, content, this);
 
     /// <summary>
     /// Makes the sequence a new session's random numbers come from.

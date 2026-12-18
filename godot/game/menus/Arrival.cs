@@ -80,7 +80,7 @@ public partial class Arrival : GameMode
 
         // Her appearance begins before play's first update, which is its first: the black's waits are none of it.
         if (_samusAppears)
-            ((IShownByScenes)Session.Player).Appear();
+            ((Samus)Session.Player).Appear();
     }
 
     /// <inheritdoc/>

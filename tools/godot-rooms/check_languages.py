@@ -26,8 +26,6 @@ MENU_FALLBACKS = ['godot/game/fonts/noto-color-emoji-flags/noto-color-emoji-flag
 
 # The letterings the words the game's code draws are drawn in, by what their names begin or end with.
 KINDS = [
-    (re.compile(r'^station_'), ['lettering/cut_4.json', 'lettering/cut_7.json']),
-    (re.compile(r'^word_'), ['messages/lettering/text_font.json']),
     (re.compile(r'_title$'), ['messages/lettering/title_font.json']),
     (re.compile(r'_(description|controls.*|cartridge)$|_completed$|_confirmation$|^message_'), ['messages/lettering/text_font.json']),
     (re.compile(r'^intro_(?!first_card|space_colony)'), ['cinematics/intro/narration_font.json']),
@@ -35,7 +33,6 @@ KINDS = [
     (re.compile(r'^ceres_self_destruct_warning$'), ['text/typed/ceres_self_destruct_warning_font.json']),
     (re.compile(r'^zebes_time_bomb_warning$'), ['text/typed/zebes_time_bomb_warning_font.json']),
     (re.compile(r'^ending_clear_time$'), ['cinematics/ending/clear_time_font.json']),
-    (re.compile(r'^ending_time_to_the_(minute|second)$'), ['cinematics/ending/clear_time_figures.json']),
     (re.compile(r'^ending_(completed_successfully|operation_was)$'), ['cinematics/ending/completion_font.json']),
     (re.compile(r'^ending_final_message$'), ['cinematics/ending/final_large_font.json']),
     (re.compile(r'^ending_item_percentage$'), ['cinematics/ending/percentage_small_font.json']),
@@ -43,15 +40,14 @@ KINDS = [
 ]
 
 # The words of the Godot game's own screens, drawn in its menus' fonts.
-MENU_WORDS = re.compile(r'^(menu|mapping|setup|difficulty|randomizer|import|title_menu|touch|glitch|mods?|modes|objectives?)_|^language(_flag)?$|^(pause_objectives|gba_moved)$')
+MENU_WORDS = re.compile(r'^(menu|mapping|setup|difficulty|randomizer|import|title_menu|touch|glitch|mods|objectives?)_|^language(_flag)?$|^pause_objectives$')
 
 # Words no lettering draws: what a language says of itself, and the pause screen's CONFIG and OBJ, in a font of the game's own.
 UNDRAWN = {'cartridge_language', 'locale', 'pause_config', 'pause_objectives_button'}
 
 # The words of the setup that has the assets made, drawn in Godot's own font before there are any assets (#4834), and
-# those of a diagnostic run (#4907), of the shaders drawn before play (#4951, #4970) and of the folder Android's game asks
-# for (#5091), drawn in it too.
-SETUP_WORDS = re.compile(r'^(assets|diagnostic|shaders?|folder)_')
+# those of a diagnostic run (#4907) and of the shaders drawn before play (#4951, #4970), drawn in it too.
+SETUP_WORDS = re.compile(r'^(assets|diagnostic|shaders?)_')
 
 
 def placeholders(words):

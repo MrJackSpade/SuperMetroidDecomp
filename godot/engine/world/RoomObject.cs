@@ -1,6 +1,5 @@
 using Engine.Actors.Components;
 using Engine.Content;
-using Engine.Mods;
 using Engine.Shared;
 using Godot;
 
@@ -18,12 +17,14 @@ namespace Engine.World;
 /// "picture_offset": { "x": -8, "y": -8 }
 /// </code>
 /// </remarks>
-[ModKind("object")]
-public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IReadsDefinition, Core.ISoundSource
+public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IRemembered, Core.ISoundSource
 {
+    /// <inheritdoc/>
+    public virtual bool MustBeRemembered => false;
+
     /// <summary>
     /// The data file its values are read from (<see cref="Values"/>); none for a kind that takes nothing from one, as
-    /// an item, which reads its item type, and a map station do: it keeps its kind's own values and reads nothing.
+    /// an item, which reads its item type, and a station do: it keeps its kind's own values and reads nothing.
     /// </summary>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
@@ -49,36 +50,27 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IReadsD
 
     private Room? _room;
 
-    /// <summary>Where it is, exactly.</summary>
-    [ForMods(Settable = true)]
+    /// <inheritdoc/>
     public new PixelPosition Position { get; set; }
 
     /// <summary>The room it is in.</summary>
-    [ForMods]
     public Room Room => _room ?? throw new InvalidOperationException($"The room object \"{Name}\" is not in a room.");
 
     /// <summary>Whether progress remembers this thing's fact.</summary>
-    [ForMods]
     protected bool IsRemembered => RememberedAs.Length > 0 && Room.Session.Progress.Has(RememberedAs);
-
-    /// <summary>Reads its values from its data file, as <paramref name="content"/> gives it.</summary>
-    private void ReadDefinition(ContentLibrary content)
-    {
-        RoomObjectValues values = NewValues();
-        content.ReadData(DataFile, values.Deserialize);
-        _values = values;
-        ContentLibrary.Made(DataFile, () => ReadValues(content));
-    }
 
     /// <inheritdoc/>
     public void EnterRoom(Room room)
     {
         _room = room;
         Position = EntityNode.StartingPlace(this, Position);
+        RoomObjectValues values = NewValues();
+        _values = values;
         if (DataFile.Length > 0)
-            ReadDefinition(room.Content);
-        else
-            _values = NewValues();
+        {
+            room.Content.ReadData(DataFile, values.Deserialize);
+            ContentLibrary.Made(DataFile, ReadValues);
+        }
 
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
         {
@@ -101,7 +93,7 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IReadsD
     /// its own values takes them here too, after its base.
     /// </summary>
     /// <exception cref="InvalidDataException">The values cannot be used.</exception>
-    protected virtual void ReadValues(ContentLibrary content)
+    protected virtual void ReadValues()
     {
         EntityNode.SizeColliders(this, Values.Colliders);
         if (Values.PictureOffset is not { } offset)
@@ -111,7 +103,6 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IReadsD
     }
 
     /// <summary>Called once as the object enters its room, after its values are loaded: it asks progress about itself and sets itself up.</summary>
-    [AsksMods]
     protected virtual void OnEnterRoom()
     {
     }
@@ -150,7 +141,6 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IReadsD
     internal void MeetPlayer() => OnMeetPlayer();
 
     /// <summary>What this object finds of the player on this update (<see cref="MeetPlayer"/>): nothing, unless a kind says so.</summary>
-    [AsksMods]
     protected virtual void OnMeetPlayer()
     {
     }

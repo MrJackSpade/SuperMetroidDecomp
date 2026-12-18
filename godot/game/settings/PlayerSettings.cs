@@ -152,64 +152,20 @@ public static class PlayerSettings
     /// </summary>
     public static readonly FlagSetting TouchControls = new("touch_controls", fallback: false);
 
-    /// <summary>How solid every touch control laid over play is, from none to as it is drawn, which it starts at (#5196).</summary>
-    public static readonly LevelSetting TouchOpacity = new("touch_opacity", FullLevel, FullLevel, LevelStep);
-
-    /// <summary>The HUD as the cartridge has it, on its black strip; the default.</summary>
-    public const string ClassicHud = "CLASSIC";
-
-    /// <summary>The HUD's pictures over the room, which fills the top of the screen, each part with a dark edge.</summary>
-    public const string FloatingHud = "FLOATING";
-
-    /// <summary>The HUD as light on Samus's visor over the room, moving with her.</summary>
-    public const string VisorHud = "VISOR";
+    /// <summary>The scheme of the controls laid over play (#4814): MODERN, the default (#4839), a stick, shoot and jump; or CLASSIC, the cartridge's controller.</summary>
+    public static readonly ChoiceSetting TouchScheme = new("touch_scheme", ["MODERN", "CLASSIC"]);
 
     /// <summary>
-    /// How the HUD is shown: on its strip (CLASSIC), over the room (FLOATING), or on the visor (VISOR).
+    /// The action of play CLASSIC's button for the cartridge's control <paramref name="control"/> holds (#4814): the one
+    /// the player mapped it to on the TOUCH MAPPING page, the machine's as the buttons are, or, while it is not mapped, the
+    /// one the player has on that control; none where there is neither.
     /// </summary>
-    public static readonly ChoiceSetting HudStyle = new("hud_style", [ClassicHud, FloatingHud, VisorHud]);
-
-    /// <summary>The weapon readout drawn a screen pixel for each of its pixels.</summary>
-    public const string SmallReadout = "SMALL";
-
-    /// <summary>The weapon readout drawn twice that size, for a small screen held in the hand.</summary>
-    public const string LargeReadout = "LARGE";
-
-    /// <summary>No weapon readout: the strip's own icons and counts show, as the HUD style shows them.</summary>
-    public const string NoReadout = "OFF";
-
-    /// <summary>
-    /// The weapon readout in the HUD styles other than CLASSIC (WEAPON on the Graphics page): SMALL, the default, LARGE,
-    /// or OFF. CLASSIC shows the strip whatever it is set to, and the menu holds the row while CLASSIC is set.
-    /// </summary>
-    public static readonly ChoiceSetting Weapon = new("weapon_readout", [SmallReadout, LargeReadout, NoReadout]);
-
-    /// <summary>How many screen pixels each way each of the weapon readout's pixels is drawn as, at <paramref name="size"/>.</summary>
-    public static int ReadoutScaleOf(string size) => size == LargeReadout ? 2 : 1;
-
-    /// <summary>
-    /// Whether the game's own light is on the glass of Samus's visor: with the VISOR HUD all of it is, its countdown,
-    /// warnings, game over page and written messages with the HUD; with the others each keeps the cartridge's look.
-    /// </summary>
-    public static bool MessagesOnVisor(SettingValues settings) => HudStyle.In(settings) == VisorHud;
-
-    /// <summary>
-    /// The scheme of the controls laid over play (#4814): MODERN, the default (#4839), a stick, shoot and jump; CLASSIC, the
-    /// cartridge's controller; or a mod's (<see cref="Schemes.InstalledSchemes"/>).
-    /// </summary>
-    public static readonly SchemeSetting TouchScheme = new("touch_scheme", Schemes.ModernScheme.Called);
-
-    /// <summary>
-    /// The input of CLASSIC the touch screen's button for the cartridge's control <paramref name="control"/> gives (#4814): the
-    /// one the player mapped it to on the TOUCH MAPPING page, the machine's as the buttons are, or, while it is not mapped,
-    /// the one the player has on that control; none where there is neither.
-    /// </summary>
-    public static string? TouchActionOf(SettingValues settings, Options options, string control)
+    public static GameAction? TouchActionOf(SettingValues settings, Options options, string control)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(options);
-        return settings.Find(TouchMappingName(control))
-            ?? Data.Actions.Play.Select(action => action.Name).FirstOrDefault(action => options.ControlOf(action) == control);
+        return settings.Find(TouchMappingName(control)) is { } mapped ? new GameAction(mapped)
+            : Data.Actions.Play.Where(action => options.ControlOf(action.Name) == control).Select(action => (GameAction?)action).FirstOrDefault();
     }
 
     /// <summary>The name in the layers of what CLASSIC's button for <paramref name="control"/> is mapped to.</summary>
@@ -231,9 +187,8 @@ public static class PlayerSettings
     public static readonly PresetSetting Filter = new("filter");
 
     /// <summary>
-    /// The player's choice of play held to the cartridge's frame for frame (#4375): play goes by the cartridge's own view,
-    /// and the options that change what happens in play are set aside (<see cref="CartridgePlay"/>). Off by default. A
-    /// movie is held to it by a flag of its own (<see cref="SuperMetroid.PlaysMovie"/>, #5102).
+    /// Play held to the cartridge's frame for frame, for recorded movies (#4375): play goes by the cartridge's own view,
+    /// and the options that change what happens in play are set aside (<see cref="CartridgePlay"/>). Off by default.
     /// </summary>
     public static readonly FlagSetting TasSync = new("tas_sync", fallback: false);
 
@@ -261,20 +216,6 @@ public static class PlayerSettings
     /// </summary>
     public static readonly FlagSetting Haptics = new("haptics", fallback: true);
 
-    /// <summary>
-    /// REDUCED MOTION: the title's flickering lights hold steady and its REBIRTH lands without a shake; and the pause screen
-    /// fades in and out and from page to page, in place of breaking into blocks and sliding; and what is on Samus's visor
-    /// neither moves with her, powers on and off nor flickers (<see cref="VisorOptics.Moves"/>). Off by default.
-    /// </summary>
-    public static readonly FlagSetting ReducedMotion = new("reduced_motion", fallback: false);
-
-    /// <summary>
-    /// FLASHING (#5082): Samus is drawn on some updates and not on others after a hit and as she rides an elevator, as on the
-    /// cartridge. Off, she is drawn on them all: seen through while she cannot be hurt again, and whole on an elevator. It is
-    /// about her being drawn alone, and no other thing that flashes. Only what is seen changes. On by default.
-    /// </summary>
-    public static readonly FlagSetting Flashing = new("flashing", fallback: true);
-
     /// <summary>BACKGROUND INPUT (#4720): the controller is read while the game's window is not in focus. Off by default (the owner's, 2026-12-08).</summary>
     public static readonly FlagSetting BackgroundInput = new("background_input", fallback: false);
 
@@ -296,8 +237,8 @@ public static class PlayerSettings
     public static Engine.Input.StickReading StickReading(SettingValues settings) =>
         new(Deadzone.In(settings) / (float)FullLevel, Diagonal.In(settings));
 
-    /// <summary>The control STYLE (#4295): CLASSIC, the default, MODERN, or a mod's (<see cref="Schemes.InstalledSchemes"/>).</summary>
-    public static readonly SchemeSetting ControlStyle = new("control_style", Schemes.ClassicScheme.Called);
+    /// <summary>The control STYLE (#4295): CLASSIC, the default, GBA or MODERN (<see cref="Settings.ControlStyle"/>).</summary>
+    public static readonly ChoiceSetting ControlStyle = new("control_style", ["CLASSIC", "GBA", "MODERN"]);
 
     /// <summary>
     /// ACCURATE TIME (#3035): the ending's clear time shows every update the game was under way (doors, pauses and
@@ -308,7 +249,7 @@ public static class PlayerSettings
     /// <summary>VARIA's fast doors (#3025): a door's view squared and its scroll taken twice as fast. Off by default.</summary>
     public static readonly FlagSetting FastDoors = new("fast_doors", fallback: false);
 
-    /// <summary>Fast elevators (#3027), as Super Metroid Redux's are (the class ElevatorPace). Off by default.</summary>
+    /// <summary>VARIA's fast elevators (#3027): an elevator rides at more than twice its speed. Off by default.</summary>
     public static readonly FlagSetting FastElevators = new("fast_elevators", fallback: false);
 
     /// <summary>VARIA's no item fanfare (#3026): a short sound in place of an item's fanfare (the class NoItemFanfare). Off by default.</summary>

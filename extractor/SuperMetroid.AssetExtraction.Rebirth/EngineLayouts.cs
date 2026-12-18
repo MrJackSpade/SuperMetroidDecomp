@@ -59,7 +59,7 @@ internal sealed partial class EngineLayouts
 
         /// <summary>
         /// Each blue door's cap the level holds, by the block that answers a shot and the side it faces, which the
-        /// layout leaves as the open doorway.
+        /// layout leaves as the open doorway (<see cref="BlueCapsFile"/>).
         /// </summary>
         internal List<BlueCapData> BlueCaps { get; } = [];
 
@@ -91,6 +91,20 @@ internal sealed partial class EngineLayouts
             return copy;
         }
     }
+
+    /// <summary>
+    /// The data file the room generator reads every layout's blue door caps from, so that it places a cap at each: the
+    /// layout leaves every cap's blocks as the open doorway, and a cap the cartridge draws in a level's blocks is shut
+    /// whether or not anything comes in through its door. West Ocean's catwalk shows two such doors, whose ways lead
+    /// out of the room and never in, and they stood open (#4507).
+    /// </summary>
+    private const string BlueCapsFile = "rooms/blue_caps.json";
+
+    /// <summary>
+    /// Where every retail room's door blocks lead, which the room generator (tools/godot-rooms/generate_rooms.py) reads
+    /// to place each room's exits; the game reads none of it.
+    /// </summary>
+    private const string DoorBlocksFile = "rooms/door_blocks.json";
 
     /// <summary>
     /// The terrain a Wave shot's scan past the room's ceiling finds where it lands halfway through a block: the end of
@@ -152,13 +166,6 @@ internal sealed partial class EngineLayouts
             foreach (RoomStateSettings state in choice.Branches.Select(branch => branch.State).Append(choice.Default))
                 yield return (room, state);
         }
-    }
-
-    /// <summary>How many pixels a state of a room's blocks laid together are (<see cref="RoomPixels"/>).</summary>
-    internal long RoomPixelCount(RoomStateSettings state)
-    {
-        RoomLevel level = _levels.Get(state.Level);
-        return (long)level.Size.X * Block * level.Size.Y * Block;
     }
 
     /// <summary>
@@ -299,6 +306,39 @@ internal sealed partial class EngineLayouts
             if (layout.Drips.Count > 0)
                 _tree.WriteData(DripsPath(path), new DripsData { Drips = layout.Drips, Blocks = layout.DripBlocks }.Serialize());
         }
+
+        var caps = new BlueCapsData();
+        foreach ((string path, Layout layout) in _layouts.OrderBy(built => built.Key, StringComparer.Ordinal))
+            caps.Layouts[path] = layout.BlueCaps;
+        _tree.WriteData(BlueCapsFile, caps.Serialize());
+        WriteDoorBlocks();
+    }
+
+    /// <summary>
+    /// Writes where every retail room's door blocks lead in each level its states use (<see cref="DoorBlocksFile"/>): by
+    /// the room's, the level's and each exit's name, the blocks leading through the exit in rows from the top, each row
+    /// from the left.
+    /// </summary>
+    private void WriteDoorBlocks()
+    {
+        var rooms = new DoorBlocksData();
+        foreach (IGrouping<RoomDefinition, RoomLevelUse> room in RoomDoorBlockExtractor.RetailUses
+                     .GroupBy(use => use.Room).OrderBy(uses => uses.Key.Name, StringComparer.Ordinal))
+        {
+            var levels = new Dictionary<string, Dictionary<string, List<Point>>>(StringComparer.Ordinal);
+            foreach (RoomLevelUse use in room.OrderBy(use => use.Level.Name, StringComparer.Ordinal))
+            {
+                var exits = new Dictionary<string, List<Point>>(StringComparer.Ordinal);
+                foreach (IGrouping<string, RoomDoorBlock> exit in _levels.DoorBlocks(use.Room, use.Level)
+                             .OrderBy(block => block.Block.Y).ThenBy(block => block.Block.X)
+                             .GroupBy(block => RoomDoorBlockExtractor.NameOf(block.Exit))
+                             .OrderBy(blocks => blocks.Key, StringComparer.Ordinal))
+                    exits[exit.Key] = [.. exit.Select(block => new Point { X = (int)block.Block.X, Y = (int)block.Block.Y })];
+                levels[use.Level.Name] = exits;
+            }
+            rooms.Rooms[room.Key.Name] = levels;
+        }
+        _tree.WriteData(DoorBlocksFile, rooms.Serialize());
     }
 
     /// <summary>The letter of a tile in a layout, given the first time the layout has that tile.</summary>
@@ -597,114 +637,7 @@ internal sealed partial class EngineLayouts
             }
         }
 
-        FillRows(tiles, room, level, tileset, path);
-        LayOverWall(tiles, room, level, tileset, path);
         return tiles;
-    }
-
-    /// <summary>
-    /// Blocks of a room's level the cartridge draws on a square of their own backdrop, a layer of tiles carrying nothing
-    /// beneath it, laid instead over the room's wall about them (#5190). Each cell of the area shows the wall the level
-    /// has the given number of rows below it, which repeats as the wall does, with the block's own pixels over it but for
-    /// those in the colours of the block's backdrop; it stays open as it was. By room: the area's first column and row, its
-    /// size in blocks across and down, how many rows below it the wall it takes lies, and the colours of its backdrop.
-    /// </summary>
-    private static readonly Dictionary<RoomDefinition, (int Column, int Row, int Columns, int Rows, int From, RgbaPixel[] Backdrop)[]> LaidOverWall = new()
-    {
-        // The root hanging over Spore Spawn: its leaves and vines on the room's back wall, not on a darker square.
-        [RoomDefinitions.SporeSpawn] = [(5, 32, 6, 6, 6, [new(0, 8, 8), new(0, 41, 82), new(8, 74, 90)])],
-    };
-
-    /// <summary>Lays the blocks of <paramref name="room"/> that <see cref="LaidOverWall"/> names over its wall, over <paramref name="tiles"/>.</summary>
-    /// <exception cref="InvalidDataException">A cell of the area holds something or shows nothing, or the wall it takes shows nothing.</exception>
-    private void LayOverWall(Dictionary<int, TileData> tiles, RoomDefinition room, RoomLevel level, string tileset, string path)
-    {
-        if (!LaidOverWall.TryGetValue(room, out (int Column, int Row, int Columns, int Rows, int From, RgbaPixel[] Backdrop)[]? areas))
-            return;
-        foreach ((int column, int row, int columns, int rows, int from, RgbaPixel[] backdrop) in areas)
-        {
-            for (int y = row; y < row + rows; y++)
-            {
-                for (int x = column; x < column + columns; x++)
-                {
-                    int cell = y * level.Size.X + x;
-                    RoomTerrainBlock own = level.Foreground[cell];
-                    RoomBlockAppearance wall = level.Foreground[(y + from) * level.Size.X + x].Appearance;
-                    if (own.Collision != RoomCollisionType.Air || own.Appearance.Shows != RoomBlockShown.Block || wall.Shows != RoomBlockShown.Block || tiles.ContainsKey(cell))
-                        throw new InvalidDataException($"The layout {path} lays its block at column {x}, row {y} over the wall {from} rows below, where one of them holds or shows something else.");
-                    tiles[cell] = EmptyShowing(OverWall(tileset, own.Appearance, wall, backdrop, path));
-                }
-            }
-        }
-    }
-
-    /// <summary>The picture of <paramref name="shown"/> laid over <paramref name="wall"/>, but for its pixels in the colours of <paramref name="backdrop"/>, written once.</summary>
-    /// <exception cref="InvalidDataException">One of the two blocks shows nothing.</exception>
-    private string OverWall(string tileset, RoomBlockAppearance shown, RoomBlockAppearance wall, RgbaPixel[] backdrop, string path)
-    {
-        static string Mirrored(RoomBlockAppearance block) =>
-            $"{block.Block}{(block.Mirroring.HasFlag(BlockMirroring.Horizontal) ? "_h" : "")}{(block.Mirroring.HasFlag(BlockMirroring.Vertical) ? "_v" : "")}";
-        string over = $"tiles/{EngineSheets.FileName(tileset)}/{Mirrored(shown)}_over_{Mirrored(wall)}.png";
-        if (_tree.Holds(over))
-            return over;
-        RgbaPixel[] Pixels(RoomBlockAppearance block) =>
-            EngineRoomObjects.BlockPixels(_sheets, tileset, block.Block, block.Mirroring.HasFlag(BlockMirroring.Horizontal), block.Mirroring.HasFlag(BlockMirroring.Vertical))
-            ?? throw new InvalidDataException($"The layout {path} lays the block {block.Block} over the wall, and it shows nothing.");
-        // The blocks' pixels are the sheet's own, kept for every picture of them: the wall's are copied to be laid over.
-        RgbaPixel[] top = Pixels(shown), laid = [.. Pixels(wall)];
-        int[]? Regions(RoomBlockAppearance block) => EngineRoomObjects.NamedBlockRegions(_sheets, tileset, EngineRoomObjects.BlockFrame(block.Block),
-            block.Mirroring.HasFlag(BlockMirroring.Horizontal), block.Mirroring.HasFlag(BlockMirroring.Vertical));
-        int[]? topRegions = Regions(shown), wallRegions = Regions(wall);
-        // Each pixel keeps the region of the block it is taken from; none (0) where that block tells none.
-        int[]? regions = topRegions is null && wallRegions is null ? null : new int[laid.Length];
-        for (int pixel = 0; pixel < laid.Length; pixel++)
-        {
-            bool fromTop = top[pixel].A != 0 && Array.IndexOf(backdrop, top[pixel] with { A = 255 }) < 0;
-            if (fromTop)
-                laid[pixel] = top[pixel];
-            if (regions is not null)
-                regions[pixel] = (fromTop ? topRegions : wallRegions)?[pixel] ?? 0;
-        }
-
-        _tree.WritePicture(over, Block, Block, laid, PictureSource.Made($"the block {shown.Block} of {tileset} laid over its wall's block {wall.Block}"));
-        if (regions is not null)
-            _tree.WriteRegionMap(over, Block, Block, regions, PictureSource.Made($"the block {shown.Block} of {tileset} laid over its wall's block {wall.Block}"));
-        return over;
-    }
-
-    /// <summary>
-    /// Rows of a room's level the cartridge leaves showing nothing beside its rock, where its camera, with the HUD's strip
-    /// over the top of its view, never looks; a taller view does, and showed them as empty rows (#5184). Each cell of such
-    /// a row, across its columns, shows the picture of the block beside it in the row it names, and stays open as it was:
-    /// only its look is filled. By room: the first column, how many columns, the row, and the row whose pictures it takes.
-    /// </summary>
-    private static readonly Dictionary<RoomDefinition, (int Column, int Columns, int Row, int From)[]> FilledRows = new()
-    {
-        // The passages to the Landing Site's two doors on its left are rock a screen tall, with nothing above or below
-        // them: the row over each passage, and the row under the upper one (the lower one lies on the room's bottom).
-        [RoomDefinitions.LandingSite] = [(0, 16, 31, 32), (0, 16, 48, 47), (0, 16, 63, 64)],
-    };
-
-    /// <summary>Fills the rows of <paramref name="room"/> that <see cref="FilledRows"/> names, over <paramref name="tiles"/>.</summary>
-    /// <exception cref="InvalidDataException">A cell filled shows or holds something already, or the block it takes shows nothing.</exception>
-    private void FillRows(Dictionary<int, TileData> tiles, RoomDefinition room, RoomLevel level, string tileset, string path)
-    {
-        if (!FilledRows.TryGetValue(room, out (int Column, int Columns, int Row, int From)[]? fills))
-            return;
-        foreach ((int column, int columns, int row, int from) in fills)
-        {
-            for (int x = column; x < column + columns; x++)
-            {
-                int cell = row * level.Size.X + x;
-                RoomTerrainBlock own = level.Foreground[cell];
-                if (own.Collision != RoomCollisionType.Air || own.Appearance.Shows == RoomBlockShown.Block || tiles.ContainsKey(cell))
-                    throw new InvalidDataException($"The layout {path} fills its row {row} at column {x}, where it shows or holds something already.");
-                RoomBlockAppearance beside = level.Foreground[from * level.Size.X + x].Appearance;
-                string picture = (beside.Shows == RoomBlockShown.Block ? Picture(tileset, beside.Block, beside.Mirroring) : null)
-                    ?? throw new InvalidDataException($"The layout {path} fills its row {row} at column {x} from its row {from}, which shows nothing there.");
-                tiles[cell] = EmptyShowing(picture);
-            }
-        }
     }
 
     /// <summary>The block a frame draws at one of its cells and how it is mirrored; none where it draws nothing there.</summary>

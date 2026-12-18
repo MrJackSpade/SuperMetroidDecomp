@@ -27,9 +27,9 @@ public abstract partial class SpacePirate : Enemy
     protected string Pose => _poses?.Current ?? "";
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _poses = ColliderPoses.From(Values.Poses, this);
     }
 

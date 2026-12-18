@@ -31,7 +31,7 @@ public sealed class OptionsDebugPageChecks
         }
 
         // Item select on the pause screen opens the Debug page alone: the options list it nowhere (#4572).
-        Press(play, Actions.MenuOther);
+        Press(play, Actions.ItemSelect);
         Expect.True(play.Session.Mode is OptionsMenuMode, "item select on the pause screen opens the Debug page");
         for (int row = 0; row < EndingTimeRow; row++)
             Press(play, GameAction.MenuDown);
@@ -59,7 +59,7 @@ public sealed class OptionsDebugPageChecks
             play.Step();
         }
 
-        Press(play, Actions.MenuOther);
+        Press(play, Actions.ItemSelect);
         Engine.Actors.Inventory inventory = play.Session.Player.Inventory;
         string[] beams = [Equipment.WaveBeam, Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam];
         string On() => string.Join(",", beams.Where(inventory.IsOn));

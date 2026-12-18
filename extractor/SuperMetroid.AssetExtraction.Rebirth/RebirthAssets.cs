@@ -1,9 +1,15 @@
+using System.Globalization;
+
 namespace SuperMetroid.AssetExtraction.Engine;
 
 /// <summary>
 /// Makes the assets of Super Metroid Rebirth, the Godot game, from the player's own ROM: the one door by which the
 /// program beside the Windows game and the Android game itself have them made.
 /// </summary>
+/// <remarks>
+/// Everything behind the door runs in the invariant culture (<see cref="InvariantCulture"/>), whatever the
+/// player's own is: what the extractor writes is the same on every machine.
+/// </remarks>
 public static partial class RebirthAssets
 {
     /// <summary>
@@ -34,7 +40,8 @@ public static partial class RebirthAssets
         var tally = new Tally(progress);
         try
         {
-            EngineAssetWriter.Write(rom, making, tally, tally.Step, tally.Wrote, refuseCopies);
+            using (new InvariantCulture())
+                EngineAssetWriter.Write(rom, making, tally, tally.Wrote, refuseCopies);
             Remove(assets);
             Directory.Move(making, assets);
         }
@@ -52,6 +59,7 @@ public static partial class RebirthAssets
     /// <exception cref="InvalidDataException">A translation the extractor carries lacks one of the setup's words, or has one the English has not.</exception>
     public static string SetupWords()
     {
+        using var culture = new InvariantCulture();
         var data = new Rebirth.Json.JsonWriter();
         data.BeginObject();
         foreach ((string language, SortedDictionary<string, string> words) in EngineAssetWriter.SetupWordsByLanguage())
@@ -72,7 +80,11 @@ public static partial class RebirthAssets
     }
 
     /// <summary>The name, among the setup's words (<see cref="SetupWords"/>), of the words that say why <paramref name="refusal"/> refused the file.</summary>
-    public static string RefusalWords(Cartridge.UnsupportedCartridgeException refusal) => EngineAssetWriter.RefusalWords(refusal);
+    public static string RefusalWords(Cartridge.UnsupportedCartridgeException refusal)
+    {
+        using var culture = new InvariantCulture();
+        return EngineAssetWriter.RefusalWords(refusal);
+    }
 
     /// <summary>
     /// What tells the assets one extractor makes from another's (#4566): the identity of this code and of the shared
@@ -114,6 +126,28 @@ public static partial class RebirthAssets
     }
 
     /// <summary>
+    /// The invariant culture as the current one while it is held, the caller's put back after, as it is held behind every
+    /// door that runs the extractor's code. What the extractor writes is read by the game in the invariant culture, so a
+    /// player's own culture may change none of it: in Norwegian, a negative number is written with a minus sign the game
+    /// cannot read (#5215). The culture flows to every thread and task the work starts, and the extractor's own statics
+    /// are first reached behind a door, so they are made in it too.
+    /// </summary>
+    private readonly ref struct InvariantCulture : IDisposable
+    {
+        private readonly CultureInfo _caller;
+
+        /// <summary>Makes the invariant culture the current one.</summary>
+        public InvariantCulture()
+        {
+            _caller = CultureInfo.CurrentCulture;
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        }
+
+        /// <summary>Puts the caller's culture back.</summary>
+        public void Dispose() => CultureInfo.CurrentCulture = _caller;
+    }
+
+    /// <summary>
     /// Keeps how far a making has come and tells its watcher each time that changes, one report at a time however
     /// many threads are at work. It is the listener the writing names its parts to.
     /// </summary>
@@ -136,25 +170,12 @@ public static partial class RebirthAssets
             }
         }
 
-        /// <summary>Takes a step of the writing that begins no part (<see cref="EngineAudio.Steps"/>).</summary>
-        internal void Step()
-        {
-            lock (_gate)
-            {
-                _part++;
-                // A step taken before the first part is begun is told with that part: there are no words for it yet.
-                if (_doing.Length > 0)
-                    Tell();
-            }
-        }
-
         /// <summary>Takes how many files have been written.</summary>
         internal void Wrote(int files)
         {
             lock (_gate)
             {
-                // A picture's file written again tells the count as it was when it was given, which others may be past.
-                _files = Math.Max(_files, files);
+                _files = files;
                 Tell();
             }
         }

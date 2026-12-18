@@ -139,9 +139,9 @@ public partial class Draygon : Enemy
     private Facing? _eyeFollows;
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _dance.Clear();
         _dance.AddRange(Values.IntroDance.Select(step => PixelOffset.FromWhole(step.X, step.Y)));
         _dancerDelays.Clear();
@@ -524,7 +524,7 @@ public partial class Draygon : Enemy
                 }
 
                 PlayPart("Arms", Facing == Facing.Right ? "arms_grab_right" : "arms_grab_left");
-                if (samus is IGrapples { LineIsOut: true })
+                if (samus is Samus { Grapple.IsOut: true })
                 {
                     // Her grapple beam, out as its claws close, wards it off.
                     _phase = Phase.RepelGrapple;
@@ -533,7 +533,7 @@ public partial class Draygon : Enemy
 
                 samus.Facing = Facing;
                 _grip = new Grip(Values.EscapePresses);
-                ((ICanBeSeized)samus).Seize(_grip);
+                ((Samus)samus).Seize(_grip);
                 _holds = true;
                 // A grab sets the whole pixels of the height its spiral winds about and leaves the part of a pixel the
                 // fight's last spiral lifted it to, so that part decides on which updates this one rises a pixel.
@@ -544,7 +544,8 @@ public partial class Draygon : Enemy
             case Phase.RepelGrapple:
                 // Her line drops her: on her next update it ends and stands her where she is, as the cartridge sets
                 // the line to its dropped step as her line repels it.
-                (samus as IGrapples)?.DropFromLine();
+                if (samus is Samus { Grapple: { } line } repelling)
+                    line.Drop(repelling);
                 _phase = Phase.Release;
                 break;
 
@@ -837,7 +838,7 @@ public partial class Draygon : Enemy
             return;
         _holds = false;
         if (_grip is { } grip)
-            ((ICanBeSeized)Room.Player).LetGoOf(grip);
+            ((Samus)Room.Player).LetGoOf(grip);
         _grip = null;
     }
 
@@ -848,7 +849,7 @@ public partial class Draygon : Enemy
     /// </summary>
     private bool TakesCurrent(Player samus)
     {
-        if (samus is not IGrapples { LineHolds: true })
+        if (samus is not Samus { Grapple.IsLatched: true })
             return false;
         BeHurtFor(HurtFlashUpdates);
         return true;
@@ -860,7 +861,7 @@ public partial class Draygon : Enemy
     /// </summary>
     protected override void WhileHurt()
     {
-        if (Room.Player is not IGrapples { LineHolds: true } || Updates % 8 != 0)
+        if (Room.Player is not Samus { Grapple.IsLatched: true } || Updates % 8 != 0)
             return;
         Health.Take(Math.Min(Values.GrappleShockDamage, Health.Current));
         if (Health.IsEmpty)
@@ -882,7 +883,11 @@ public partial class Draygon : Enemy
         // under a low ceiling, she stands into it.
         samus.TakeFormOutright(Player.Standing, atOnce: true);
 
-        ((ICanBeSeized)samus).BeReleased();
+        // With the rule it lets her go in a damage boost away from the way she faces, in place of standing ($90:E2E9).
+        if (samus is Samus { Rules.DraygonLetsGoInDamageBoost: true } boosted)
+            boosted.PutIntoDamageBoost();
+        else
+            samus.ChangeState(new StandingState());
 
         // It stands her in the plain standing pose: whatever she aimed at is let go.
         samus.Aim = Aim.Forward;
@@ -897,7 +902,8 @@ public partial class Draygon : Enemy
     private void BeginDeath()
     {
         StandSamusUp();
-        (Room.Player as IGrapples)?.DropFromLine();
+        if (Room.Player is Samus { Grapple: { } line } dropped)
+            line.Drop(dropped);
         Play(Facing == Facing.Right ? "dying_right" : "dying_left", restart: true);
         PlayPart("Eye", Facing == Facing.Right ? "eye_dying_right" : "eye_dying_left", restart: true);
         _eyeFollows = null;

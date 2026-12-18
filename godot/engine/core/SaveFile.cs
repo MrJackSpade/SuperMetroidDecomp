@@ -8,9 +8,6 @@ namespace Engine.Core;
 /// </summary>
 public sealed class SaveFile
 {
-    /// <summary>The names of the records kept beside the slots.</summary>
-    private const string CompletedName = "completed", ChosenName = "chosen";
-
     private readonly string _folder;
 
     /// <summary>Save slots kept in <paramref name="folder"/>, an absolute path, of which there are <paramref name="slots"/>.</summary>
@@ -24,10 +21,6 @@ public sealed class SaveFile
 
     /// <summary>How many slots there are, numbered from 1.</summary>
     public int Slots { get; }
-
-    /// <summary>Whether the folder at <paramref name="folder"/> is one of save slots, by the files it holds.</summary>
-    public static bool IsSaves(string folder) =>
-        Directory.Exists(folder) && (Directory.EnumerateFiles(folder, "slot*.json").Any() || File.Exists(Path.Combine(folder, CompletedName)) || File.Exists(Path.Combine(folder, ChosenName)));
 
     /// <summary>Whether a slot holds a saved game.</summary>
     public bool Has(int slot) => File.Exists(FileOf(slot));
@@ -50,7 +43,7 @@ public sealed class SaveFile
         try
         {
             var data = new SaveData();
-            data.Deserialize(World.EarlierRoomNames.Renamed(File.ReadAllText(file)));
+            data.Deserialize(File.ReadAllText(file));
             return data;
         }
         catch (JsonReadException exception)
@@ -109,10 +102,10 @@ public sealed class SaveFile
     public bool HoldsAny => Enumerable.Range(1, Slots).Any(Has);
 
     /// <summary>The file that is the record of the game's completion.</summary>
-    private string CompletedFile => Path.Combine(_folder, CompletedName);
+    private string CompletedFile => Path.Combine(_folder, "completed");
 
     /// <summary>The file that is the record of the slot last chosen.</summary>
-    private string ChosenFile => Path.Combine(_folder, ChosenName);
+    private string ChosenFile => Path.Combine(_folder, "chosen");
 
     /// <summary>
     /// Writes <paramref name="text"/> as the file <paramref name="file"/> of the saves folder, making the folder if there is

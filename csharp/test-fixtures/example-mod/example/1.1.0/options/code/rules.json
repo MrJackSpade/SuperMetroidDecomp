@@ -1,1 +1,0 @@
-{ "example_boss_dies": { "on": "enemy_died", "by": "ExampleBoss", "runs": "code/moments.luau" } }

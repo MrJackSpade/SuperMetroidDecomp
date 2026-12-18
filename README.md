@@ -56,23 +56,21 @@ All optional, except the map tiles.
 - Dynamic lighting and shadows
 - 3D effects
 - [Mods](docs/mods.md) ([Español](docs/mods.es.md)): music packs, shader filters, sprite sets, languages and physics, installed from the title screen's MODS page
-- [How mods are made](docs/making-mods.md) ([Español](docs/making-mods.es.md)): where to begin, with a first mod made step by step
 - [Making mods](docs/modding.md) ([Español](docs/modding.es.md)): a guide to making, testing and publishing mods, with options, tags and previews
-- [Adding to the game](docs/modding-new-things.md) ([Español](docs/modding-new-things.es.md)): new enemies, items, rooms, rules, bosses and ways to play, as data or as code, with [the reference](docs/mod-api/README.md) of everything a mod reaches
 - Randomizer, as a mod on the MODS page: items, the doors between areas, or a whole new map (from 2.0.0)
 - [RetroArch shader filters](docs/retroarch-shaders.md) ([Español](docs/retroarch-shaders.es.md))
 - [Custom music (MSU-1 packs)](docs/custom-music.md) ([Español](docs/custom-music.es.md))
 - [Samus sprite sets](docs/samus-sprites.md) ([Español](docs/samus-sprites.es.md)): SpriteSomething sheets imported as mods, or sprite sets made by hand
 - Hard mode (VARIA)
 - Fast doors (VARIA)
-- Fast elevators (Super Metroid Redux)
+- Fast elevators (VARIA)
 - No item fanfare (VARIA)
 - Respin (VARIA)
 - Speedkeep (VARIA)
 - Infinite Space Jump (VARIA)
 - Map tiles (VARIA)
 - Super Metroid Redux's physics, Heavy Physics and weapon cooldowns, as a mod on the MODS page, each an option of it
-- [Classic, Modern and GBA controls](#control-styles); mods can add more (from 2.1.0)
+- [Classic, GBA and Modern controls](#control-styles)
 - Languages: English, Japanese and Brazilian Portuguese, with Spanish, French and Italian from 2.0.0; mods can add more
 - Saved games imported from a cartridge's or an emulator's `.srm` or `.sav` file (from 2.0.0)
 - Auto run
@@ -83,13 +81,8 @@ All optional, except the map tiles.
 
 - **Classic:** the original controls. Item select cycles through Missiles, Super Missiles, Power Bombs, Grapple and
   X-Ray; each item can also have a button of its own that selects it.
+- **GBA:** Classic, except the selected item is only readied while ARM is held, as in Zero Mission and Fusion.
 - **Modern:** no item select. Each item has its own button that uses it at once.
-- **GBA:** as in Metroid Fusion and Zero Mission. Hold ARM for missiles, or Power Bombs in the Morph Ball, with nothing to select
-  first; item select swaps Missiles and Super Missiles. Hold AIM to aim diagonally, and tap up or down to change which way.
-  Samus always runs, unless WALK is held. The X-Ray Scope and the Grapple Beam have a button each. From 2.1.0 it is a mod:
-  install GBA Controls on the MODS page, then choose it as the STYLE.
-- **Others:** from 2.1.0 a mod can give a style of its own, for buttons or for a touch screen
-  ([how](docs/modding-new-things.md#controls)).
 
 A controller that reports its buttons wrongly (L read as R, A and B swapped) can be given a
 [custom controller layout](docs/custom-controller-layout.md) (Windows).

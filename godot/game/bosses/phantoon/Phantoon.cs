@@ -266,9 +266,9 @@ public partial class Phantoon : Enemy
         _phase is (Phase.EyeTracks or Phase.BecomeSolidAndSwoop or Phase.Swooping or Phase.TrackDuringRain) && base.IsHitBy(side);
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _path.Clear();
         foreach (char step in Values.Path)
         {

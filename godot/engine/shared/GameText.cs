@@ -26,9 +26,6 @@ public sealed class GameText
     /// </summary>
     public GameText Layout { get; }
 
-    /// <summary>The names of the words.</summary>
-    public IReadOnlyCollection<string> Names => _texts.Keys;
-
     /// <summary>These words, laid out on the game's screens as <paramref name="layout"/>'s are.</summary>
     public GameText LaidOutAs(GameText layout)
     {
@@ -72,9 +69,6 @@ public sealed class GameText
 
     /// <summary>Whether there are words under <paramref name="name"/>.</summary>
     public bool Has(string name) => _texts.ContainsKey(name);
-
-    /// <summary>The words named <paramref name="name"/>; null where there are none.</summary>
-    public string? Find(string name) => _texts.GetValueOrDefault(name);
 
     /// <summary>The words under <paramref name="name"/>.</summary>
     /// <exception cref="ContentException">The file has no words under that name.</exception>

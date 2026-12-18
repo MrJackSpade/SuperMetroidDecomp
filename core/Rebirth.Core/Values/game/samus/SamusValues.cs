@@ -19,15 +19,9 @@ public sealed partial class SamusValues : PlayerValues
     /// <summary>How many updates a shinespark's glow lasts from the end of its crash.</summary>
     public int SparkFinishedGlowUpdates { get; set; } = 1;
 
-    /// <summary>The data files of her weapons, each by the weapon's name.</summary>
+    /// <summary>The data files of her weapons.</summary>
     [Rebirth.Json.JsonName("weapons")]
-    public Dictionary<string, string> WeaponFiles { get; set; } = [];
-
-    /// <summary>
-    /// What she can take in her hand, by name, equipment or an amount she carries, in the order the choice goes round them,
-    /// with what each fires. With nothing in her hand she fires the beam, and lays bombs in the ball.
-    /// </summary>
-    public Dictionary<string, HandItemData>? HandItems { get; set; }
+    public string[] WeaponFiles { get; set; } = [];
 
     /// <summary>With the Varia suit on, a hit does its damage over this many.</summary>
     public int VariaDamageOver { get; set; } = 2;
@@ -65,6 +59,9 @@ public sealed partial class SamusValues : PlayerValues
     /// the turn's own.
     /// </summary>
     public int[] StandingTurnPictures { get; set; } = [];
+
+    /// <summary>The rules of how she moves that the cartridge has not, switched on or off (#4859).</summary>
+    public SamusRulesData Rules { get; set; } = new();
 
     /// <summary>How many updates a stored shine lasts.</summary>
     public int StoredShineUpdates { get; set; } = 180;
@@ -224,18 +221,6 @@ public sealed partial class SamusValues : PlayerValues
     /// <summary>How many updates of the charge it takes for a spin jump to hurt what it touches.</summary>
     public int ChargedSpinUpdates { get; set; } = 60;
 
-    /// <summary>How many updates of the charge it takes for her suit to pulse with a full charge.</summary>
-    public int ChargePulseUpdates { get; set; } = 60;
-
-    /// <summary>How many updates of the charge it takes for a bomb spread to be let loose from the ball.</summary>
-    public int BombSpreadChargeUpdates { get; set; } = 60;
-
-    /// <summary>How far from her, in pixels, the ice special attack's lights circle her.</summary>
-    public int IceSpecialAttackCircleRadius { get; set; } = 32;
-
-    /// <summary>How long she is kept from firing each update the ice special attack's lights circle her.</summary>
-    public int IceSpecialAttackCircleHoldUpdates { get; set; } = 2;
-
     /// <summary>
     /// How much faster the X-ray scope's cone opens each update, in 256ths of a turn: it opens by nothing at first, and
     /// each update by this much more than the update before.
@@ -259,9 +244,6 @@ public sealed partial class SamusValues : PlayerValues
 
     /// <summary>The widest the X-ray scope's cone opens to each side of its middle, in 256ths of a turn.</summary>
     public int XrayWidestHalfWidth { get; set; } = 10;
-
-    /// <summary>How far the X-ray scope's cone swings each update up or down is held, in 256ths of a turn.</summary>
-    public int XraySwingStep { get; set; } = 1;
 
     /// <summary>How far the X-ray scope sees, in pixels.</summary>
     public int XrayReach { get; set; } = 256;

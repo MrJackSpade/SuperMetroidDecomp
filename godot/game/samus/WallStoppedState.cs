@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Input;
 using Engine.Shared;
 using Game.Data;
+using Game.Settings;
 
 namespace Game;
 
@@ -36,8 +37,8 @@ public sealed class WallStoppedState : PlayerState
             return owner.Crouch();
         if (back && (angleDown || angleUp))
         {
-            // Where she may not walk backwards, the chord turns her as back alone does.
-            if (!((Samus)owner).MayMoonwalk)
+            // Walking backwards switched off, the chord turns her as back alone does.
+            if (!PlayerSettings.Moonwalk.In(owner.Room.Session.Settings))
                 return new TurningState();
             return Aiming(owner, angleDown ? Aim.DiagonalDown : Aim.DiagonalUp, new MoonwalkingState());
         }

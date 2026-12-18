@@ -30,7 +30,9 @@ public sealed class StandInGame : IDisposable
         Saves = new SaveFile(Path.Combine(Assets.Folder, "saves"), 3);
         _definition = new TwoRoomDefinition
         {
-            First = firstMode ?? (() => new PlayingMode("a", "Start")),
+            First = firstMode ?? (() => new PlayingMode()),
+            FirstRoom = "a",
+            FirstEntryPoint = "Start",
         };
     }
 

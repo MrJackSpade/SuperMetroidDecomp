@@ -3,7 +3,6 @@ using Engine.Collision;
 using Engine.Input;
 using Engine.Shared;
 using Engine.World;
-using Game.Data;
 
 namespace Game;
 
@@ -61,7 +60,7 @@ public partial class Bomb : Projectile
     {
         // With the instant bomb, down held keeps the bomb from throwing her ($A0:F800).
         if (bomb.Launcher is Samus samus && fuseLeft == samus.Values.BombJumpFuseLeft && bomb.Area.Overlaps(samus.BodyRect)
-            && !(samus.Decides(Decisions.InstantBomb) && samus.Input.IsHeld(GameAction.Down)))
+            && !(samus.Rules.InstantBomb && samus.Input.IsHeld(GameAction.Down)))
             samus.BombJump(bomb.Position);
     }
 

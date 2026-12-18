@@ -166,7 +166,7 @@ public partial class Intro
         {
             // Samus, hidden as the crossfade back neared its end, is shown again wherever she goes next.
             Session.Player.Visible = true;
-            ((IShownByScenes)Session.Player).IsShownByScene = false;
+            ((Samus)Session.Player).IsShownByScene = false;
             (_sceneRoot ?? throw NotEntered()).Grade([]);
             Session.Light.ShowsCartridgeOnly = false;
             room.Teardown();
@@ -219,11 +219,11 @@ public partial class Intro
             samus.Inventory.Restore(amount, quantity);
         }
 
-        ((IHoldsItems)samus).Select(data.Selected ?? "");
+        ((Samus)samus).Select(data.Selected ?? "");
 
         // A flashback is seen through the opening's own colours, all of it alike: the room, Samus, her shots and
         // what she meets there are each shown as they are anywhere, and the scene's view is graded as one.
-        ((IShownByScenes)samus).IsShownByScene = true;
+        ((Samus)samus).IsShownByScene = true;
         (_sceneRoot ?? throw NotEntered()).Grade([.. Data().FlashbackRamp.Select(colour => new Color(colour))]);
         Record(recording);
     }

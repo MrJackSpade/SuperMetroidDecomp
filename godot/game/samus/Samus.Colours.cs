@@ -82,15 +82,9 @@ public partial class Samus
     /// (<see cref="ShowSuitPutOn"/>); what it does for her is hers from the item's touch all the same.
     /// </summary>
     public string SuitWorn =>
-        Inventory.Can(Abilities.GravityLook) && _suitUnseen != Equipment.GravitySuit ? "gravity"
-        : Inventory.Can(Abilities.VariaLook) && _suitUnseen != Equipment.VariaSuit ? "varia"
+        Inventory.IsOn(Equipment.GravitySuit) && _suitUnseen != Equipment.GravitySuit ? "gravity"
+        : Inventory.IsOn(Equipment.VariaSuit) && _suitUnseen != Equipment.VariaSuit ? "varia"
         : "power";
-
-    /// <summary>
-    /// Shows the colouring of the suit she is seen in on <paramref name="picture"/>, a picture of her that is not her, as
-    /// the pause screen's wireframe is (#4805): the colours it gives that picture's place, none if it gives none.
-    /// </summary>
-    public void ShowSuitColoursOn(Engine.Ui.IRecoloured picture) => Colours.ShowColouringOn(Colours.SuitOf(SuitWorn), picture);
 
     /// <summary>
     /// Whether a scene is showing her, played from a recording, and she is not being played: the opening's flashbacks
@@ -99,11 +93,8 @@ public partial class Samus
     public bool IsShownByScene { get; set; }
 
     /// <summary>The beams whose colours her pictures draw on, in the order their colourings are named for them.</summary>
-    private static readonly (string Equipment, string Ability, string Name)[] ColouredBeams =
-        [
-            (Equipment.Spazer, Abilities.SpazerShots, "spazer"), (Equipment.PlasmaBeam, Abilities.PlasmaShots, "plasma"),
-            (Equipment.IceBeam, Abilities.IceShots, "ice"), (Equipment.WaveBeam, Abilities.WaveShots, "wave"),
-        ];
+    private static readonly (string Equipment, string Name)[] ColouredBeams =
+        [(Equipment.Spazer, "spazer"), (Equipment.PlasmaBeam, "plasma"), (Equipment.IceBeam, "ice"), (Equipment.WaveBeam, "wave")];
 
     /// <summary>How many of those beams she owned when last looked at, to tell one newly hers.</summary>
     private int _beamsOwned;
@@ -132,7 +123,7 @@ public partial class Samus
     {
         get
         {
-            string[] on = [.. ColouredBeams.Where(beam => Inventory.Can(beam.Ability)).Select(beam => beam.Name)];
+            string[] on = [.. ColouredBeams.Where(beam => Inventory.IsOn(beam.Equipment)).Select(beam => beam.Name)];
             return on.Length == 0 ? "power" : string.Join('_', on);
         }
     }
@@ -165,7 +156,7 @@ public partial class Samus
     /// </summary>
     private void StepHyperBeamColouring()
     {
-        if (!Inventory.Can(Abilities.HyperShots))
+        if (!Inventory.IsOn(Equipment.HyperBeam))
         {
             _hyperBeamCycle = null;
             return;
@@ -267,7 +258,7 @@ public partial class Samus
         string? speed = SpeedGlowShade();
         string? shot = EndingGlowShade(ref _shotGlow);
         string? pulse = ChargePulseShade();
-        bool dulled = !Inventory.Can(Abilities.FreeInLiquid) && FeetAreInLiquid;
+        bool dulled = !Inventory.IsOn(Equipment.GravitySuit) && FeetAreInLiquid;
         string shown = appearing ?? drained ?? drain ?? hurt ?? shine ?? (dulled ? null : screw ?? speed) ?? shot ?? pulse ?? suit;
         Colours.ShowSuit(shown);
         bool pseudoScrew = pulse is not null && Power(HitKinds.ChargedSpin) is { IsActive: true };
@@ -304,7 +295,7 @@ public partial class Samus
     /// </summary>
     private string? ChargePulseShade()
     {
-        if (Grapple is { IsOut: true } || !ChargeReaches(Values.ChargePulseUpdates))
+        if (Grapple is { IsOut: true } || !ChargeReaches(Values.ChargedSpinUpdates))
         {
             _chargePulsePlace = 0;
             return null;
@@ -336,7 +327,7 @@ public partial class Samus
     /// </summary>
     private string? ScrewGlowShade()
     {
-        bool glows = Inventory.Can(Abilities.ScrewAttack) && State switch
+        bool glows = Inventory.IsOn(Equipment.ScrewAttack) && State switch
         {
             WallJumpingState => _wallJumpSpin != WallJumpSpin.None,
             SpinJumpingState { CountedPicture: > 0 } => true,
@@ -411,9 +402,6 @@ public partial class Samus
     /// </summary>
     private string? HurtFlashShade(int hurtCount, string suit) =>
         hurtCount == 0 || hurtCount > Values.HurtFlashColouredCounts ? null : hurtCount % 2 != 0 ? Colours.Hurt : suit;
-
-    /// <summary>Whether she is drawn on some updates and not on others, as on the cartridge (<see cref="Settings.PlayerSettings.Flashing"/>).</summary>
-    internal bool Flashes => Settings.PlayerSettings.Flashing.In(Room.Session.Settings);
 
     /// <summary>
     /// What is looked at once she has been shown: energy found lost since the last look starts a hurt if none is

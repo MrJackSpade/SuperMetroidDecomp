@@ -1,7 +1,6 @@
 namespace Game.Data;
 
 /// <summary>The names of the areas of the world, as rooms, maps and progress give them.</summary>
-[Engine.Mods.ModNames("Areas")]
 public static class Areas
 {
     /// <summary>Crateria.</summary>

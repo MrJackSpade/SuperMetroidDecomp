@@ -48,14 +48,14 @@ public sealed class SpacetimeTravel : ISessionService
             return null;
         _asked = false;
         GameSession session = playing.Room.Session;
-        return new SpacetimeFold(playing, playing.Room.Player.Inventory.Can(Data.Abilities.ChargeShots),
+        return new SpacetimeFold(playing, playing.Room.Player.Inventory.IsOn(Data.Equipment.ChargeBeam),
             () => GameLoad.OfSpacetimeWarp(RoomOutsideCeres(session), OpenPlace), GameLoad.OfSpacetimeReset);
     }
 
     /// <summary>A room picked at random from all the game's rooms, any but Ceres's, which is the charge's.</summary>
     private string RoomOutsideCeres(GameSession session)
     {
-        string[] rooms = [.. session.Definition.RoomsIn(session.Content)];
+        string[] rooms = [.. session.Definition.Rooms];
         if (rooms.Length == 0)
             throw new InvalidOperationException("The game names no rooms for the Spacetime Beam to send Samus to.");
         while (true)

@@ -169,9 +169,9 @@ public partial class Magdollite : Enemy
     }
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         List<bool> byPlace = Values.GrowsAtFullHeight;
         if (ListedAt < 0 || ListedAt >= byPlace.Count)
             throw new InvalidDataException($"A Magdollite's data says nothing of a pillar listed at {ListedAt}.");

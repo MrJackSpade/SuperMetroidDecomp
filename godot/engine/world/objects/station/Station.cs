@@ -1,7 +1,6 @@
 using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Collision;
-using Engine.Content;
 using Engine.Shared;
 using Godot;
 
@@ -16,7 +15,7 @@ namespace Engine.World.Objects;
 /// <remarks>
 /// A station the player runs against is solid: the solid collider of its scene is given the station's own area.
 /// </remarks>
-public partial class Station : RoomObject, IShowsWork
+public partial class Station : RoomObject
 {
     /// <summary>What a station does when it has finished working.</summary>
     public enum Does
@@ -45,42 +44,13 @@ public partial class Station : RoomObject, IShowsWork
         RunningAgainst,
     }
 
-    /// <inheritdoc/>
-    /// <remarks>
-    /// A refilling station's data file gives what it fills and whether it takes one who is full already; one with no
-    /// data file fills nothing.
-    /// </remarks>
-    public override StationValues Values => (StationValues)base.Values;
-
-    /// <inheritdoc/>
-    protected override StationValues NewValues() => new();
-
-    /// <inheritdoc/>
-    /// <exception cref="ContentException">
-    /// It names an amount to fill that is not written as an amount's name is, lower-case words joined by underscores,
-    /// or one amount twice.
-    /// </exception>
-    protected override void ReadValues(ContentLibrary content)
-    {
-        base.ReadValues(content);
-        var named = new HashSet<string>(StringComparer.Ordinal);
-        foreach (string amount in Values.Refills)
-        {
-            if (!AmountName().IsMatch(amount) || !named.Add(amount))
-            {
-                throw new ContentException(DataFile,
-                    $"refills \"{amount}\": each amount it fills is named once, as an amount's name is written.");
-            }
-        }
-    }
-
-    /// <summary>How an amount's name is written: lower-case words joined by underscores.</summary>
-    [System.Text.RegularExpressions.GeneratedRegex("^[a-z0-9]+(_[a-z0-9]+)*$")]
-    private static partial System.Text.RegularExpressions.Regex AmountName();
-
     /// <summary>What the station does.</summary>
     [Export]
     public Does Kind { get; set; }
+
+    /// <summary>The inventory amounts a refilling station fills, by name.</summary>
+    [Export]
+    public string[] Refills { get; set; } = [];
 
     /// <summary>How the player comes to use it.</summary>
     [Export]
@@ -119,13 +89,6 @@ public partial class Station : RoomObject, IShowsWork
     /// </summary>
     [Export]
     public bool PausesAfter { get; set; }
-
-    /// <summary>
-    /// For one that pauses the game, how many updates it waits before it does where its message is not shown
-    /// (<see cref="Engine.Core.GameDefinition.ShowsDoneMessage"/>), keeping hold of the player meanwhile.
-    /// </summary>
-    [Export]
-    public int PauseWaitUpdates { get; set; }
 
     /// <summary>The data file of the timeline its visuals show at rest; empty for none.</summary>
     [Export(PropertyHint.File)]
@@ -190,12 +153,6 @@ public partial class Station : RoomObject, IShowsWork
 
     /// <summary>The updates left before it takes anyone again.</summary>
     private Countdown _resting = Countdown.Over;
-
-    /// <summary>The updates left before it pauses the game, its message not shown; over when it is not to.</summary>
-    private Countdown _pauseWait = Countdown.Over;
-
-    /// <summary>Whether its work was finished on its last update.</summary>
-    private bool _finished;
     private bool _busy;
     private bool _asking;
     private bool _usedThisVisit;
@@ -222,9 +179,6 @@ public partial class Station : RoomObject, IShowsWork
     /// <summary>Whether its first update in the room is still to come: what it showed as the room was set up stands through that one.</summary>
     private bool _beforeFirstUpdate;
 
-    /// <inheritdoc/>
-    public float? WorkDone => _finished ? 1 : _busy ? 1 - _working.Remaining / (float)WorkUpdates : null;
-
     /// <summary>The fact recorded when an area's map is revealed, for <paramref name="area"/>.</summary>
     public static string MapRevealedFact(string area) => $"map revealed: {area}";
 
@@ -234,8 +188,8 @@ public partial class Station : RoomObject, IShowsWork
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        (_busy, _asking, _finished, _prelude) = (false, false, false, null);
-        (_doneSoundWait, _resting, _pauseWait) = (Countdown.Over, Countdown.Over, Countdown.Over);
+        (_busy, _asking, _prelude) = (false, false, null);
+        (_doneSoundWait, _resting) = (Countdown.Over, Countdown.Over);
         // A game that resumes at a station begins with the player standing in it.
         _usedThisVisit = HowUsed == Use.StandingIn && Room.Entry is { } entry && entry.EntryPoint == (ResumesAt.Length > 0 ? ResumesAt : Name);
         if (HowUsed == Use.RunningAgainst)
@@ -253,7 +207,6 @@ public partial class Station : RoomObject, IShowsWork
     protected override void OnStep()
     {
         Player player = Room.Player;
-        _finished = false;
 
         // Its first picture is the one its first update shows; its display moves on from the update after.
         if (_beforeFirstUpdate)
@@ -275,14 +228,6 @@ public partial class Station : RoomObject, IShowsWork
         if (_asking)
             return;
 
-        if (_pauseWait.IsRunning)
-        {
-            _pauseWait = _pauseWait.Stepped();
-            if (_pauseWait.IsOver)
-                Room.Session.RequestPause(Engine.Core.PauseAsker.Room, whenOver: player.Release);
-            return;
-        }
-
         // What it does with the player before it asks goes on until it is done, and then it asks.
         if (_prelude is { } prelude)
         {
@@ -300,7 +245,8 @@ public partial class Station : RoomObject, IShowsWork
             _working = _working.Stepped();
             if (_working.IsRunning)
                 return;
-            (_busy, _finished, _usedThisVisit) = (false, true, true);
+            _busy = false;
+            _usedThisVisit = true;
             Finish(player);
             ShowAtRest();
             if (DoneSoundAfter > 0)
@@ -308,14 +254,11 @@ public partial class Station : RoomObject, IShowsWork
             else
                 Sound(DoneSound);
             _resting = Countdown.Of(RestUpdates);
-            bool told = DoneMessage.Length > 0 && Room.Session.Definition.ShowsDoneMessage(Room.Session, DoneMessage);
-            if (told)
+            if (DoneMessage.Length > 0)
                 Room.Session.RequestMessage(DoneMessage, holdUpdates: MessageHoldUpdates);
             // A station that pauses the game keeps hold of the player through the pause, and lets them go as it ends.
             // One a pause has let go of meanwhile is not taken from what they now do.
-            if (PausesAfter && !told && PauseWaitUpdates > 0)
-                _pauseWait = Countdown.Of(PauseWaitUpdates);
-            else if (PausesAfter)
+            if (PausesAfter)
                 Room.Session.RequestPause(Engine.Core.PauseAsker.Room, whenOver: player.Release);
             else if (player.State is UsingStationState)
                 player.Release();
@@ -472,13 +415,12 @@ public partial class Station : RoomObject, IShowsWork
 
 
     /// <summary>
-    /// Whether the station has anything to do for the player: a refill station does nothing for one who is full,
-    /// unless its data says it works for them all the same, and a map station nothing once its area's map is
-    /// revealed.
+    /// Whether the station has anything to do for the player: a refill station does nothing for one who is full, and
+    /// a map station nothing once its area's map is revealed.
     /// </summary>
     protected virtual bool CanBeUsed(Player player) => Kind switch
     {
-        Does.Refills => Values.WorksWhenFull || Values.Refills.Any(amount => !player.Inventory.IsFull(amount)),
+        Does.Refills => Refills.Any(amount => !player.Inventory.IsFull(amount)),
         Does.RevealsMap => !MapIsRevealed,
         _ => true,
     };
@@ -504,7 +446,7 @@ public partial class Station : RoomObject, IShowsWork
                 Room.Session.Progress.Record(MapRevealedFact(Room.Place.Area));
                 break;
             case Does.Refills:
-                foreach (string amount in Values.Refills)
+                foreach (string amount in Refills)
                     player.Inventory.Fill(amount);
                 break;
             default:

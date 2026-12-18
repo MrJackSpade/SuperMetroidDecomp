@@ -14,17 +14,13 @@ namespace Game;
 /// </summary>
 /// <remarks>
 /// What the input asks of a spin is the first of these that holds, as the cartridge has it: the attack pressed afresh
-/// straightens her out with her arm held out level, whatever else is held, unless the control scheme has her shoot as she is
-/// asked to aim (<see cref="Samus.ShootsAsAimed"/>); the attack held with up, with down, with
+/// straightens her out with her arm held out level, whatever else is held; the attack held with up, with down, with
 /// the angle-up action or with the angle-down action straightens her out aiming up, down, diagonally up or diagonally
 /// down; the jump and the way she faces held keep the spin; up, the angle-up action, the angle-down action or down
 /// straightens her out aiming so; the way she faces keeps the spin; the other way turns it.
 /// </remarks>
 public sealed class SpinJumpingState : PlayerState, ISamusLook
 {
-    /// <inheritdoc/>
-    public override bool MayLandStill(Player owner) => true;
-
     /// <summary>The name of the move values a spin jump is steered by.</summary>
     public const string Moves = "spin_jumping";
 
@@ -133,8 +129,8 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     internal static string LookFor(Player owner)
     {
         bool swamped = owner.IsWhollyInLiquid;
-        return !swamped && owner.Inventory.Can(Abilities.ScrewAttack) ? "screw_attacking"
-            : !swamped && owner.Inventory.Can(Abilities.SpaceJump) ? "space_jumping"
+        return !swamped && owner.Inventory.IsOn(Equipment.ScrewAttack) ? "screw_attacking"
+            : !swamped && owner.Inventory.IsOn(Equipment.SpaceJump) ? "space_jumping"
             : "spin_jumping";
     }
 
@@ -200,12 +196,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
 
         // Straightened out, she is in a jump once this update is done.
         if (input.WasPressed(GameAction.Attack))
-        {
-            Aim asked = up ? (forward || backward ? Aim.DiagonalUp : Aim.Up) : down ? (forward || backward ? Aim.DiagonalDown : Aim.Down)
-                : angleUp ? Aim.DiagonalUp : angleDown ? Aim.DiagonalDown : Aim.Forward;
-            return Straightened(asked != Aim.Forward && ((Samus)owner).ShootsAsAimed ? new AirStance(asked) : new AirStance(Aim.Forward, AirArm.Out));
-        }
-
+            return Straightened(new AirStance(Aim.Forward, AirArm.Out));
         if (attack && up)
             return Straightened(new AirStance(Aim.Up));
         if (attack && down)
@@ -289,12 +280,12 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
 
         // Wholly under a liquid that hinders her, the spin neither jumps again nor hurts anything; under Redux it does
         // both as out of any liquid, with no sound of its own under water ($90:A445).
-        bool swamped = owner.IsWhollyInLiquid && !samus.Decides(Decisions.SpinFreeInLiquid);
+        bool swamped = owner.IsWhollyInLiquid && !samus.Rules.SpinFreeInLiquid;
         CountPicture(samus, swamped);
         if (!swamped)
         {
             TrySpaceJump(owner);
-            if (owner.Inventory.Can(Abilities.ScrewAttack) && samus.Power(HitKinds.ScrewAttack) is { } screw)
+            if (owner.Inventory.IsOn(Equipment.ScrewAttack) && samus.Power(HitKinds.ScrewAttack) is { } screw)
                 screw.IsActive = true;
             else if (samus.ChargeReaches(samus.Values.ChargedSpinUpdates) && samus.Power(HitKinds.ChargedSpin) is { } charged)
                 charged.IsActive = true;
@@ -399,8 +390,9 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         return OffWall.Launched;
     }
 
-    /// <summary>Whether a jump spinning toward a wall jumps off it, as the touch controls ask with theirs, unless play is held to the cartridge's (#4853).</summary>
-    private static bool WallJumpsByTouch(Samus samus) => samus.WallJumpsEasily && !Game.Settings.CartridgePlay.Holds(samus.Room.Session);
+    /// <summary>Whether a jump spinning toward a wall jumps off it, as with the touch controls shown it does, unless play is held to the cartridge's (#4853).</summary>
+    private static bool WallJumpsByTouch(Samus samus) =>
+        Game.Settings.PlayerSettings.TouchControlsShown(samus.Room.Session.Settings) && !Game.Settings.CartridgePlay.Holds(samus.Room.Session);
 
     /// <summary>Shows the spin's first picture, held as long as her pictures are held as it begins.</summary>
     private void BeginPictures(Samus samus, bool asChangeBegins) =>
@@ -492,7 +484,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// </summary>
     private void TrySpaceJump(Player owner)
     {
-        if (!owner.Inventory.Can(Abilities.SpaceJump) || !owner.JumpPressed || owner.IsRising || owner.IsAdrift)
+        if (!owner.Inventory.IsOn(Equipment.SpaceJump) || !owner.JumpPressed || owner.IsRising || owner.IsAdrift)
             return;
         Pixels falling = owner.Velocity.Y;
         // The least speed is the medium's she was in as her last update ended, as the cartridge remembers it.
@@ -521,8 +513,8 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
 
     /// <summary>The sound of the spin she is in, out of a liquid.</summary>
     private static string SpinSound(Player owner) =>
-        owner.Inventory.Can(Abilities.ScrewAttack) ? Sounds.ScrewAttack
-        : owner.Inventory.Can(Abilities.SpaceJump) ? Sounds.SpaceJump
+        owner.Inventory.IsOn(Equipment.ScrewAttack) ? Sounds.ScrewAttack
+        : owner.Inventory.IsOn(Equipment.SpaceJump) ? Sounds.SpaceJump
         : Sounds.SpinJump;
 
     /// <summary>Left and right held together are read as the way ahead: the spin keeps its way.</summary>

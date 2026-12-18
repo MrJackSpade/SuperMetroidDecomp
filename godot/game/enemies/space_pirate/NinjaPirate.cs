@@ -58,9 +58,9 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     private const string GoldColours = "Gold";
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _gold = Engine.Ui.ColourChange.From(Values.GoldColours);
         _boxes.Clear();
         foreach ((string name, PiratePoseData pose) in Values.Poses)
@@ -353,7 +353,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     /// </summary>
     private bool Flinches()
     {
-        if (((IShoots)Room.Player).HighestShotStands(flyingOnly: true) is not { } shot
+        if (((Samus)Room.Player).HighestShotStands(flyingOnly: true) is not { } shot
             || Math.Abs(shot.X.Whole - Position.X.Whole) >= Values.FlinchDistance || Math.Abs(shot.Y.Whole - Position.Y.Whole) >= Values.FlinchDistance)
         {
             return false;

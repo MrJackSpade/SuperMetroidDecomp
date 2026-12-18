@@ -19,7 +19,6 @@ namespace Engine.Core;
 [JsonSerializable]
 [JsonNaming(JsonCase.Pascal)]
 [JsonTolerant]
-[Rebirth.Shared.NotForMods("The player's options.")]
 public sealed partial class Options
 {
     /// <summary>The file the options were loaded from; empty when they were not loaded from one.</summary>
@@ -64,16 +63,6 @@ public sealed partial class Options
     /// <summary>The bindings as the file keeps them: missing from a file RecompLauncher wrote, which holds its settings alone (#4876).</summary>
     [JsonName("Bindings")]
     private Dictionary<string, List<string>>? KeptBindings { get; set; }
-
-    /// <summary>
-    /// The buttons of each control scheme that has buttons of its own (<see cref="InputMapping"/>), by the scheme's name and
-    /// its inputs' names, each written as <see cref="Bindings"/> writes it.
-    /// </summary>
-    public Dictionary<string, Dictionary<string, List<string>>> SchemeBindings => KeptSchemeBindings ??= [];
-
-    /// <summary>The schemes' buttons as the file keeps them: missing from a file older than v2.1.0.</summary>
-    [JsonName("SchemeBindings")]
-    private Dictionary<string, Dictionary<string, List<string>>>? KeptSchemeBindings { get; set; }
 
     /// <summary>
     /// The layouts the player made for controllers that report their controls wrongly (#4753), each by the id of the
@@ -134,7 +123,7 @@ public sealed partial class Options
     /// buttons it always has: its arrow key and its D-pad button. They are no control, so nothing the player binds
     /// takes those from the menus, and the menus can always be moved about (#4747).
     /// </summary>
-    internal static readonly Dictionary<string, (string Player, string[] Always)> MenuDirections = new()
+    private static readonly Dictionary<string, (string Player, string[] Always)> MenuDirections = new()
     {
         [GameAction.MenuLeft.Name] = (GameAction.Left.Name, ["key:Left", "pad:13"]),
         [GameAction.MenuRight.Name] = (GameAction.Right.Name, ["key:Right", "pad:14"]),
@@ -163,9 +152,6 @@ public sealed partial class Options
     /// <summary>The control an action is on: the one the game put it on, or its own, of the action's name.</summary>
     public string ControlOf(string action) => Controls.GetValueOrDefault(action, action);
 
-    /// <summary>Whether the options hold buttons for <paramref name="action"/>, if only none: the player's, or standard ones.</summary>
-    public bool Binds(string action) => MenuDirections.ContainsKey(action) || Bindings.ContainsKey(ControlOf(action));
-
     /// <summary>
     /// The buttons that give an action now: those bound to the control it is on; for one of the menus' directions, its
     /// own buttons and those of the player's direction of the same way.
@@ -174,9 +160,6 @@ public sealed partial class Options
         MenuDirections.TryGetValue(action, out (string Player, string[] Always) menu)
             ? [.. menu.Always.Union(ButtonsOf(menu.Player))]
             : Bindings.GetValueOrDefault(ControlOf(action)) ?? [];
-
-    /// <summary>Whether the file at <paramref name="file"/> is one of the game's options, by the buttons they always hold.</summary>
-    public static bool IsOptions(string file) => File.Exists(file) && File.ReadAllText(file).Contains("\"Bindings\"", StringComparison.Ordinal);
 
     /// <summary>
     /// Reads the options kept in <paramref name="file"/>, or new ones when there is no such file yet. A control with no
@@ -241,21 +224,40 @@ public sealed partial class Options
         File.WriteAllText(file, Serialize());
     }
 
+    /// <summary>
+    /// Puts into Godot's input map, for each action in <paramref name="actions"/>, the keys bound to the control it is
+    /// on, in place of what the map held for it. A controller's bindings are not put in the map: the devices read the
+    /// controllers themselves, each through its layout where the player made one (<see cref="ControllerInput"/>,
+    /// <see cref="DeviceInputSource"/>). An action whose control has no key is in the map with nothing bound.
+    /// </summary>
+    /// <exception cref="InvalidDataException">A binding is not written in a way that can be read.</exception>
+    public void ApplyBindings(IEnumerable<GameAction> actions)
+    {
+        ArgumentNullException.ThrowIfNull(actions);
+        foreach (GameAction action in actions)
+        {
+            if (!InputMap.HasAction(action.Name))
+                InputMap.AddAction(action.Name);
+            InputMap.ActionEraseEvents(action.Name);
+            foreach (string button in ButtonsOf(action.Name))
+            {
+                if (ReadKey(action.Name, button) is { } key)
+                    InputMap.ActionAddEvent(action.Name, key);
+            }
+        }
+    }
+
     /// <summary>How far an axis must be pushed, of its whole reach, to count as pressed.</summary>
     public const float AxisPressed = 0.5f;
 
     /// <summary>The key a press is, as a binding writes it, where it is a key going down; null for anything else.</summary>
     public static string? KeyOf(InputEvent @event) =>
-        @event is InputEventKey { Pressed: true, Echo: false } key ? KeyBinding(key.Keycode) : null;
-
-    /// <summary>The binding of a key.</summary>
-    public static string KeyBinding(Key key) => $"key:{OS.GetKeycodeString(key)}";
+        @event is InputEventKey { Pressed: true, Echo: false } key ? $"key:{OS.GetKeycodeString(key.Keycode)}" : null;
 
     /// <summary>The binding of an axis pushed one way.</summary>
     public static string AxisButton(int axis, bool positive) => $"axis:{axis}{(positive ? "+" : "-")}";
 
-    /// <summary>Whether a binding is a key's.</summary>
-    public static bool IsKey(string button) => button.StartsWith("key:", StringComparison.Ordinal);
+    private static bool IsKey(string button) => button.StartsWith("key:", StringComparison.Ordinal);
 
     /// <summary>The binding of a controller's face button by where it lies, Godot's 0 at the bottom, 1 to the right, 2 to the left and 3 at the top.</summary>
     public static string FaceButton(int place) => $"face:{place}";
@@ -332,5 +334,32 @@ public sealed partial class Options
                 ?? throw new InvalidOperationException($"The control \"{control}\" has no standard buttons to be put back.");
             Bindings[control] = [.. standard];
         }
+    }
+
+    /// <summary>A binding's text as the key it stands for; null for a controller's button or axis, which is read by the devices.</summary>
+    /// <exception cref="InvalidDataException">The binding is not written in a way that can be read.</exception>
+    private static InputEventKey? ReadKey(string action, string button)
+    {
+        string[] parts = button.Split(':', 2);
+        if (parts.Length == 2 && parts[0] == "key")
+        {
+            Key key = OS.FindKeycodeFromString(parts[1]);
+            if (key == Key.None)
+                throw new InvalidDataException($"The binding \"{button}\" for \"{action}\" names no key.");
+            return new InputEventKey { Keycode = key };
+        }
+
+        if (parts.Length == 2 && parts[0] == "pad" && int.TryParse(parts[1], out int number) && number >= 0)
+            return null;
+        if (FacePlaceOf(button) is >= 0 and < FaceButtons.Count)
+            return null;
+        if (parts.Length == 2 && parts[0] == "axis" && parts[1].Length >= 2 && parts[1][^1] is '+' or '-'
+            && int.TryParse(parts[1][..^1], out int axis) && axis >= 0)
+        {
+            return null;
+        }
+
+        throw new InvalidDataException(
+            $"The binding \"{button}\" for \"{action}\" is not \"key:\" and a key's name, \"face:\" and a face button's place, \"pad:\" and a button's number, or \"axis:\", an axis's number and \"+\" or \"-\".");
     }
 }

@@ -51,9 +51,9 @@ public partial class Zebetite : Enemy
     private bool _makesLower;
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _barriers.Clear();
         _barriers.AddRange(Values.Barriers.Select(barrier => new Barrier(barrier.X, barrier.Y, barrier.HalfHeight, barrier.Pair)));
         foreach ((List<(int, string)> pictures, List<ZebetitePictureData> given, string name) in new[]
@@ -156,10 +156,10 @@ public partial class Zebetite : Enemy
         ShowHealth();
     }
 
-    /// <summary>Makes the lower stub of the pair standing, an enemy of its own of this same definition.</summary>
+    /// <summary>Makes the lower stub of the pair standing, an enemy of its own of this same scene.</summary>
     private void MakeLower()
     {
-        var lower = (Zebetite)Room.Content.MakeEnemy(DataFile);
+        var lower = GD.Load<PackedScene>(SceneFilePath).Instantiate<Zebetite>();
         lower._upper = this;
         if (Room.Spawn(lower))
             _partner = lower;

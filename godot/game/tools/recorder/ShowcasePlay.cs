@@ -22,7 +22,7 @@ public sealed class ShowcasePlay : UnattendedPlay
     }
 
     private ShowcasePlay(Node host, ISoundOutput sound, RecordedLook look, ShowcaseScript script)
-        : base(host, sound, SuperMetroid.Hosting<ShowcaseGame>(ProjectGame()), "showcase-movie", look, script) =>
+        : base(host, sound, SuperMetroid.Hosting<ShowcaseGame>(ProjectGame()), "showcase-movie", look, script, asCartridge: false) =>
         script.Session = Session;
 
     /// <inheritdoc/>
@@ -30,18 +30,12 @@ public sealed class ShowcasePlay : UnattendedPlay
 
     /// <summary>
     /// The presses of the showcase, each made once the game is ready for it and a while has passed for it to be seen:
-    /// one action down for one update at a time, or one of the game's own buttons pressed, as the title's corner reads it.
+    /// one action down for one update at a time.
     /// </summary>
     private sealed class ShowcaseScript : IInputSource
     {
-        /// <summary>
-        /// One press: the action, or the first button bound to the game's own <see cref="Control"/>, once
-        /// <see cref="Ready"/> holds, after <see cref="After"/> updates more.
-        /// </summary>
-        private sealed record Press(GameAction? Action, int After, Func<GameSession, bool> Ready, string? Control = null);
-
-        /// <summary>The button the press just made presses, taken with the update's actions.</summary>
-        private string? _button;
+        /// <summary>One press: the action, once <see cref="Ready"/> holds, after <see cref="After"/> updates more.</summary>
+        private sealed record Press(GameAction Action, int After, Func<GameSession, bool> Ready);
 
         private readonly Queue<Press> _presses;
 
@@ -68,8 +62,9 @@ public sealed class ShowcasePlay : UnattendedPlay
                 Enumerable.Range(0, count).Select(at => new Press(way, at == 0 ? first : Notch, Any));
             var presses = new List<Press>
             {
-                // The title at rest: SETTINGS, taken by the game's own X.
-                new(null, Enter, TitleAtRest, Data.Controls.X),
+                // The title at rest: OPTIONS, taken.
+                new(GameAction.MenuDown, Enter, TitleAtRest),
+                new(GameAction.Confirm, Pause, Any),
                 // The options at home: GRAPHICS opened, its rows ENABLE LIGHTS, DARKNESS, VISOR LIGHT and 3D EFFECTS.
                 new(GameAction.Confirm, Enter, InOptions),
                 new(GameAction.MenuDown, Enter, Any),
@@ -88,10 +83,11 @@ public sealed class ShowcasePlay : UnattendedPlay
             presses.AddRange(Notches(GameAction.MenuLeft, Most - Started, Look));
             presses.AddRange(
             [
-                // Back to the list of pages, out of the settings to the title, Start pressed, and the first saved game.
+                // Back to the list of pages, out of the options to the title, PLAY taken, and the first saved game.
                 new(GameAction.Cancel, Look, Any),
                 new(GameAction.Cancel, Pause, Any),
-                new(GameAction.Confirm, Pause, TitleAtRest),
+                new(GameAction.MenuUp, Pause, TitleAtRest),
+                new(GameAction.Confirm, Pause, Any),
                 new(GameAction.Confirm, Enter, InSavedGames),
                 // The difficulty: HARD looked at, what it is read, and NORMAL taken.
                 new(GameAction.MenuDown, Enter, InDifficulty),
@@ -102,30 +98,22 @@ public sealed class ShowcasePlay : UnattendedPlay
         }
 
         /// <exception cref="InvalidOperationException">The title has begun a demo: the showcase lost its way.</exception>
-        public IReadOnlySet<string> TakeInputsDown(ControlSchemes schemes)
+        public IReadOnlySet<GameAction> TakeActionsDown()
         {
             GameSession session = Session ?? throw new InvalidOperationException("The showcase was asked for its presses before its game began.");
             if (session.Mode is Menus.AttractDemoMode)
                 throw new InvalidOperationException("The title began a demo during the showcase: a press of its script was not taken.");
             if (!_presses.TryPeek(out Press? press))
-                return ++_waited % ThroughOpening == 0 ? new HashSet<string> { GameAction.Jump.Name, GameAction.Confirm.Name } : new HashSet<string>();
+                return ++_waited % ThroughOpening == 0 ? new HashSet<GameAction> { GameAction.Jump, GameAction.Confirm } : new HashSet<GameAction>();
             if (_waited == 0 && !press.Ready(session))
-                return new HashSet<string>();
+                return new HashSet<GameAction>();
             if (++_waited < press.After)
-                return new HashSet<string>();
+                return new HashSet<GameAction>();
             _presses.Dequeue();
             _waited = 0;
-            if (press.Control is { } control)
-                _button = session.Options.Bindings.GetValueOrDefault(control)?.FirstOrDefault()
-                    ?? session.Definition.StandardBindings.GetValueOrDefault(control)?.FirstOrDefault();
-            return press.Action is { } action ? new HashSet<string> { action.Name } : new HashSet<string>();
+            return new HashSet<GameAction> { press.Action };
         }
 
-        public IReadOnlyList<string> TakeButtonsPressed()
-        {
-            string? button = _button;
-            _button = null;
-            return button is null ? [] : [button];
-        }
+        public IReadOnlyList<string> TakeButtonsPressed() => [];
     }
 }

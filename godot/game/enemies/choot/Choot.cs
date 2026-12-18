@@ -58,9 +58,9 @@ public partial class Choot : Enemy
     private int _swingsLeft;
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _paths.Clear();
         foreach ((string name, ChootPathData path) in Values.FallingPaths)
         {

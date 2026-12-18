@@ -32,15 +32,8 @@ public sealed class GlitchPlay : IDisposable
     /// Begins play in <paramref name="room"/>, a scene of the game's, with Samus at <paramref name="at"/> facing
     /// <paramref name="facing"/>, and the view's top-left corner at <paramref name="viewAt"/>, or about her with none.
     /// </summary>
-    /// <param name="projectMods">The project's own mods it plays with (<see cref="ProjectMods"/>), with the options of each named, the first laid over the rest; with none, the game's own assets alone.</param>
-    /// <param name="tasSync">Whether TAS SYNC is on as play begins, as it is for the harnesses that play recordings.</param>
-    /// <param name="settingsOn">The player's settings that are on as play begins.</param>
-    /// <param name="first">The mode the game begins in instead of play in the room, for a check that begins on a page
-    /// (the difficulties, say); with none, play in the room.</param>
-    public GlitchPlay(string room, PixelPosition at, Facing facing, (int X, int Y)? viewAt = null,
-        IReadOnlyList<ProjectMod>? projectMods = null, bool tasSync = true,
-        IReadOnlyList<Game.Settings.FlagSetting>? settingsOn = null, Func<GameMode>? first = null)
-        : this(room, null, at, facing, viewAt, null, projectMods, tasSync, settingsOn, first)
+    public GlitchPlay(string room, PixelPosition at, Facing facing, (int X, int Y)? viewAt = null)
+        : this(room, null, at, facing, viewAt)
     {
     }
 
@@ -61,8 +54,7 @@ public sealed class GlitchPlay : IDisposable
     }
 
     private GlitchPlay(string scene, GlitchRoom? synthetic, PixelPosition at, Facing facing, (int X, int Y)? viewAt, GlitchAssets? shared = null,
-        IReadOnlyList<ProjectMod>? projectMods = null, bool tasSync = true,
-        IReadOnlyList<Game.Settings.FlagSetting>? settingsOn = null, Func<GameMode>? first = null)
+        IReadOnlyList<ProjectMod>? projectMods = null, bool tasSync = true)
     {
         _room = scene;
         Engine.Content.ContentLibrary content;
@@ -78,23 +70,20 @@ public sealed class GlitchPlay : IDisposable
             content = Engine.Content.ContentLibrary.ForProject();
         }
 
-        var definition = _definition =
-            GlitchGame.Of(ProjectDefinition.Loaded, scene, Arrival(at, facing, viewAt), built, first);
+        var definition = _definition = GlitchGame.Of(ProjectDefinition.Loaded, scene, Arrival(at, facing, viewAt), built);
         _saves = Path.Combine(Path.GetTempPath(), "glitch-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_saves);
         Options options = Options.Load(Path.Combine(_saves, "options.json"), definition.StandardBindings);
         // Recordings of the cartridge play as the cartridge does (#4375).
         Game.Settings.PlayerSettings.TasSync.Set(options.Settings, tasSync);
-        foreach (Game.Settings.FlagSetting setting in settingsOn ?? [])
-            setting.Set(options.Settings, on: true);
         options.AddMissingControls(definition.StandardControls);
         _loop = new GameLoop { Name = "GlitchLoop" };
         Engine.Content.InstalledMods mods = projectMods is { Count: > 0 } ids
             ? ProjectMods.InstallInto(Path.Combine(_saves, Engine.Content.InstalledMods.Folder), ids)
             : Engine.Content.InstalledMods.None;
 
-        // The world of the rooms is worked out first, which makes a room built by a check once: what the check keeps of what
-        // it furnishes the room with is then the room's in play, made last.
+        // The world of the rooms is worked out first, which makes each room once: what a check keeps of what it furnishes
+        // its room with is then the room's in play, made last.
         WorldIndex.Of(definition, content);
         _loop.Start(definition, new NothingPressed(), content, mods, new SaveFile(_saves, definition.SaveSlots), options);
         TestRunner.Stage.AddChild(_loop);
@@ -168,20 +157,6 @@ public sealed class GlitchPlay : IDisposable
         var now = new HashSet<GameAction>(held);
         Session.Step(new GameInput(now, now.Where(action => !_held.Contains(action))));
         _held = now;
-    }
-
-    /// <summary>The inputs held on the update before (<see cref="StepInputs"/>).</summary>
-    private HashSet<string> _inputsHeld = [];
-
-    /// <summary>
-    /// Plays one update with the control scheme's inputs <paramref name="held"/> held, by name: each one not held on the
-    /// update before is pressed on this one. What they mean is the scheme's, the one the settings choose.
-    /// </summary>
-    public void StepInputs(params string[] held)
-    {
-        HashSet<string> now = [.. held];
-        Session.Step(InputSample.None with { Down = now, Pressed = now.Where(input => !_inputsHeld.Contains(input)).ToHashSet() });
-        _inputsHeld = now;
     }
 
     /// <summary>

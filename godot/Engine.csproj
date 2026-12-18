@@ -53,7 +53,7 @@
          methods that nothing calls are left out. -->
     <TrimmerRootAssembly Include="$(TargetName)" />
     <!-- The checks and the tools run in the editor's builds, never in an exported game; nothing the game runs uses them. -->
-    <Compile Remove="engine/editor/**;engine/tests/**;game/tests/**;game/tools/**;addons/**" />
+    <Compile Remove="engine/tests/**;game/tests/**;game/tools/**" />
   </ItemGroup>
   <!-- The movie's own Android package (godot/android-movie.ps1, #4815), built with RebirthMovieBuild=true, carries what
        plays a recorded movie on the device: the movie's code, the game definition it is begun from, and the look it is
@@ -66,25 +66,10 @@
     <ProjectReference Include="../core/Rebirth.Core/Rebirth.Core.csproj" />
     <!-- The randomizer's logic, which the map maker (tools/map-maker) reckons with too, without Godot. -->
     <ProjectReference Include="../core/Rebirth.Randomizer/Rebirth.Randomizer.csproj" />
-    <!-- What runs the code a mod carries (#4973), and Luau itself, linked in by the targets below. -->
-    <ProjectReference Include="../core/Rebirth.Scripting/Rebirth.Scripting.csproj" />
     <ProjectReference Include="../core/Rebirth.Json.Generator/Rebirth.Json.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-    <!-- What joins mods' code to the game, written from what the game's classes mark for mods (#4979). -->
-    <ProjectReference Include="../core/Rebirth.Mods.Generator/Rebirth.Mods.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <!-- Every shader the game's code holds, and its version, written into the class that draws them before play (#4951). -->
     <ProjectReference Include="../core/Rebirth.Shaders.Generator/Rebirth.Shaders.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
-  <!-- The reference of what mods reach (docs/mod-api, #5074) is made by Rebirth.Mods.Generator of the source and, beside it,
-       the shared core's comments and what scenes and the game's definition name; and every build writes it, so that it is
-       never other than the game. -->
-  <ItemGroup Condition=" !$(Configuration.StartsWith('Export')) ">
-    <AdditionalFiles Include="../core/Rebirth.Core/bin/$(Configuration)/net10.0/Rebirth.Core.xml" />
-    <AdditionalFiles Include="../core/Rebirth.Randomizer/bin/$(Configuration)/net10.0/Rebirth.Randomizer.xml" />
-    <AdditionalFiles Include="engine/**/*.tscn;game/**/*.tscn;game/game_definition.tres" />
-  </ItemGroup>
-  <Target Name="WriteModReference" AfterTargets="Build" Condition=" !$(Configuration.StartsWith('Export')) ">
-    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)/../tools/mod-api.ps1&quot; -Assembly &quot;$(TargetPath)&quot;" />
-  </Target>
   <ItemGroup>
     <!-- System.Threading has a Barrier of its own; the engine's Barrier is the one meant everywhere in this project. -->
     <Using Include="Rebirth.Shared" />
@@ -93,7 +78,6 @@
     <Using Remove="System.Threading" />
     <Using Remove="System.Threading.Tasks" />
   </ItemGroup>
-  <Import Project="../core/Rebirth.Scripting/Rebirth.Luau.targets" />
   <Target Name="SummariseLibraryAotFindings" AfterTargets="PrepareForILLink" Condition=" $(Configuration.StartsWith('Export')) ">
     <ItemGroup>
       <ManagedAssemblyToLink Condition=" '%(ManagedAssemblyToLink.ProjectReferenceOriginalItemSpec)' != '' ">

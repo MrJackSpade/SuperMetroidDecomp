@@ -15,7 +15,7 @@ public sealed class RoomPreparationChecks
     [Check]
     public void TheAtticIsMadeReadyWithTheShipDead()
     {
-        const string attic = "rooms/wrecked_ship/attic.room";
+        const string attic = "res://game/rooms/wrecked_ship/attic.tscn";
         GlitchRoom room = GlitchRoom.Open("prepares_attic", 16, 16, (_, row) => row == 12);
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
         var playing = (PlayingMode)play.Session.Mode;

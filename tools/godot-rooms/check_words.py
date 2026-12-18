@@ -59,7 +59,6 @@ def call_argument(text: str, start: int) -> str:
 # What a name built in code from a list of the game's own names stands for, by what it begins with.
 BUILT = {
     'equipment_': [name for name in constants(os.path.join(GODOT, 'game', 'data', 'Equipment.cs')) if name != 'hyper_beam'],
-    'word_': ['up', 'down', 'left', 'right'],
     'options_action_': constants(os.path.join(GODOT, 'engine', 'input', 'GameAction.cs')) + constants(os.path.join(GODOT, 'game', 'data', 'Actions.cs')),
 }
 
@@ -70,11 +69,8 @@ OWN_WORDS = {
     os.path.join('game', 'menus', 'ButtonMapping.cs'): 'mapping_',
     os.path.join('game', 'menus', 'ControllerSetup.cs'): 'setup_',
     os.path.join('game', 'menus', 'DifficultyMode.cs'): 'difficulty_',
-    os.path.join('game', 'menus', 'TitleRestLook.cs'): 'title_menu_',
-    os.path.join('game', 'schemes', 'PlayInputs.cs'): 'mapping_',
-    os.path.join('game', 'schemes', 'ClassicScheme.cs'): 'mapping_item_',
-    os.path.join('game', 'schemes', 'InstalledSchemes.cs'): 'menu_',
-    os.path.join('game', 'schemes', 'TouchScheme.cs'): 'touch_',
+    os.path.join('game', 'menus', 'TitleMode.cs'): 'title_menu_',
+    os.path.join('game', 'hud', 'TouchOverlay.cs'): 'touch_',
     os.path.join('game', 'assists', 'GlitchBeams.cs'): 'glitch_',
 }
 
@@ -118,13 +114,6 @@ for path in glob.glob(os.path.join(GODOT, 'game', '**', '*.tscn'), recursive=Tru
     for name in re.findall(r'^Message = "([a-z0-9_]+)"', text, re.M):
         asked_words[name] = where
     for name in re.findall(r'^(?:DoneMessage|AsksFirst|SaveQuestion|SavedMessage) = "([a-z0-9_]+)"', text, re.M):
-        asked_messages[name] = where
-for path in glob.glob(os.path.join(GODOT, 'game', 'world', 'rooms', '*', '*.room')):
-    where = os.path.relpath(path, ROOT)
-    text = read(path)
-    for name in re.findall(r'"message": "([a-z0-9_]+)"', text):
-        asked_words[name] = where
-    for name in re.findall(r'"(?:done_message|asks_first|save_question|saved_message)": "([a-z0-9_]+)"', text):
         asked_messages[name] = where
 
 written_words: set[str] = set()

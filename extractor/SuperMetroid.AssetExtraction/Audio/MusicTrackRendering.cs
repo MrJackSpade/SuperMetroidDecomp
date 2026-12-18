@@ -23,8 +23,7 @@ internal static partial class MusicTrackRendering
 
     /// <summary>
     /// Renders whole frames from frame 0 until stereo frame <paramref name="end"/> exists, keeping
-    /// stereo frames [<paramref name="start"/>, <paramref name="end"/>) in a buffer sized once: the DSP's own at the
-    /// native rate, the renderer's at another.
+    /// stereo frames [<paramref name="start"/>, <paramref name="end"/>) in a buffer sized once.
     /// </summary>
     /// <returns>Interleaved stereo PCM at <paramref name="rate"/> whose frame zero is native stereo frame <paramref name="start"/>.</returns>
     /// <param name="footprint">Keeps what the render reads of the state its loads leave; null for none.</param>
@@ -38,8 +37,7 @@ internal static partial class MusicTrackRendering
             renderer.KeepFootprint(footprint);
         MusicTrackAnalysis.QueueBanks(renderer, track.Bank);
         renderer.Reserve(end);
-        // A render at another rate keeps its own frames, and the DSP's are not kept beside them (#4898).
-        short[] clip = rate.IsNative ? new short[checked((int)((end - start) * 2))] : [];
+        short[] clip = new short[checked((int)((end - start) * 2))];
         short[] frame = new short[SpcAudioClipRenderer.NativeSamplesPerFrame];
         renderer.RenderFrame(frame);
         long rendered = Keep(frame, 0, clip, start * 2);

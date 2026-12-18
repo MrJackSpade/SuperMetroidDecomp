@@ -113,9 +113,9 @@ public partial class DeadSidehopper : Enemy
     private const int LatchedOn = 1;
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _drain = [.. Values.Drain.Select(ColourChange.From)];
         _drained = ColourChange.From(Values.Drained);
         if (_drain.Length != DrainStages - LatchedOn)

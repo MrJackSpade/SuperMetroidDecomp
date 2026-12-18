@@ -9,7 +9,7 @@ public sealed class SteeredInputSource : IInputSource
     public HashSet<GameAction> Down { get; } = [];
 
     /// <inheritdoc/>
-    public IReadOnlySet<string> TakeInputsDown(ControlSchemes schemes) => Down.Select(action => action.Name).ToHashSet();
+    public IReadOnlySet<GameAction> TakeActionsDown() => new HashSet<GameAction>(Down);
 
     /// <inheritdoc/>
     public IReadOnlyList<string> TakeButtonsPressed() => [];

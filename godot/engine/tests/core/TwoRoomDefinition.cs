@@ -8,11 +8,14 @@ namespace Engine.Tests.Core;
 /// <summary>The stand-in game's definition: its rooms are built here rather than loaded from scenes.</summary>
 public partial class TwoRoomDefinition : StandInDefinition
 {
-    /// <summary>The stand-in game's two rooms.</summary>
-    public override IReadOnlyList<string> RoomsIn(ContentLibrary content) => ["a", "b"];
+    /// <summary>A definition of the stand-in game's two rooms, "a" and "b".</summary>
+    public TwoRoomDefinition()
+    {
+        Rooms = ["a", "b"];
+    }
 
     /// <summary>Makes the first mode.</summary>
-    public Func<GameMode> First { get; init; } = () => new PlayingMode("a", "Start");
+    public Func<GameMode> First { get; init; } = () => new PlayingMode();
 
     /// <summary>Whether the pause screen is one that Cancel quits from, to a stand-in mode.</summary>
     public bool QuitFromPause { get; set; }
@@ -22,15 +25,6 @@ public partial class TwoRoomDefinition : StandInDefinition
 
     /// <inheritdoc/>
     public override GameMode CreatePauseMode(PlayingMode playing, PauseAsker askedBy) => new StandInPause(playing, this);
-
-    /// <inheritdoc/>
-    public override RoomOutline OutlineOf(string path, ContentLibrary content)
-    {
-        Room room = CreateRoom(path, content);
-        RoomOutline outline = Engine.Tests.World.BuiltRooms.OutlineOf(path, room);
-        room.Free();
-        return outline;
-    }
 
     /// <inheritdoc/>
     public override Room CreateRoom(string scenePath, ContentLibrary content)

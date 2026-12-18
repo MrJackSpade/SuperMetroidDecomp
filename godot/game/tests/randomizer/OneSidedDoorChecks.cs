@@ -15,7 +15,7 @@ namespace Game.Tests.Randomizer;
 /// </summary>
 public sealed class OneSidedDoorChecks
 {
-    private const string MotherBrainsRoom = "rooms/tourian/mother_brain.room", WayOut = "ToTourianEscape1";
+    private const string MotherBrainsRoom = "res://game/rooms/tourian/mother_brain.tscn", WayOut = "ToTourianEscape1";
 
     /// <summary>
     /// Come in by Mother Brain's way out while she lives, Samus goes back out by it, whether the glass of her tank stands
@@ -58,7 +58,7 @@ public sealed class OneSidedDoorChecks
     [Check]
     public void TheFirstEscapeRoomsGateIsNotThereInARandomizerGame()
     {
-        const string room = "rooms/tourian/tourian_escape1.room";
+        const string room = "res://game/rooms/tourian/tourian_escape1.tscn";
         using Glitches.GlitchPlay play = Begun(room, randomized: true);
         play.RestartThrough("ToMotherBrain", Facing.Left);
         play.Steps(30);
@@ -99,7 +99,7 @@ public sealed class OneSidedDoorChecks
     [Check]
     public void TheStatuesRoomIsOpenFromBelowInARandomizerGame()
     {
-        const string room = "rooms/crateria/statues.room";
+        const string room = "res://game/rooms/crateria/statues.tscn";
         foreach (bool open in new[] { true, false })
         {
             using Glitches.GlitchPlay play = Begun(room, randomized: true);
@@ -121,7 +121,7 @@ public sealed class OneSidedDoorChecks
     [Check]
     public void ShaktoolsPathIsNotDugByComingInAtItsFarEnd()
     {
-        using Glitches.GlitchPlay play = Begun("rooms/maridia/shaktool.room", randomized: true);
+        using Glitches.GlitchPlay play = Begun("res://game/rooms/maridia/shaktool.tscn", randomized: true);
         play.RestartThrough("ToSpringball", Facing.Left);
         play.Steps(60);
         Expect.True(play.Session.Camera.View.Overlaps(play.Samus.BodyRect), $"she is in view: at {play.Samus.Position}, the view {play.Session.Camera.View}");
@@ -137,7 +137,7 @@ public sealed class OneSidedDoorChecks
     {
         foreach (bool randomized in new[] { true, false })
         {
-            using Glitches.GlitchPlay play = Begun("rooms/crateria/parlor.room", randomized);
+            using Glitches.GlitchPlay play = Begun("res://game/rooms/crateria/parlor.tscn", randomized);
             HashSet<string> before = [.. play.Session.Progress.Facts];
             play.Session.Progress.Record(StoryEvents.EscapeStarted);
             RandomizerEscape.Begin(play.Session);
@@ -159,7 +159,8 @@ public sealed class OneSidedDoorChecks
     /// <summary>Each of <paramref name="facts"/> is one that some room of the game, or the game itself, knows by that name.</summary>
     private static void EachIsAskedAfter(string[] facts)
     {
-        string scenes = string.Concat(Engine.Content.OwnFiles.All.Where(file => file.Key.EndsWith(RoomBuilder.Ending, StringComparison.Ordinal)).Select(file => file.Value));
+        string root = Godot.ProjectSettings.GlobalizePath("res://game/rooms");
+        string scenes = string.Concat(Directory.GetFiles(root, "*.tscn", SearchOption.AllDirectories).Select(File.ReadAllText));
         Expect.Equal("", string.Join(", ", facts.Where(fact => !StoryEvents.All.Contains(fact) && !scenes.Contains($"\"{fact}\"", StringComparison.Ordinal))));
     }
 

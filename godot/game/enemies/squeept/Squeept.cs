@@ -43,9 +43,9 @@ public partial class Squeept : Enemy
     public Vector2I PictureOffset => Visual?.PictureOffset ?? Vector2I.Zero;
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _launchSpeeds.Clear();
         _launchSpeeds.AddRange(Values.LaunchSpeeds);
         if (_launchSpeeds.Count != 4)

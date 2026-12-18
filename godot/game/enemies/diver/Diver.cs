@@ -44,9 +44,9 @@ public partial class Diver : Enemy
     private bool _ready;
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _debris.Clear();
         foreach (DiverDebrisData piece in Values.Debris ?? [])
             _debris.Add((piece.Side, piece.Across, piece.Up));

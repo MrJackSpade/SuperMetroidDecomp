@@ -24,9 +24,9 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class MotherBrain
 {
-    /// <summary>The definition of the giant Metroid that comes to Samus's aid, a data file of the assets.</summary>
+    /// <summary>The scene of the giant Metroid that comes to Samus's aid.</summary>
     [Export]
-    public string Baby { get; set; } = "";
+    public PackedScene? Baby { get; set; }
 
     /// <summary>
     /// Her room's colours with its lights out, and at each step of their coming back, as her data gives them
@@ -367,7 +367,7 @@ public partial class MotherBrain
             case Rainbow.LetSamusFall:
                 // She is let fall on her knees from whatever her own move made of her (Samus.LetFallDrained). She is
                 // carried down meanwhile, and once her collapse is over she falls by herself as well.
-                ((IDrained)samus).LetFallDrained(_samusCanStand);
+                ((Samus)samus).LetFallDrained(_samusCanStand);
                 RainbowStage = Rainbow.WaitForSamusToLand;
                 return true;
 
@@ -411,7 +411,7 @@ public partial class MotherBrain
         (_nextBeamExplosion, _beamExplosionWait) = (0, 1);
         _beamSounding = false;
         (NeckTurn, NeckMoves, LowerNeckMove, UpperNeckMove) = (NeckSlow, true, NeckMove.BobDown, NeckMove.BobUp);
-        ((IDrained)samus).PinInBeam(samus.Inventory.Amount(Inventory.Energy) >= Values.SamusStandsEnergy);
+        ((Samus)samus).PinInBeam(samus.Inventory.Amount(Inventory.Energy) >= Values.SamusStandsEnergy);
         RainbowStage = Rainbow.MoveSamusTowardWall;
     }
 
@@ -524,9 +524,9 @@ public partial class MotherBrain
     {
         Inventory inventory = samus.Inventory;
         int energy = inventory.Amount(Inventory.Energy);
-        int taken = inventory.Can(Abilities.DrainProtection) ? 1 : 2;
+        int taken = inventory.IsOn(Equipment.VariaSuit) ? 1 : 2;
         inventory.Lose(Inventory.Energy, Math.Min(energy, taken));
-        var her = (IDrained)samus;
+        var her = (Samus)samus;
         if (Room.Session.EnemyPasses % 4 == 0)
         {
             her.LoseOneToDrain(Amounts.Missiles);
@@ -696,7 +696,10 @@ public partial class MotherBrain
     private void CallBaby()
     {
         _babyCalled = true;
-        _baby = (MotherBrainBaby)Room.Content.MakeEnemy(Baby);
+        if (Baby is null)
+            throw new InvalidOperationException("Mother Brain has no scene for the giant Metroid that comes to Samus's aid.");
+        _baby = Baby.Instantiate() as MotherBrainBaby
+            ?? throw new InvalidOperationException("The scene Mother Brain has for the giant Metroid does not have one at its root.");
         _baby.ComeFor(this);
         Room.Spawn(_baby);
     }

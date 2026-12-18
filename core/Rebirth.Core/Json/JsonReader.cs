@@ -13,25 +13,6 @@ public sealed class JsonReader(string text)
     private readonly string _text = text ?? throw new ArgumentNullException(nameof(text));
     private int _at;
 
-    /// <summary>The line at <see cref="_counted"/>, the place in the text its lines have been counted up to.</summary>
-    private int _line = 1;
-    private int _counted;
-
-    /// <summary>
-    /// The line the reader is on, counting from 1. Only the text passed since it was last asked for is looked at, so that
-    /// asking it of every value of a long text goes through the text once.
-    /// </summary>
-    private int Line
-    {
-        get
-        {
-            int at = Math.Min(_at, _text.Length);
-            _line += _text.AsSpan(_counted, at - _counted).Count('\n');
-            _counted = at;
-            return _line;
-        }
-    }
-
     /// <summary>For each object or array open: in an object the name of the property being read, in an array its index.</summary>
     private readonly List<(bool IsObject, string Name, int Index, bool Started)> _open = [];
 
@@ -172,40 +153,6 @@ public sealed class JsonReader(string text)
         decimal.TryParse(NumberText(), NumberStyles.Float, CultureInfo.InvariantCulture, out decimal value)
             ? value : throw Fail("is not a number");
 
-    /// <summary>Reads the value the reader is at whole, whatever it is.</summary>
-    public JsonValue ReadValue()
-    {
-        SkipSpace();
-        int line = Line;
-        switch (Peek())
-        {
-            case '{':
-                var members = new JsonObject { Line = line };
-                BeginObject();
-                while (NextProperty(out string name))
-                {
-                    if (members[name] is not null)
-                        throw Twice();
-                    members.Add(name, ReadValue());
-                }
-
-                return members;
-            case '[':
-                var items = new List<JsonValue>();
-                BeginArray();
-                while (NextItem())
-                    items.Add(ReadValue());
-                return new JsonArray(items) { Line = line };
-            case '"':
-                return new JsonText(ReadQuoted()) { Line = line };
-            default:
-                return Word("true") ? new JsonBoolean(true) { Line = line }
-                    : Word("false") ? new JsonBoolean(false) { Line = line }
-                    : Word("null") ? new JsonNull { Line = line }
-                    : new JsonNumber(NumberText()) { Line = line };
-        }
-    }
-
     /// <summary>Passes over the value the reader is at, whatever it is.</summary>
     public void SkipValue()
     {
@@ -241,7 +188,18 @@ public sealed class JsonReader(string text)
     }
 
     /// <summary>A failure of the value the reader is at: <paramref name="what"/> says what is wrong with it.</summary>
-    public JsonReadException Fail(string what) => new(Path, Line, what);
+    public JsonReadException Fail(string what)
+    {
+        string path = Path;
+        int line = 1;
+        for (int at = 0; at < Math.Min(_at, _text.Length); at++)
+        {
+            if (_text[at] == '\n')
+                line++;
+        }
+
+        return new JsonReadException(path, line, $"{(path.Length == 0 ? "The JSON" : $"\"{path}\"")} {what} (line {line}).");
+    }
 
     /// <summary>The failure of a property its object does not have, which the reader is at.</summary>
     public JsonReadException Unknown() => Fail("is not a value that belongs here");
@@ -417,18 +375,8 @@ public sealed class JsonReader(string text)
 }
 
 /// <summary>JSON that could not be read as what it was read as.</summary>
-/// <param name="path">Where in the JSON the failure is, as a path of names and indexes; empty at the top.</param>
-/// <param name="line">The line the failure is on, counting from 1.</param>
-/// <param name="what">What is wrong with the value there.</param>
-public sealed class JsonReadException(string path, int line, string what)
-    : Exception($"{(path.Length == 0 ? "The JSON" : $"\"{path}\"")} {what} (line {line}).")
+public sealed class JsonReadException(string path, int line, string message) : Exception(message)
 {
-    /// <summary>What is wrong with the value there.</summary>
-    public string What { get; } = what;
-
-    /// <summary>Which of several documents laid over one another it is (<see cref="JsonLayers"/>), the first being 0; null for a document read alone.</summary>
-    public int? Layer { get; init; }
-
     /// <summary>Where in the JSON the failure is, as a path of names and indexes; empty at the top.</summary>
     public string Path { get; } = path;
 

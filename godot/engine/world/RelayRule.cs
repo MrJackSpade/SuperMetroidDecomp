@@ -5,7 +5,6 @@ namespace Engine.World;
 /// <summary>
 /// One thing a <see cref="Relay"/> does on hearing a word: it puts a terrain patch in place.
 /// </summary>
-[Tool]
 [GlobalClass]
 public partial class RelayRule : Resource
 {

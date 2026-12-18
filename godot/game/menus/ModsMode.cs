@@ -43,8 +43,7 @@ namespace Game.Menus;
 /// Cancel, or BACK, goes back a page; from the first, to the title at its rest. The pointer marks the row it moves onto and
 /// chooses the one it presses (#4627), and a tap flashes what it takes (#4838).
 /// </summary>
-/// <param name="opens">The mod, by its id, whose page it opens on where it is installed, as a failure of it leads here (<see cref="ModFailureMode"/>); null to begin at the first page.</param>
-public partial class ModsMode(string? opens = null) : GameMode
+public partial class ModsMode : GameMode
 {
     /// <summary>Where the values stand across, where the rows end, and where the lines beneath them stand and how far apart.</summary>
     private const int ValueX = 200, RowsBottom = 184, LinesY = 192, LineStep = 10;
@@ -114,8 +113,6 @@ public partial class ModsMode(string? opens = null) : GameMode
         Details,
         More,
         Previews,
-        OpenPage,
-        Reload,
     }
 
     /// <summary>A row: what it does, and what it names: a mod installed, an option of the mod shown, a mod offered, or a repository.</summary>
@@ -195,14 +192,14 @@ public partial class ModsMode(string? opens = null) : GameMode
     private int _detailsAt;
 
     /// <summary>The preview pictures shown, and the one shown now; empty while none are.</summary>
-    private IReadOnlyList<Image> _previews = [];
+    private IReadOnlyList<byte[]> _previews = [];
     private int _previewAt;
 
     /// <summary>The preview picture shown; null while none is.</summary>
     private TextureRect? _picture;
 
     /// <summary>The preview pictures of the mods offered, by their keys, once downloaded.</summary>
-    private readonly Dictionary<string, IReadOnlyList<Image>> _offeredPreviews = [];
+    private readonly Dictionary<string, IReadOnlyList<byte[]>> _offeredPreviews = [];
 
     private InstalledMods Mods => Session.Mods;
 
@@ -215,10 +212,7 @@ public partial class ModsMode(string? opens = null) : GameMode
         (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
         (_layer, _cursor) = (layer, cursor);
         layer.AddChild(_measure);
-        if (opens is not null && Mods.Has(opens))
-            Open(Page.InstalledMod, opens, 0);
-        else
-            Open(Page.Top, null, 0);
+        Open(Page.Top, null, 0);
         Read();
         _fade = new ScreenFade { Name = "Fade", Layer = 20, Levels = data.FadeLevels };
         AddChild(_fade);
@@ -322,18 +316,12 @@ public partial class ModsMode(string? opens = null) : GameMode
             case Act.Update when _page == Page.InstalledMod:
                 InstalledMod updated = Mods.Find(KeyShown());
                 BeginMeasured(progress => Then(ModRepository.Update(Mods, updated, _running, GetTree(), progress),
-                    mod =>
-                    {
-                        if (mod is null)
-                            Changed(Session.Text.Get("mods_up_to_date"));
-                        else
-                            Took(mod);
-                    }));
+                    mod => Changed(mod is null ? Session.Text.Get("mods_up_to_date") : Installed(mod))));
                 return;
             case Act.Update:
             case Act.Install:
                 RepositoryMod installing = OfferedShown();
-                BeginMeasured(progress => Then(ModRepository.Install(Mods, installing, GetTree(), progress), Took));
+                BeginMeasured(progress => Then(ModRepository.Install(Mods, installing, GetTree(), progress), mod => Changed(Installed(mod))));
                 return;
             case Act.Uninstall:
                 string id = _page == Page.InstalledMod ? KeyShown() : OfferedShown().Id;
@@ -369,16 +357,6 @@ public partial class ModsMode(string? opens = null) : GameMode
                 _tag = next < tags.Count ? tags[next] : null;
                 Open(Page.Search, null, _row);
                 return;
-            case Act.Reload:
-                Session.ReadModsAgain();
-                Changed(null);
-                return;
-            case Act.OpenPage:
-                string page = Key(row), of = KeyShown();
-                ScreenFade fade = _fade ?? throw NotShown();
-                fade.FadeOut(fade.Levels);
-                _afterFade = () => new ScriptedPage(page, of);
-                return;
             case Act.Details:
                 (_from, _detailsAt) = (_page, 0);
                 Open(Page.Details, _key, 0);
@@ -389,11 +367,11 @@ public partial class ModsMode(string? opens = null) : GameMode
                 return;
             case Act.Previews when _page == Page.InstalledMod:
                 InstalledMod previewed = Mods.Find(KeyShown());
-                OpenPreviews([.. (previewed.Manifest.Previews ?? []).Select(preview => PreviewOf(previewed, preview))]);
+                OpenPreviews([.. (previewed.Manifest.Previews ?? []).Select(preview => File.ReadAllBytes(Path.Combine(previewed.Folder, preview)))]);
                 return;
             case Act.Previews:
                 RepositoryMod offered = OfferedShown();
-                if (_offeredPreviews.TryGetValue(KeyOf(offered), out IReadOnlyList<Image>? downloaded))
+                if (_offeredPreviews.TryGetValue(KeyOf(offered), out IReadOnlyList<byte[]>? downloaded))
                     OpenPreviews(downloaded);
                 else
                     Begin(Then(ModRepository.Previews(offered, GetTree()), pictures =>
@@ -424,7 +402,7 @@ public partial class ModsMode(string? opens = null) : GameMode
             case Page.Top:
                 ScreenFade fade = _fade ?? throw NotShown();
                 fade.FadeOut(fade.Levels);
-                _afterFade = static () => new TitleMode(TitleMode.Beginning.AtRest);
+                _afterFade = static () => new TitleMode(TitleMode.Beginning.FromMods);
                 return this;
             case Page.Installed:
                 Open(Page.Top, null, At(Page.Top, row => row.Act == Act.Installed));
@@ -468,13 +446,6 @@ public partial class ModsMode(string? opens = null) : GameMode
         ShownSettings.Apply(Session);
         _said = said;
         ShowRows(_row);
-    }
-
-    /// <summary>Lays the mods again with <paramref name="mod"/>, just installed or updated, read from its files, and shows the page again, saying so.</summary>
-    private void Took(InstalledMod mod)
-    {
-        Session.LayModsAgain();
-        Changed(Installed(mod));
     }
 
     /// <summary>Begins reading the mods the repositories offer, beside the page, in place of those read before.</summary>
@@ -574,7 +545,7 @@ public partial class ModsMode(string? opens = null) : GameMode
         {
             using (chosen)
                 return Mods.Install(folder => MakeOf(chosen, address, file, name, running, folder));
-        }), Took));
+        }), mod => Changed(Installed(mod))));
     }
 
     /// <summary>Makes the mod of what <paramref name="chosen"/> holds, the file <paramref name="file"/> at <paramref name="address"/>, in <paramref name="folder"/>.</summary>
@@ -762,8 +733,7 @@ public partial class ModsMode(string? opens = null) : GameMode
         Page.Top => [new(Act.Installed), new(Act.Browse), new(Act.OpenSearch), new(Act.Repositories), new(Act.Import), new(Act.Back)],
         Page.Installed => [.. Mods.All.Select(mod => new Row(Act.OpenInstalled, mod.Id)), new(Act.Back)],
         Page.InstalledMod => key is { } id && Mods.Find(id) is var mod
-            ? mod.Unread is not null ? [new(Act.Switch), new(Act.MoveUp), new(Act.MoveDown), new(Act.Reload), new(Act.Uninstall), new(Act.Back)]
-            : [new(Act.Switch), .. mod.Options.Select(option => new Row(Act.SwitchOption, option.Id)), .. PagesOf(mod).Select(page => new Row(Act.OpenPage, page)), .. AboutRows(mod.Manifest), new(Act.MoveUp), new(Act.MoveDown), new(mod.Manifest.Source is null ? Act.Reload : Act.Update), new(Act.Uninstall), new(Act.Back)]
+            ? [new(Act.Switch), .. mod.Options.Select(option => new Row(Act.SwitchOption, option.Id)), .. AboutRows(mod.Manifest), new(Act.MoveUp), new(Act.MoveDown), .. mod.Manifest.Source is null ? Array.Empty<Row>() : [new(Act.Update)], new(Act.Uninstall), new(Act.Back)]
             : throw new InvalidOperationException("A mod's page is of no mod."),
         Page.Browse => [.. (_offered ?? []).Select(mod => new Row(Act.OpenOffered, KeyOf(mod))), new(Act.Back)],
         Page.Search => [new(Act.Search), .. TagsOffered().Count > 0 ? [new Row(Act.Tag)] : Array.Empty<Row>(),
@@ -777,15 +747,11 @@ public partial class ModsMode(string? opens = null) : GameMode
 
     /// <summary>
     /// The rows of a mod offered: DETAILS, and PREVIEWS where it has them; INSTALL where none of its id is installed;
-    /// else INSTALL where the one installed cannot be read (#5113), UPDATE where it is newer, and UNINSTALL.
+    /// else UPDATE where it is newer, and UNINSTALL.
     /// </summary>
     private Row[] OfferedRows(RepositoryMod offered) => InstalledAs(offered.Id) is { } installed
-        ? [.. AboutRows(offered.Manifest), .. installed.Unread is not null ? [new Row(Act.Install)] : NewerThan(offered, installed) ? [new Row(Act.Update)] : Array.Empty<Row>(), new(Act.Uninstall), new(Act.Back)]
+        ? [.. AboutRows(offered.Manifest), .. NewerThan(offered, installed) ? [new Row(Act.Update)] : Array.Empty<Row>(), new(Act.Uninstall), new(Act.Back)]
         : [.. AboutRows(offered.Manifest), new(Act.Install), new(Act.Back)];
-
-    /// <summary>The pages of its own <paramref name="mod"/> gives, while it is on, by their data files (#4979).</summary>
-    private IEnumerable<string> PagesOf(InstalledMod mod) => Session.Content.FilesWithin(ScriptedPage.Folder).Select(file => $"{ScriptedPage.Folder}/{file}")
-        .Where(page => Path.GetFullPath(Session.Content.FileOf(page)).StartsWith(mod.Folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>DETAILS, and PREVIEWS where the mod <paramref name="manifest"/> describes gives previews.</summary>
     private static Row[] AboutRows(Rebirth.Values.ModManifestData manifest) =>
@@ -918,8 +884,8 @@ public partial class ModsMode(string? opens = null) : GameMode
         }
     }
 
-    /// <summary>A mod installed's version and maker, and that it changes play, where it does; or that it is wrong and so is not laid, though it is on.</summary>
-    private string Described(InstalledMod mod) => mod.Unread is not null || Mods.AllSetAside.Any(wrong => wrong.Mod == mod.Id) ? Session.Text.Get("mods_set_aside") : mod.ChangesPlay ? $"{About(mod.Manifest)} {Session.Text.Get("mods_changes_play")}" : About(mod.Manifest);
+    /// <summary>A mod installed's version and maker, and that it changes play, where it does.</summary>
+    private string Described(InstalledMod mod) => mod.ChangesPlay ? $"{About(mod.Manifest)} {Session.Text.Get("mods_changes_play")}" : About(mod.Manifest);
 
     /// <summary>A mod's version, and its maker where it names one.</summary>
     private string About(Rebirth.Values.ModManifestData manifest)
@@ -951,8 +917,6 @@ public partial class ModsMode(string? opens = null) : GameMode
         Act.Details => Session.Text.Get("mods_details"),
         Act.More => Session.Text.Get("mods_more"),
         Act.Previews => Session.Text.Get("mods_previews"),
-        Act.Reload => Session.Text.Get("mods_reload"),
-        Act.OpenPage => Shortened(ScriptedScreen.Read(Session.Content, Key(row)).Name.ToUpperInvariant(), WideLetters),
         Act.OpenRepository => Fitted(Key(row).ToUpperInvariant(), WideLetters),
         Act.AddRepository => Session.Text.Get("mods_add_repository"),
         _ => Session.Text.Get("mods_remove"),
@@ -995,22 +959,8 @@ public partial class ModsMode(string? opens = null) : GameMode
         return lines;
     }
 
-    /// <summary>The preview picture at <paramref name="path"/> in <paramref name="mod"/>, installed.</summary>
-    /// <exception cref="ContentException">It is not there, or is no PNG.</exception>
-    private static Image PreviewOf(InstalledMod mod, string path)
-    {
-        try
-        {
-            return ModRepository.PictureOf(File.ReadAllBytes(Path.Combine(mod.Folder, path)), path);
-        }
-        catch (Exception wrong) when (wrong is IOException or InvalidDataException)
-        {
-            throw new ContentException(path, wrong.Message, wrong) { InMod = new ModPlace(mod.Folder, path, 0) };
-        }
-    }
-
     /// <summary>Shows <paramref name="pictures"/>, the previews of the mod shown, from the first.</summary>
-    private void OpenPreviews(IReadOnlyList<Image> pictures)
+    private void OpenPreviews(IReadOnlyList<byte[]> pictures)
     {
         (_from, _previews, _previewAt) = (_page, pictures, 0);
         Open(Page.Preview, _key, 0);
@@ -1032,7 +982,7 @@ public partial class ModsMode(string? opens = null) : GameMode
 
     /// <summary>
     /// Shows the preview picture reached over the whole screen, as it is or enlarged the most whole number of times that
-    /// fits, one larger than the screen by its middle, and which of how many it is beneath it.
+    /// fits, and which of how many it is beneath it.
     /// </summary>
     private void ShowPreview()
     {
@@ -1043,8 +993,11 @@ public partial class ModsMode(string? opens = null) : GameMode
         foreach (Label line in _details)
             line.QueueFree();
         _details.Clear();
-        Image image = _previews[_previewAt];
-        int times = Math.Max(1, Math.Min(OptionsMenuLook.ScreenWidth / image.GetWidth(), OptionsMenuLook.ScreenHeight / image.GetHeight()));
+        var image = new Image();
+        Error read = image.LoadPngFromBuffer(_previews[_previewAt]);
+        if (read != Error.Ok)
+            throw new InvalidDataException($"The preview {_previewAt + 1} of {NameOf(ManifestShown() ?? throw new InvalidOperationException("A mod's page is of no mod."))} cannot be read: {read}.");
+        int times = Math.Min(OptionsMenuLook.ScreenWidth / image.GetWidth(), OptionsMenuLook.ScreenHeight / image.GetHeight());
         Vector2I size = image.GetSize() * times;
         _picture = new TextureRect
         {

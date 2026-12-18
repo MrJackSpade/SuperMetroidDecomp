@@ -31,6 +31,7 @@ public sealed partial class EngineAssetWriter
     private static Dictionary<string, string> SelectedItem(string use, string ownButton, string after = "") => new()
     {
         ["classic"] = $"SELECT {{icon}} WITH {{item_select}} {use}{after}.",
+        ["gba"] = $"SELECT {{icon}} WITH {{item_select}}, HOLD {{arm}} {use}{after}.",
         ["modern"] = $"{use.TrimStart('&', ',', ' ').Replace("{attack}", ownButton, StringComparison.Ordinal).Replace("{run}", ownButton, StringComparison.Ordinal)}{after}.",
     };
 
@@ -81,7 +82,7 @@ public sealed partial class EngineAssetWriter
              "THE GRAVITY SUIT ALSO PROTECTS SAMUS FROM DAMAGE IN LAVA."]),
         [GameplayMessageId.MorphBall] = new("MORPHING BALL",
             ["YOU CAN USE THE MORPHING BALL TO MAKE SAMUS ROLL INTO A BALL AND SQUEEZE INTO NARROW AREAS."],
-            "PRESS {down} TWICE TO ROLL UP."),
+            "PRESS DOWN TWICE TO ROLL UP."),
         [GameplayMessageId.Bombs] = new("BOMB",
             ["WHEN YOU HAVE THE BOMBS, YOU CAN SET EXPLOSIVE DEVICES BY MAKING SAMUS ROLL INTO A BALL AND PRESSING THE FIRE BUTTON.",
              "IN ADDITION TO DAMAGING ENEMIES, BOMBS CAN BLOW OPEN CERTAIN SECTIONS OF THE FLOORS AND WALLS."],

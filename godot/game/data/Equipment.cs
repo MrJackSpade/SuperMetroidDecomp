@@ -1,7 +1,6 @@
 namespace Game.Data;
 
 /// <summary>The names of the equipment Samus can own and switch on, as the inventory, data files and saves write them.</summary>
-[Engine.Mods.ModNames("Equipment")]
 public static class Equipment
 {
     /// <summary>The Varia suit.</summary>

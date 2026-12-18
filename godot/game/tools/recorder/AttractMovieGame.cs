@@ -20,9 +20,6 @@ public partial class AttractMovieGame : SuperMetroid
         return movie;
     }
 
-    /// <inheritdoc/>
-    public override bool PlaysMovie => true;
-
     /// <summary>Its demos go straight through.</summary>
     protected override Menus.DemoSchedule CreateDemoSchedule() => Menus.DemoSchedule.StraightThrough(_most);
 

@@ -13,7 +13,7 @@ public sealed class ImmediateSoundFlow : ISoundFlow
     private readonly List<AcceptedSound> _started = [];
     private readonly Queue<(string Music, int Wait)> _music = new();
     private int _musicWait;
-    private readonly HashSet<string> _used = [], _silenced = [];
+    private bool _silence;
 
     /// <inheritdoc/>
     public string Music { get; private set; } = "";
@@ -36,7 +36,6 @@ public sealed class ImmediateSoundFlow : ISoundFlow
     public SoundAdmission Ask(string sound, string channel, SoundPriority priority, ISoundSource? from)
     {
         _started.Add(new AcceptedSound(sound, channel, from));
-        _used.Add(channel);
         return new SoundAdmission(true, 0);
     }
 
@@ -44,7 +43,7 @@ public sealed class ImmediateSoundFlow : ISoundFlow
     public void AskSilence(SoundPriority priority)
     {
         _started.Clear();
-        _silenced.UnionWith(_used);
+        _silence = true;
     }
 
     /// <inheritdoc/>
@@ -116,10 +115,10 @@ public sealed class ImmediateSoundFlow : ISoundFlow
     }
 
     /// <inheritdoc/>
-    public IReadOnlyCollection<string> TakeSilenced()
+    public bool TakeSilence()
     {
-        string[] taken = [.. _silenced];
-        _silenced.Clear();
-        return taken;
+        bool asked = _silence;
+        _silence = false;
+        return asked;
     }
 }

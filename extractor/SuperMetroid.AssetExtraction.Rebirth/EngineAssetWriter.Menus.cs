@@ -34,9 +34,9 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
-    /// <summary>The file of one of the old game's rooms, as the Godot project names it.</summary>
+    /// <summary>The scene of one of the old game's rooms, as the Godot project's room generator names it.</summary>
     private static string RoomScene(RoomDefinition room) =>
-        $"rooms/{EngineSheets.FileName(room.Area.ToString())}/{EngineSheets.FileName(room.Name)}.room";
+        $"res://game/rooms/{EngineSheets.FileName(room.Area.ToString())}/{EngineSheets.FileName(room.Name)}.tscn";
 
     /// <summary>The letters, figures and marks the opening's pages are typed in, each with the frame that shows it.</summary>
     private List<(char Character, string Frame)> NarrationGlyphs()
@@ -537,8 +537,6 @@ public sealed partial class EngineAssetWriter
             // It fades a level of brightness an update.
             FadeLevels = SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull,
             AnswerHoldUpdates = GameOverMenuDefinitions.AcceptedAnswerHoldDuration,
-            // The project's own, for the VISOR HUD: where the visor lights the larva's egg and the cursor, and its pace.
-            Visor = new GameOverVisorData { EggHalfWidth = 10, EggAbove = 10, EggHeight = 40, CursorReach = 10, LinesApart = 5.4, SettledUpdates = 24 },
             Places = new(StringComparer.Ordinal)
             {
                 ["baby"] = Place(placed.BabyAnchor.X, placed.BabyAnchor.Y),

@@ -1822,7 +1822,7 @@ public sealed class MovementChecks
                 inUse++;
                 return inUse switch
                 {
-                    <= 40 => [Actions.MenuPageRight],
+                    <= 40 => [Actions.AngleUp],
                     200 when switchesOff => [GameAction.MenuDown],
                     210 when switchesOff => [GameAction.Jump, GameAction.Confirm],
                     220 when mode == 2 => [GameAction.Jump, GameAction.Confirm],
@@ -3661,7 +3661,7 @@ public sealed class MovementChecks
                 2 => (Facing.Right, true),
                 _ => (Facing.Left, true),
             };
-            using var play = new GlitchPlay(ship ? "rooms/wrecked_ship/bowling_alley.room" : "rooms/norfair/acid_statue.room",
+            using var play = new GlitchPlay(ship ? "res://game/rooms/wrecked_ship/bowling_alley.tscn" : "res://game/rooms/norfair/acid_statue.tscn",
                 PixelPosition.FromWhole(40, 40), facing);
             Samus samus = play.Samus;
             Game.Enemies.ChozoStatue statue = play.Room.Enemies.OfType<Game.Enemies.ChozoStatue>().Single();
@@ -5351,7 +5351,7 @@ public sealed class MovementChecks
                 {
                     inUse++;
                     if (inUse <= 40)
-                        held.Add(Actions.MenuPageRight);
+                        held.Add(Actions.AngleUp);
                     if (inUse > 220)
                         held.Add(GameAction.Pause);
                     if (mode == 1 && inUse == 200)

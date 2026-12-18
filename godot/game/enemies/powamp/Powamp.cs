@@ -91,9 +91,9 @@ public partial class Powamp : Enemy, ILatchable
         Untouchable || IsDying ? HitResult.Ignored : base.TakeHit(hit, part);
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _balloonHeights.Clear();
         foreach ((string pose, int height) in Values.BalloonHeights)
             _balloonHeights[pose] = height;

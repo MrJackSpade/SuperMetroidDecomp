@@ -53,9 +53,9 @@ public partial class Spark : Enemy, IShocksGrapple
     private bool _on = true;
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _drifts.Clear();
         _drifts.AddRange(Values.SparkDrifts ?? []);
     }

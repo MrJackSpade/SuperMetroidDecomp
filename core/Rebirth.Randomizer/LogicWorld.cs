@@ -12,7 +12,7 @@ namespace Game.Randomizer;
 public sealed class LogicWorld(Logic logic, Func<ExitRef, ExitRef?> leadsTo, DealtDoors? doors = null, IReadOnlyList<Objective>? objectives = null)
 {
     /// <summary>The room that carries Samus through it, in by one of its doors and out by the other.</summary>
-    internal const string Toilet = "rooms/maridia/toilet.room";
+    internal const string Toilet = "res://game/rooms/maridia/toilet.tscn";
 
     private readonly Func<ExitRef, ExitRef?> _leadsTo = leadsTo ?? throw new ArgumentNullException(nameof(leadsTo));
 

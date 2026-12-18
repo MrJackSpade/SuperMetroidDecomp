@@ -48,8 +48,6 @@ public sealed partial class EngineAssetWriter
         IsRoomBlockPicture,
         // The pause screen's options field and page.
         IsPausePicture,
-        // Samus waiting in her suit in the ending, whom the pause screen draws in colour.
-        IsSuitedSamusAtRestPicture,
         // The guardians' eyes in the statue hall.
         IsStatueHallPicture,
         // The stars beside a planet in the menus' and Ceres's space.
@@ -64,7 +62,6 @@ public sealed partial class EngineAssetWriter
         _tree = tree;
         foreach (Func<string, bool> pictures in PicturesReadBack)
             tree.KeepForReading(pictures);
-        tree.KeepRegionsForReading(IsPictureGlowingInRegions);
         tree.WhenGiven(IsOnePicture, GiveEnemyGlows);
         _sheets = new EngineSheets(families);
         _cartridge = cartridge;
@@ -98,11 +95,7 @@ public sealed partial class EngineAssetWriter
         ("assets_part_draygon", "Draygon", writer => writer.WriteDraygon()),
         ("assets_part_rooms_patches", "the rooms' patches", writer => writer.WriteRoomPatches()),
         ("assets_part_backdrops", "the backdrops", writer => writer.WriteBackdrops()),
-        ("assets_part_doors_lit_colours", "the doors' lit colours", writer =>
-        {
-            writer.WriteDoorLitColours();
-            writer.WriteDoorPassage();
-        }),
+        ("assets_part_doors_lit_colours", "the doors' lit colours", writer => writer.WriteDoorLitColours()),
         ("assets_part_statue_hall", "the statue hall", writer => writer.WriteStatueHall()),
         ("assets_part_liquids_and_overlays", "the liquids and overlays", writer => writer.WriteLiquidsAndOverlays()),
         ("assets_part_ceres_floors", "Ceres's floors", writer => writer.WriteCeresFloors()),
@@ -139,11 +132,7 @@ public sealed partial class EngineAssetWriter
         ("assets_part_ending", "the ending", writer => writer.WriteEnding()),
         ("assets_part_pause_screen", "the pause screen", writer => writer.WritePause()),
         ("assets_part_choice_of_saved_game", "the choice of saved game", writer => writer.WriteFileSelect()),
-        ("assets_part_options", "the options", writer =>
-        {
-            writer.WriteOptions();
-            writer.WriteNewGame();
-        }),
+        ("assets_part_options", "the options", writer => writer.WriteOptions()),
         ("assets_part_save_map", "the save map", writer => writer.WriteSaveMap()),
         ("assets_part_music_sets", "the music sets", writer => writer.WriteMusicSets()),
     ];
@@ -160,6 +149,8 @@ public sealed partial class EngineAssetWriter
         ("assets_part_words", "the words", writer => writer.WriteWords()),
         // The letterings cut from pictures of words once every word has been cut (#4829).
         ("assets_part_cut_letterings", "the cut letterings", writer => writer.WriteCutLetterings()),
+        // The looks of the rooms' enemies after everything that writes an enemy.
+        ("assets_part_looks_of_rooms_enemies", "the looks of the rooms' enemies", writer => writer.WriteRoomLooks()),
         // The glass of Mother Brain's tank marks its tiles as lighting once its patches are given, before the layouts are written.
         ("assets_part_glass_of_mother_brain_tank", "the glass of Mother Brain's tank", writer => writer.WriteMotherBrainGlassGlows()),
         // The layouts after everything that gives them their patches.
@@ -205,11 +196,10 @@ public sealed partial class EngineAssetWriter
     private const string ComposingTheSheets = "assets_part_sheets";
 
     /// <summary>
-    /// How many parts the assets are written in: how many times <see cref="Write"/> tells its progress or takes a step, the composing of
-    /// each family of sheets (<see cref="ComposingTheSheets"/>) and each step of the sounds and the music with the rest. The sheets take a third of the time
-    /// before any file is written, and told once left the bar still for all of it, as if nothing were done (#4898).
+    /// How many parts the assets are written in: how many times <see cref="Write"/> tells its progress, the composing of
+    /// the sheets (<see cref="ComposingTheSheets"/>) with the rest.
     /// </summary>
-    public static int PartCount => ComposedSheetFamilies.Families + EngineAudio.Steps + RoomParts.Length + AlongsideParts.Length + FinishingParts.Length;
+    public static int PartCount => 1 + RoomParts.Length + AlongsideParts.Length + FinishingParts.Length;
 
     /// <summary>
     /// Writes the assets from the ROM at <paramref name="rom"/> into the directory <paramref name="assets"/>, which is
@@ -219,13 +209,9 @@ public sealed partial class EngineAssetWriter
     /// <param name="rom">The ROM file the assets are written from.</param>
     /// <param name="assets">The folder the assets are written into.</param>
     /// <param name="progress">Told each part of the writing as it starts; null for a writing nobody watches.</param>
-    /// <param name="step">
-    /// Told each step of the sounds and the music (<see cref="EngineAudio.Steps"/>), rendered while the parts are written
-    /// and in no part of their own until the last; null for a writing nobody watches.
-    /// </param>
     /// <param name="written">Told how many files have been written, after each; null for a writing nobody watches.</param>
     /// <param name="refuseCopies">Whether a picture drawn twice is refused (<see cref="EngineAssetTree.WritePicture"/>).</param>
-    internal static void Write(string rom, string assets, IProgress<string>? progress, Action? step, Action<int>? written, bool refuseCopies)
+    internal static void Write(string rom, string assets, IProgress<string>? progress, Action<int>? written, bool refuseCopies)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rom);
         ArgumentException.ThrowIfNullOrWhiteSpace(assets);
@@ -234,7 +220,7 @@ public sealed partial class EngineAssetWriter
         // nothing waits on them until the end.
         using var idle = new IdleProcessorScheduler();
         using var tree = new EngineAssetTree(assets, refuseCopies, written);
-        Task audio = idle.Run(() => EngineAudio.Write(tree, rom, step));
+        Task audio = idle.Run(() => EngineAudio.Write(tree, rom));
         var failures = new List<Exception>();
         try
         {
@@ -245,7 +231,8 @@ public sealed partial class EngineAssetWriter
 
             // Every family of sheets is composed first, all at once on every core, so that nothing waits on one being
             // composed while holding a thread its composition needs (#4774).
-            ComposedSheetFamilies families = ComposedSheetFamilies.Compose(cartridge, () => progress?.Report(ComposingTheSheets));
+            progress?.Report(ComposingTheSheets);
+            ComposedSheetFamilies families = ComposedSheetFamilies.Compose(cartridge);
             // What composing them took goes back before anything more is asked for (#4898).
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
             var writer = new EngineAssetWriter(cartridge, families, tree, audio);
@@ -336,7 +323,7 @@ public sealed partial class EngineAssetWriter
     /// One drawn from the sheet of its own name that the old game draws in colours of the room's own, a look for some
     /// rooms and another for others, has a set of its pictures for each look, in a folder named as its own with an
     /// underscore and the look's word after it, which its timelines name by <see cref="LookPlaceholder"/>; the room
-    /// places it with the look it is drawn in there.
+    /// places it with the look it is drawn in there, as <see cref="WriteRoomLooks"/> writes for the room generator.
     /// </remarks>
     /// <exception cref="InvalidDataException">Two of its looks differ in more than their colours.</exception>
     internal EngineEnemy<TValues> Enemy<TValues>(string file, EnemyDefinitionId id, params ReadOnlySpan<string> sheets)
@@ -367,13 +354,16 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>
     /// Cuts a set of the pictures of <paramref name="enemy"/>, an old enemy drawn in more than one look, for each of
-    /// its looks, into the folder named <paramref name="folder"/> with an underscore and the look's word after it.
+    /// its looks, into the folder named <paramref name="folder"/> with an underscore and the look's word after it, and
+    /// keeps which look each room's enemy population draws it in, for <see cref="WriteRoomLooks"/>.
     /// </summary>
     /// <param name="folder">The folder its pictures are named under where they name no look.</param>
     /// <param name="enemy">The old enemy, by the assets' name for it.</param>
     /// <param name="looks">Its looks, as the assets list them.</param>
     /// <param name="laidOut">Its pictures as one of its looks lays them out, which every look's set must match.</param>
-    /// <exception cref="InvalidDataException">Two of its looks differ in more than their colours.</exception>
+    /// <exception cref="InvalidDataException">
+    /// Two of its looks differ in more than their colours, or the rooms of one population draw it in two looks.
+    /// </exception>
     private void CutLooks(string folder, string enemy, IReadOnlyList<EngineEnemyLook> looks, EngineSheetPictures laidOut)
     {
         foreach (EngineEnemyLook look in looks)
@@ -381,6 +371,17 @@ public sealed partial class EngineAssetWriter
             EngineSheetPictures set = _sheets.Cut(_tree, AssetFamilyNames.EnemySheetDirectoryName, $"{folder}_{look.Word}", look.Sheet);
             if (!set.LaidOutAs(laidOut))
                 throw new InvalidDataException($"The look {look.Word} of {enemy} ({look.Sheet}) differs from its look {looks[0].Word} ({looks[0].Sheet}) in more than its colours.");
+            foreach (string population in look.Populations)
+            {
+                lock (_roomLooksGate)
+                {
+                    if (!_roomLooks.TryGetValue(population, out SortedDictionary<string, string>? drawnThere))
+                        _roomLooks[population] = drawnThere = new SortedDictionary<string, string>(StringComparer.Ordinal);
+                    if (drawnThere.TryGetValue(enemy, out string? had) && had != look.Word)
+                        throw new InvalidDataException($"The rooms of {population} draw {enemy} in the looks {had} and {look.Word}.");
+                    drawnThere[enemy] = look.Word;
+                }
+            }
         }
     }
 
@@ -398,6 +399,28 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>What a picture's name holds where the word of the look it is shown in goes, after the enemy's folder and an underscore.</summary>
     private const string LookPlaceholder = "_{look}";
+
+    /// <summary>The data file the room generator reads the looks of the rooms' enemies from.</summary>
+    private const string RoomLooksFile = "enemies/looks_by_room.json";
+
+    /// <summary>For each room's enemy population, the word of the look each enemy drawn in a look of the room's own is drawn in there.</summary>
+    private readonly SortedDictionary<string, SortedDictionary<string, string>> _roomLooks = new(StringComparer.Ordinal);
+
+    /// <summary>Taken around each change of <see cref="_roomLooks"/>: enemies are written in the rooms' parts and alongside them at once.</summary>
+    private readonly Lock _roomLooksGate = new();
+
+    /// <summary>
+    /// Writes, for the room generator, which look each room's enemy population draws each enemy in that is drawn in a
+    /// look of the room's own: by the population's name, each such enemy by its name in the old game's list of
+    /// enemies, with the word of its look.
+    /// </summary>
+    private void WriteRoomLooks()
+    {
+        var written = new RoomLooksData();
+        foreach ((string population, SortedDictionary<string, string> drawn) in _roomLooks)
+            written.Populations[population] = new Dictionary<string, string>(drawn, StringComparer.Ordinal);
+        _tree.WriteData(RoomLooksFile, written.Serialize());
+    }
 
     /// <summary>
     /// Starts an enemy's data file whose pictures are cut from the sheets <paramref name="named"/> into a folder beside

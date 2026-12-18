@@ -17,7 +17,6 @@ public sealed class MapMarkChecks
     [Check]
     public void EveryItemLocationIsMarkedOnceOnEachMap()
     {
-        IReadOnlyCollection<string> locations = [.. Engine.World.WorldIndex.Of(ProjectDefinition.Loaded, Engine.Content.ContentLibrary.ForProject()).ItemTypes.Keys];
         foreach (string folder in MapFolders)
         {
             var marked = new List<string>();
@@ -28,8 +27,8 @@ public sealed class MapMarkChecks
                     marked.AddRange(marker!["facts"]?.AsArray().Select(fact => fact!.GetValue<string>()) ?? []);
             }
 
-            Expect.Equal(locations.Count, marked.Count);
-            Expect.True(locations.Order(StringComparer.Ordinal).SequenceEqual(marked.Order(StringComparer.Ordinal)));
+            Expect.Equal(ItemLocations.All.Count, marked.Count);
+            Expect.True(ItemLocations.All.Order(StringComparer.Ordinal).SequenceEqual(marked.Order(StringComparer.Ordinal)));
         }
     }
 }

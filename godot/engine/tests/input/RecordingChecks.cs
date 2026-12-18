@@ -11,26 +11,25 @@ public sealed class RecordingChecks
     [Check]
     public void ARecordingWrittenBeforeOurJsonPlays()
     {
-        using var game = new Core.StandInGame();
         using var folder = new Folder();
         string file = folder.Write("""
-            {"recording":2,"version":"1.3.5","started":"2026-12-08T12:00:00.0000000+00:00","files":{"options.json":"{\u0022Volume\u0022: 3}","saves/completed":"{}"}}
+            {"recording":2,"version":"1.3.5","started":"2026-12-08T12:00:00.0000000+00:00","files":{"options.json":"{\u0022Volume\u0022: 3}","saves/slot1.json":"{}"}}
             {"update":1,"screen":[256,224]}
             {"update":1,"held":["jump","right"],"buttons":["pad:0"]}
             {"update":2,"held":[],"buttons":[]}
-            {"update":2,"room":"rooms/crateria/landing_site.room","entry":"AtGunship"}
+            {"update":2,"room":"res://game/rooms/crateria/landing_site.tscn","entry":"AtGunship"}
             """);
 
         InputPlayback playback = InputPlayback.Read(file);
 
         Expect.Equal(2, playback.Updates);
         Expect.Equal((256, 224), playback.ScreenFor(2));
-        Expect.True(playback.TakeInputsDown(game.Session.Schemes).SetEquals([GameAction.Jump.Name, GameAction.Right.Name]));
+        Expect.True(playback.TakeActionsDown().SetEquals([GameAction.Jump, GameAction.Right]));
         Expect.Equal("pad:0", string.Join(",", playback.TakeButtonsPressed()));
-        Expect.Equal(0, playback.TakeInputsDown(game.Session.Schemes).Count);
-        string unpacked = playback.Unpack(folder.Path, Engine.Content.InstalledMods.None);
+        Expect.Equal(0, playback.TakeActionsDown().Count);
+        string unpacked = playback.Unpack(folder.Path);
         Expect.Equal("{\"Volume\": 3}", File.ReadAllText(System.IO.Path.Combine(unpacked, "options.json")));
-        Expect.Equal("{}", File.ReadAllText(System.IO.Path.Combine(unpacked, "saves", "completed")));
+        Expect.Equal("{}", File.ReadAllText(System.IO.Path.Combine(unpacked, "saves", "slot1.json")));
     }
 
     [Check]
@@ -38,33 +37,32 @@ public sealed class RecordingChecks
     {
         using var folder = new Folder();
         string file = folder.Write("""
-            {"recording":1,"version":"1.2.0","started":"2026-11-01T12:00:00.0000000+00:00","options":null,"saves":{"completed":"{}"}}
+            {"recording":1,"version":"1.2.0","started":"2026-11-01T12:00:00.0000000+00:00","options":null,"saves":{"slot1.json":"{}"}}
             {"update":1,"held":["left"],"buttons":[]}
             """);
 
         InputPlayback playback = InputPlayback.Read(file);
 
         Expect.Equal(1, playback.Updates);
-        string unpacked = playback.Unpack(folder.Path, Engine.Content.InstalledMods.None);
+        string unpacked = playback.Unpack(folder.Path);
         Expect.False(File.Exists(System.IO.Path.Combine(unpacked, "options.json")));
-        Expect.Equal("{}", File.ReadAllText(System.IO.Path.Combine(unpacked, "saves", "completed")));
+        Expect.Equal("{}", File.ReadAllText(System.IO.Path.Combine(unpacked, "saves", "slot1.json")));
     }
 
     [Check]
     public void ARecordingIsWrittenAValueALineAndPlaysBack()
     {
-        using var game = new Core.StandInGame();
         using var folder = new Folder();
         string player = System.IO.Path.Combine(folder.Path, "player");
         Directory.CreateDirectory(System.IO.Path.Combine(player, InputRecording.SavesFolder));
         File.WriteAllText(System.IO.Path.Combine(player, "options.json"), "{\n  \"Volume\": 3\n}");
         string file = System.IO.Path.Combine(folder.Path, "written.jsonl");
 
-        using (InputRecording recording = InputRecording.Begin(file, player, System.IO.Path.Combine(player, "options.json"), System.IO.Path.Combine(player, InputRecording.SavesFolder), "1.3.6", []))
+        using (InputRecording recording = InputRecording.Begin(file, player, System.IO.Path.Combine(player, "options.json"), System.IO.Path.Combine(player, InputRecording.SavesFolder), "1.3.6"))
         {
             recording.Screen(1, 256, 224);
-            recording.Played(1, InputSample.None with { Down = new HashSet<string> { GameAction.Right.Name }, ButtonsPressed = ["key:68"] });
-            recording.Played(2, InputSample.None);
+            recording.Played(1, new GameInput([GameAction.Right], [GameAction.Right], ["key:68"]));
+            recording.Played(2, new GameInput([], []));
         }
 
         string[] lines = File.ReadAllLines(file);
@@ -73,26 +71,25 @@ public sealed class RecordingChecks
         Expect.Equal("{\"update\":1,\"held\":[\"right\"],\"buttons\":[\"key:68\"]}", lines[2]);
         InputPlayback playback = InputPlayback.Read(file);
         Expect.Equal(2, playback.Updates);
-        Expect.True(playback.TakeInputsDown(game.Session.Schemes).SetEquals([GameAction.Right.Name]));
+        Expect.True(playback.TakeActionsDown().SetEquals([GameAction.Right]));
         Expect.Equal("key:68", string.Join(",", playback.TakeButtonsPressed()));
-        string unpacked = playback.Unpack(folder.Path, Engine.Content.InstalledMods.None);
+        string unpacked = playback.Unpack(folder.Path);
         Expect.Equal("{\n  \"Volume\": 3\n}", File.ReadAllText(System.IO.Path.Combine(unpacked, "options.json")));
     }
 
     [Check]
     public void ThePointerIsWrittenAsItChangesAndPlaysBackWhereItLastMoved()
     {
-        using var game = new Core.StandInGame();
         using var folder = new Folder();
         string player = System.IO.Path.Combine(folder.Path, "player");
         Directory.CreateDirectory(player);
         string file = System.IO.Path.Combine(folder.Path, "pointer.jsonl");
 
-        using (InputRecording recording = InputRecording.Begin(file, player, System.IO.Path.Combine(player, "options.json"), System.IO.Path.Combine(player, InputRecording.SavesFolder), "1.4.0", []))
+        using (InputRecording recording = InputRecording.Begin(file, player, System.IO.Path.Combine(player, "options.json"), System.IO.Path.Combine(player, InputRecording.SavesFolder), "1.4.0"))
         {
-            recording.Played(1, InputSample.None with { Pointer = new Pointer(new Godot.Vector2I(120, 64), Moved: true, Pressed: true, Back: false, Wheel: 0) });
-            recording.Played(2, InputSample.None with { Pointer = new Pointer(new Godot.Vector2I(120, 64), Moved: false, Pressed: false, Back: true, Wheel: -2) });
-            recording.Played(3, InputSample.None);
+            recording.Played(1, new GameInput([], [], pointer: new Pointer(new Godot.Vector2I(120, 64), Moved: true, Pressed: true, Back: false, Wheel: 0)));
+            recording.Played(2, new GameInput([], [], pointer: new Pointer(new Godot.Vector2I(120, 64), Moved: false, Pressed: false, Back: true, Wheel: -2)));
+            recording.Played(3, new GameInput([], []));
         }
 
         string[] lines = File.ReadAllLines(file);
@@ -100,29 +97,28 @@ public sealed class RecordingChecks
         Expect.Equal("{\"update\":2,\"held\":[],\"buttons\":[],\"back\":true,\"wheel\":-2}", lines[2]);
         Expect.Equal("{\"update\":3,\"held\":[],\"buttons\":[]}", lines[3]);
         InputPlayback playback = InputPlayback.Read(file);
-        playback.TakeInputsDown(game.Session.Schemes);
+        playback.TakeActionsDown();
         Expect.Equal(new Pointer(new Godot.Vector2I(120, 64), true, true, false, 0), playback.TakePointer());
-        playback.TakeInputsDown(game.Session.Schemes);
+        playback.TakeActionsDown();
         Expect.Equal(new Pointer(new Godot.Vector2I(120, 64), false, false, true, -2), playback.TakePointer());
-        playback.TakeInputsDown(game.Session.Schemes);
+        playback.TakeActionsDown();
         Expect.Equal(new Pointer(new Godot.Vector2I(120, 64), false, false, false, 0), playback.TakePointer());
     }
 
     [Check]
     public void TheFingersAreWrittenAsTheyChangeAndPlayBackAsTheyStand()
     {
-        using var game = new Core.StandInGame();
         using var folder = new Folder();
         string player = System.IO.Path.Combine(folder.Path, "player");
         Directory.CreateDirectory(player);
         string file = System.IO.Path.Combine(folder.Path, "touches.jsonl");
         Touch[] two = [new(0, new(40, 200)), new(1, new(440, 210))];
 
-        using (InputRecording recording = InputRecording.Begin(file, player, System.IO.Path.Combine(player, "options.json"), System.IO.Path.Combine(player, InputRecording.SavesFolder), "1.4.0", []))
+        using (InputRecording recording = InputRecording.Begin(file, player, System.IO.Path.Combine(player, "options.json"), System.IO.Path.Combine(player, InputRecording.SavesFolder), "1.4.0"))
         {
-            recording.Played(1, InputSample.None with { Touches = two });
-            recording.Played(2, InputSample.None with { Touches = two });
-            recording.Played(3, InputSample.None);
+            recording.Played(1, new GameInput([], [], touches: two));
+            recording.Played(2, new GameInput([], [], touches: two));
+            recording.Played(3, new GameInput([], []));
         }
 
         string[] lines = File.ReadAllLines(file);
@@ -132,7 +128,7 @@ public sealed class RecordingChecks
         InputPlayback playback = InputPlayback.Read(file);
         foreach (int count in new[] { 2, 2, 0 })
         {
-            playback.TakeInputsDown(game.Session.Schemes);
+            playback.TakeActionsDown();
             Expect.Equal(count, playback.TakeTouches().Count);
         }
     }
@@ -140,7 +136,6 @@ public sealed class RecordingChecks
     [Check]
     public void ATapAndASwipePlayBackAsTheyWereRecorded()
     {
-        using var game = new Core.StandInGame();
         using var folder = new Folder();
         string player = System.IO.Path.Combine(folder.Path, "player");
         Directory.CreateDirectory(player);
@@ -148,16 +143,16 @@ public sealed class RecordingChecks
         var tap = new Pointer(new Godot.Vector2I(40, 50), Moved: true, Pressed: true, Back: false, Wheel: 0, Tapped: true);
         var swipe = tap with { Moved = false, Pressed = false, Tapped = false, Swiped = Swipe.Left };
 
-        using (InputRecording recording = InputRecording.Begin(file, player, System.IO.Path.Combine(player, "options.json"), System.IO.Path.Combine(player, InputRecording.SavesFolder), "1.4.0", []))
+        using (InputRecording recording = InputRecording.Begin(file, player, System.IO.Path.Combine(player, "options.json"), System.IO.Path.Combine(player, InputRecording.SavesFolder), "1.4.0"))
         {
-            recording.Played(1, InputSample.None with { Pointer = tap });
-            recording.Played(2, InputSample.None with { Pointer = swipe });
+            recording.Played(1, new GameInput([], [], pointer: tap));
+            recording.Played(2, new GameInput([], [], pointer: swipe));
         }
 
         InputPlayback playback = InputPlayback.Read(file);
-        playback.TakeInputsDown(game.Session.Schemes);
+        playback.TakeActionsDown();
         Expect.Equal(tap, playback.TakePointer());
-        playback.TakeInputsDown(game.Session.Schemes);
+        playback.TakeActionsDown();
         Expect.Equal(swipe, playback.TakePointer());
     }
 

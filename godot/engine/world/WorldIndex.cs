@@ -1,13 +1,14 @@
 using System.Runtime.CompilerServices;
 using Engine.Content;
 using Engine.Core;
+using Engine.World.Objects;
 using Godot;
 
 namespace Engine.World;
 
 /// <summary>
-/// The world as its rooms' files give it: every exit as authored, every place an item lies, the place of every room on
-/// the maps and its shape there, and the room of every entry point, read from every room's file once (<see cref="RoomOutline"/>). It is the
+/// The world as its rooms' scenes give it: every exit as authored, every place an item lies, the place of every room on
+/// the maps and its shape there, and the room of every entry point, read from every room of the game once. It is the
 /// template a game's layout is made from (<see cref="Authored"/>, <see cref="Laid"/>), and what a passage between rooms
 /// knows of an exit before its room is made (<see cref="Exit"/>).
 /// </summary>
@@ -135,104 +136,79 @@ public sealed class WorldIndex
     }
 
     /// <summary>
-    /// The world of <paramref name="definition"/>'s rooms (<see cref="GameDefinition.RoomsIn"/>), as
-    /// <paramref name="content"/> gives them: read once for a list of rooms and a library, until other mods are laid over it.
+    /// The world of <paramref name="definition"/>'s rooms (<see cref="GameDefinition.Rooms"/>), made from
+    /// <paramref name="content"/>: read once for a list of rooms and a library, which does not change while it is loaded.
     /// </summary>
     public static WorldIndex Of(GameDefinition definition, ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(content);
-        IReadOnlyList<string> all = definition.RoomsIn(content);
-        string rooms = $"{content.Layings}\n{string.Join("\n", all)}";
+        string rooms = string.Join("\n", definition.Rooms);
         Dictionary<string, WorldIndex> made = Made.GetOrCreateValue(content);
         lock (made)
         {
-            if (made.TryGetValue(rooms, out WorldIndex? known))
-                return known;
+            if (made.TryGetValue(rooms, out WorldIndex? index))
+                return index;
         }
 
-        WorldIndex index = Of(all.Select(scene => definition.OutlineOf(scene, content)), content);
-        lock (made)
-            made[rooms] = index;
-        return index;
+        var scanned = new List<(string Scene, Room Room)>();
+        try
+        {
+            foreach (string scene in definition.Rooms)
+                scanned.Add((scene, definition.CreateRoom(scene, content)));
+            WorldIndex index = Of(scanned);
+            lock (made)
+                made[rooms] = index;
+            return index;
+        }
+        finally
+        {
+            foreach ((_, Room room) in scanned)
+                room.Free();
+        }
     }
 
-    /// <summary>What keeps the rooms from fitting together, and the places in their files that may be wrong, the likeliest first.</summary>
-    private sealed record Mistake(string Problem, params (string File, string At)[] Places);
-
-    /// <summary>The world of <paramref name="rooms"/>, whose files <paramref name="content"/> gives.</summary>
-    /// <exception cref="ContentException">The rooms do not fit together, and it is of what a mod gives, as it says.</exception>
+    /// <summary>The world of <paramref name="rooms"/>, each made from the scene given beside it and not yet set up.</summary>
     /// <exception cref="InvalidOperationException">
     /// An exit leads to an exit the rooms have not, an item has no type or no name to be remembered by, or shares it,
-    /// or two rooms have an entry point of one name; and it is of no mod's.
+    /// or two rooms have an entry point of one name.
     /// </exception>
-    public static WorldIndex Of(IEnumerable<RoomOutline> rooms, ContentLibrary content)
+    public static WorldIndex Of(IEnumerable<(string Scene, Room Room)> rooms)
     {
         ArgumentNullException.ThrowIfNull(rooms);
-        ArgumentNullException.ThrowIfNull(content);
         var exits = new Dictionary<ExitRef, AuthoredExit>();
         var itemTypes = new Dictionary<string, string>(StringComparer.Ordinal);
         var places = new Dictionary<string, RoomPlace>(StringComparer.Ordinal);
         var shapes = new Dictionary<string, (IReadOnlyList<Vector2I> Cells, Vector2I CellSize)>(StringComparer.Ordinal);
         var entryRooms = new Dictionary<string, string>(StringComparer.Ordinal);
-        var itemsAt = new Dictionary<string, (string Room, string At)>(StringComparer.Ordinal);
-        var mistakes = new List<Mistake>();
-        foreach (RoomOutline room in rooms)
+        var mistakes = new List<string>();
+        foreach ((string scene, Room room) in rooms)
         {
-            places.Add(room.Scene, room.Place);
-            shapes.Add(room.Scene, (room.MapCells, room.MapCellSize));
-            foreach (AuthoredExit exit in room.Exits)
-                exits.Add(exit.Ref, exit);
-            foreach (string entry in room.EntryPoints)
+            places.Add(scene, new RoomPlace(room.Area, room.MapCell));
+            shapes.Add(scene, ([.. room.MapCells], room.MapCellSize));
+            foreach (Node child in room.GetChildren())
             {
-                if (!entryRooms.TryAdd(entry, room.Scene))
-                {
-                    mistakes.Add(new($"The rooms {entryRooms[entry]} and {room.Scene} both have an entry point named {entry}.",
-                        (room.Scene, ThingNamed(entry)), (entryRooms[entry], ThingNamed(entry))));
-                }
+                if (child is RoomExit exit)
+                    exits.Add(new ExitRef(scene, exit.Name), exit.Authored(scene));
+                else if (child is EntryPoint entry && !entryRooms.TryAdd(entry.Name, scene))
+                    mistakes.Add($"The rooms \"{entryRooms[entry.Name]}\" and \"{scene}\" both have an entry point named \"{entry.Name}\".");
             }
 
-            foreach (RoomOutline.OutlinedItem item in room.Items)
+            foreach (Item item in Descendants(room).OfType<Item>())
             {
                 if (item.RememberedAs.Length == 0 || item.TypeFile.Length == 0)
-                    mistakes.Add(new($"The item {item.Name} in the room {room.Scene} has no name to be remembered by or no item type.", (room.Scene, item.At)));
-                else if (itemTypes.TryAdd(item.RememberedAs, item.TypeFile))
-                    itemsAt.Add(item.RememberedAs, (room.Scene, item.At));
-                else
-                {
-                    (string otherRoom, string otherAt) = itemsAt[item.RememberedAs];
-                    mistakes.Add(new($"The item {item.Name} in the room {room.Scene} is remembered as {item.RememberedAs}, as another item is.",
-                        (room.Scene, $"{item.At}.remembered_as"), (otherRoom, $"{otherAt}.remembered_as")));
-                }
+                    mistakes.Add($"The item \"{item.Name}\" in the room \"{scene}\" has no name to be remembered by or no item type.");
+                else if (!itemTypes.TryAdd(item.RememberedAs, item.TypeFile))
+                    mistakes.Add($"The item \"{item.Name}\" in the room \"{scene}\" is remembered as \"{item.RememberedAs}\", as another item is.");
             }
         }
 
-        // An exit that leads nowhere is of who says where it leads, or of who took away the exit it led to.
-        foreach (AuthoredExit exit in exits.Values)
-        {
-            if (exit.LeadsTo is not { } to || exits.ContainsKey(to))
-                continue;
-            string at = ThingNamed(exit.Ref.Exit);
-            mistakes.Add(new(
-                places.ContainsKey(to.Room) ? $"The exit {exit.Ref.Exit} in the room {exit.Ref.Room} leads to the exit {to.Exit} in the room {to.Room}, which has no such exit."
-                    : $"The exit {exit.Ref.Exit} in the room {exit.Ref.Room} leads to the room {to.Room}, which does not exist.",
-                (exit.Ref.Room, $"{at}.leads_to_room"), (exit.Ref.Room, $"{at}.leads_to_exit"), (to.Room, ThingNamed(to.Exit))));
-        }
-
+        mistakes.AddRange(exits.Values
+            .Where(exit => exit.LeadsTo is { } to && !exits.ContainsKey(to))
+            .Select(exit => $"The exit {exit.Ref} leads to {exit.LeadsTo}, which is no exit of the world."));
         if (mistakes.Count > 0)
-            throw Unfit(mistakes, content);
+            throw new InvalidOperationException("The world's rooms do not fit together:\n" + string.Join("\n", mistakes));
         return new WorldIndex(exits, itemTypes, places, shapes, entryRooms);
-    }
-
-    /// <summary>Where a room's file writes the thing named <paramref name="name"/>.</summary>
-    private static string ThingNamed(string name) => $"{RoomBuilder.Things}.{name}";
-
-    /// <summary>The failure <paramref name="mistakes"/> are: the first that is of what a mod gives, for the player to be told of it, with all of them behind it; or else all of them.</summary>
-    private static Exception Unfit(List<Mistake> mistakes, ContentLibrary content)
-    {
-        var all = new InvalidOperationException("The world's rooms do not fit together:\n" + string.Join("\n", mistakes.Select(mistake => mistake.Problem)));
-        return mistakes.SelectMany(mistake => mistake.Places.Select(place => content.Wrong(place.File, place.At, mistake.Problem, all)))
-            .FirstOrDefault(wrong => wrong.InMod is not null) as Exception ?? all;
     }
 
     private (IReadOnlyList<Vector2I> Cells, Vector2I CellSize) Shape(string room) =>
@@ -242,4 +218,15 @@ public sealed class WorldIndex
 
     /// <summary>The indexes made so far, by the content they were made from and the list of rooms.</summary>
     private static readonly ConditionalWeakTable<ContentLibrary, Dictionary<string, WorldIndex>> Made = [];
+
+    /// <summary>Every node beneath <paramref name="node"/>, in tree order.</summary>
+    private static IEnumerable<Node> Descendants(Node node)
+    {
+        foreach (Node child in node.GetChildren())
+        {
+            yield return child;
+            foreach (Node below in Descendants(child))
+                yield return below;
+        }
+    }
 }

@@ -21,7 +21,7 @@ public sealed class RecordedInputSource : IInputSource
     public bool IsOver => _next >= _recording.Updates.Count && !_recording.HoldsLast;
 
     /// <inheritdoc/>
-    public IReadOnlySet<string> TakeInputsDown(ControlSchemes schemes) => Take().Held.Select(action => action.Name).ToHashSet();
+    public IReadOnlySet<GameAction> TakeActionsDown() => new HashSet<GameAction>(Take().Held);
 
     /// <inheritdoc/>
     /// <remarks>A recording holds actions alone.</remarks>

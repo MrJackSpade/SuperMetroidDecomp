@@ -71,20 +71,17 @@ public partial class SpecialAttack : Projectile
     private int _turn;
     private int _radius;
     private int _age;
-    private int _circleHold = HoldUpdates;
     private Stage _stage;
     private PixelVelocity _swing;
     private SpecialAttack? _partner;
 
     /// <summary>
     /// Sets the light going as the <paramref name="part"/>th of its four, turning the way Samus faces. A spazer light
-    /// is paired with the other of <paramref name="lights"/> that wheels its way. An ice light circles her as far and
-    /// holds her as long as her <paramref name="values"/> give.
+    /// is paired with the other of <paramref name="lights"/> that wheels its way.
     /// </summary>
-    public void Begin(int part, bool facingRight, IReadOnlyList<SpecialAttack> lights, SamusValues values)
+    public void Begin(int part, bool facingRight, IReadOnlyList<SpecialAttack> lights)
     {
         ArgumentNullException.ThrowIfNull(lights);
-        ArgumentNullException.ThrowIfNull(values);
         if (part is < 0 or > 3)
             throw new ArgumentOutOfRangeException(nameof(part), part, "A special attack has four lights.");
         if (lights.Count != 4)
@@ -94,8 +91,7 @@ public partial class SpecialAttack : Projectile
         switch (Kind)
         {
             case Kinds.Ice:
-                (_angle, _radius, _turn) = (part * 64, values.IceSpecialAttackCircleRadius, facingRight ? 4 : -4);
-                _circleHold = values.IceSpecialAttackCircleHoldUpdates;
+                (_angle, _radius, _turn) = (part * 64, 32, facingRight ? 4 : -4);
                 break;
             case Kinds.Plasma:
                 (_angle, _radius, _turn) = (part * 64, 40, facingRight ? 4 : -4);
@@ -124,15 +120,15 @@ public partial class SpecialAttack : Projectile
         ArgumentNullException.ThrowIfNull(player);
         string beam = Kind switch
         {
-            Kinds.Wave => Data.Abilities.WaveShots,
-            Kinds.Ice => Data.Abilities.IceShots,
-            Kinds.Spazer => Data.Abilities.SpazerShots,
-            Kinds.Plasma => Data.Abilities.PlasmaShots,
+            Kinds.Wave => Data.Equipment.WaveBeam,
+            Kinds.Ice => Data.Equipment.IceBeam,
+            Kinds.Spazer => Data.Equipment.Spazer,
+            Kinds.Plasma => Data.Equipment.PlasmaBeam,
             _ => throw new InvalidOperationException($"There is no special attack of kind {Kind}."),
         };
         bool charged = Kind != Kinds.Spazer || (_part < 2 && _stage != Stage.Last);
         player.Weapons.Become(
-            player, this, player.Weapons.Named(Data.Arsenal.Beam), charged ? [beam, Data.Abilities.ChargeShots] : [beam], charged, across, down);
+            player, this, player.Weapons.Named(Data.Arsenal.Beam), charged ? [beam, Data.Equipment.ChargeBeam] : [beam], charged, across, down);
         Leave(player.Room);
     }
 
@@ -147,8 +143,6 @@ public partial class SpecialAttack : Projectile
         if (_age == 0 && Kind == Kinds.Wave)
             Position = PixelPosition.FromWhole(samus.Position.X.Whole + WaveStarts[_part].X, samus.Position.Y.Whole + WaveStarts[_part].Y);
         _age++;
-        // The update the ice lights stop circling still holds her as their circling does, as the cartridge's does.
-        int hold = Kind == Kinds.Ice && _stage == Stage.First ? _circleHold : HoldUpdates;
         switch (Kind)
         {
             case Kinds.Ice:
@@ -170,7 +164,7 @@ public partial class SpecialAttack : Projectile
         // which does both before it is looked at.
         if (HasEnded && Kind != Kinds.Plasma)
             return;
-        samus.Weapons.SetWait(hold);
+        samus.Weapons.SetWait(HoldUpdates);
         samus.Weapons.DropCharge();
     }
 

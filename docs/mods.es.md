@@ -18,14 +18,12 @@ antes de su nombre.
   - **ENABLED** lo activa o lo desactiva.
   - Cada una de sus opciones, si tiene, con el nombre que le da el mod, activa o desactiva esa parte del mod por sí
     sola. Con el cursor sobre una opción, la página dice lo que hace.
-  - Una página propia del mod, si tiene, se abre por el nombre que le da.
   - **DETAILS** muestra sus detalles, una página cada vez: **MORE** pasa la página.
   - **PREVIEWS**, para un mod con vistas previas, las muestra sobre toda la pantalla. Confirma, toca, o pulsa o desliza
     a izquierda y derecha para la siguiente y la anterior; cancelar vuelve atrás.
   - **MOVE UP** y **MOVE DOWN** cambian su puesto en el orden. Un mod más arriba en la lista gana a los de debajo.
   - **UPDATE**, para un mod de un repositorio, instala la versión más reciente de allí hecha para tu juego, si es más
-    nueva que la instalada. Un mod de un archivo tiene en su lugar **READ AGAIN**, que toma sus archivos como están ahora, para
-    quien lo está haciendo.
+    nueva que la instalada.
   - **UNINSTALL** lo quita.
 - **BROWSE** lista todos los mods que los repositorios ofrecen a tu juego: el repositorio propio del juego, siempre, y
   los que añadas. Elige uno para ver sus **DETAILS** y sus **PREVIEWS**, e instálalo con **INSTALL**,
@@ -66,19 +64,6 @@ propios del juego.
 Las opciones activadas de un mod se colocan sobre los archivos propios del mod, una opción más arriba en la lista del mod
 sobre las de debajo.
 
-## Partidas guardadas
-
-Una partida guardada no lleva nada de tus mods. Se juega con ellos como los tiene ahora la página MODS: lo que activas, actualizas o
-desinstalas ahí vale para todas las partidas. Una partida guardada en una sala que solo da un mod necesita ese mod activado.
-
-## Cuando un mod está mal
-
-Si algo de un mod está mal, el juego se detiene al llegar a ello, en una pantalla que dice qué mod, qué archivo y qué pasa. **TITLE**
-lleva al título y **MODS** a la página del mod. A su autor le interesará saber lo que dice la pantalla.
-
-Un mod puede tener código. No llega a tus archivos, ni a la red, ni a otros mods. Si no acaba nunca, el juego lo dice, y Escape, el
-Start de un mando o un toque en la pantalla lo detiene.
-
 ## TAS SYNC
 
 Con **TAS SYNC** activado, el juego se ciñe al original fotograma a fotograma. Un mod que pueda cambiar el juego queda
@@ -91,8 +76,7 @@ de aspecto o de sonido cuando todos sus archivos son de estos tipos, y solo esas
 - idiomas (`languages/`);
 - filtros (`filters/`);
 - los colores de Samus (`samus/colours.json`), que da un conjunto de sprites;
-- los nombres de las imágenes (`pictures.json`);
-- esquemas de control (`controls/`), aunque TAS SYNC se juega con CLASSIC.
+- los nombres de las imágenes (`pictures.json`).
 
 Los detalles de un mod dicen CHANGES PLAY de un mod con alguna parte que lleva cualquier otra cosa.
 

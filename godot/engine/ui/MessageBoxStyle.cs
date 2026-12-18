@@ -65,12 +65,6 @@ public sealed class MessageBoxStyle
     /// <summary>Whether every sound is asked to stop as a message is shown.</summary>
     public bool SilencesSounds { get; private init; }
 
-    /// <summary>
-    /// Whether every sound is asked to stop as a message that comes with a fanfare is shown, even where
-    /// <see cref="SilencesSounds"/> has none stopped, and even as it opens when another hands back.
-    /// </summary>
-    public bool FanfareSilencesSounds { get; private init; }
-
     /// <summary>How many updates pass between a question's window being open and the first look at the player's presses.</summary>
     public int FirstReadUpdates { get; private init; }
 
@@ -112,7 +106,6 @@ public sealed class MessageBoxStyle
             BeforeOpening = [.. data.BeforeOpening.Select(MessagePauseUpdate.From)],
             AfterClosing = [.. data.AfterClosing.Select(MessagePauseUpdate.From)],
             SilencesSounds = data.SilencesSounds,
-            FanfareSilencesSounds = data.FanfareSilencesSounds,
             FirstReadUpdates = data.FirstReadUpdates,
             UpdatesBetweenReads = data.UpdatesBetweenReads,
             MoveActions = [.. data.MoveActions.Select(action => new GameAction(action))],
@@ -143,7 +136,7 @@ public sealed class MessageBoxStyle
         string form = message + answer switch { true => "_yes", false => "_no", null => "" };
         NoticeData notice = Notices.TryGetValue(form, out NoticeData? found) ? found
             : throw new InvalidOperationException($"The message box shows no message \"{form}\".");
-        Control shown = BoxedMessage.PictureOf(content.LoadTexture(notice.Picture));
+        Control shown = MessageBox.PictureOf(content.LoadTexture(notice.Picture));
         string[] lines = text.Get(notice.Words).Split('\n');
         if (lines.Length != notice.Lines.Count)
             throw new ContentException(notice.Picture, $"is the box of {notice.Lines.Count} lines of words, and \"{notice.Words}\" is {lines.Length}.");
@@ -153,6 +146,25 @@ public sealed class MessageBoxStyle
         PlacedWords.Lay(shown, notice.Answers, content, text);
 
         return shown;
+    }
+
+    /// <summary>
+    /// The answer of the question <paramref name="message"/> that <paramref name="pointer"/> stands on, in
+    /// <paramref name="shown"/> as <see cref="Notice"/> laid it out (#4627): yes, no, or none where it stands on neither.
+    /// An answer stands where its words are written.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The box shows no such question, or its notice has not two answers.</exception>
+    public bool? AnswerAt(Input.Pointer pointer, string message, Control shown)
+    {
+        ArgumentNullException.ThrowIfNull(pointer);
+        ArgumentNullException.ThrowIfNull(shown);
+        foreach (bool yes in new[] { true, false })
+        {
+            if (AnswerArea(message, shown, yes) is { } area && pointer.IsOver(shown, area))
+                return yes;
+        }
+
+        return null;
     }
 
     /// <summary>

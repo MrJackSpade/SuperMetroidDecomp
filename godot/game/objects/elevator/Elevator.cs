@@ -57,6 +57,8 @@ public partial class Elevator : RoomObject
     /// <summary>Whether its shaft has a door its way over it: none where the world's layout leads its door nowhere.</summary>
     private bool _shaftLeads;
 
+    /// <summary>The updates of leaving since the door's passage got under way, none before (<see cref="ElevatorPace"/>).</summary>
+    private int _updatesIntoDoor;
     private TimelineSet _timelines = TimelineSet.None;
     private TimelinePlayer? _showing;
 
@@ -64,9 +66,9 @@ public partial class Elevator : RoomObject
     public override bool ActsWithEnemies => true;
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _timelines = TimelineSet.From(DataFile, Values.Timelines);
     }
 
@@ -139,7 +141,8 @@ public partial class Elevator : RoomObject
                 break;
 
             case ElevatorJourney.Stage.Leaving:
-                MoveBy(ElevatorPace.Leaving(Speed, fast, journey.GoesDown, intoDoor: door is not null));
+                _updatesIntoDoor = door is null ? 0 : _updatesIntoDoor + 1;
+                MoveBy(ElevatorPace.Leaving(Speed, fast, journey.GoesDown, _updatesIntoDoor));
                 Hold(samus);
                 break;
 
@@ -172,13 +175,12 @@ public partial class Elevator : RoomObject
 
         // Every shot and bomb of hers is gone, and her charge with them, and the wait her shots and bombs share is over.
         // Each of her shot places keeps the part of a pixel of what held it, as when a room is left.
-        var settling = (ISettlesForARide)samus;
-        settling.KeepWhatShotPlacesHold();
+        (samus as Samus)?.KeepWhatShotPlacesHold();
         foreach (Projectile shot in Room.Projectiles.Where(projectile => projectile.Side == HitSide.Player).ToList())
             Room.Remove(shot);
-        settling.ForgetCharge();
+        (samus as Samus)?.ForgetCharge();
         // A shot's glow of her suit ends where it stands, and a full charge's pulse starts over.
-        settling.EndShotGlow();
+        (samus as Samus)?.EndShotGlow();
         samus.Weapons.SetWait(0);
         Hold(samus);
         journey.Begin(GoesDown);

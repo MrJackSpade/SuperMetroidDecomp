@@ -74,9 +74,9 @@ public partial class EyeDoorEye : Enemy
     private string Side => Facing == Facing.Left ? "left" : "right";
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         static Vector2I Blocks(Point at) => new(at.X, at.Y);
         static PixelOffset Offset(Point at) => PixelOffset.FromWhole(at.X, at.Y);
         static PixelVelocity Speed(FinePoint at) => new(at.X, at.Y);

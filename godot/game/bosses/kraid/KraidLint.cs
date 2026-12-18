@@ -79,9 +79,9 @@ public partial class KraidLint : Enemy
     public override bool IsHitBy(HitSide side) => !_harmless && base.IsHitBy(side);
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _flashColours = ColourChange.From(Values.HurtColours ?? throw new InvalidDataException("Kraid's lint must be given its hurt colours."));
     }
 

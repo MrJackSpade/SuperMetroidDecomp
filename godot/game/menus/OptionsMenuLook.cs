@@ -43,9 +43,6 @@ public static class OptionsMenuLook
     private static readonly LabelSettings LargeLettering = GD.Load<LabelSettings>("res://game/menus/lettering_large.tres");
     private static readonly LabelSettings SmallLettering = GD.Load<LabelSettings>("res://game/menus/lettering_small.tres");
 
-    /// <summary>The font of the menus' small lettering, which another lettering may fall back on for the characters it lacks.</summary>
-    public static Font SmallFont => SmallLettering.Font;
-
     /// <summary>
     /// <paramref name="words"/> broken into lines of no more than <paramref name="most"/> characters, between words; a
     /// word longer than a line has a line to itself.
@@ -164,8 +161,7 @@ public static class OptionsMenuLook
 
     /// <summary>
     /// Lays the menus' screen over <paramref name="owner"/>, at <paramref name="depth"/> among the screen's layers: the
-    /// options' backdrop and background (its planet moved clear of the rows on a wide display, <see cref="LeaningBackground"/>),
-    /// within a backing that can be hidden as a whole, and their cursor, which it
+    /// options' backdrop and background, within a backing that can be hidden as a whole, and their cursor, which it
     /// gives back with the layer and the backing.
     /// </summary>
     public static (ScreenLayer Layer, CinematicSprite Cursor, Node2D Backing) Lay(Node owner, GameSession session, OptionsMenuData data, int depth)
@@ -178,7 +174,7 @@ public static class OptionsMenuLook
         var backing = new Node2D { Name = "Backing" };
         layer.AddChild(backing);
         backing.AddChild(new ScreenCover { Name = "Backdrop", Color = new Color(data.Backdrop) });
-        backing.AddChild(new LeaningBackground
+        backing.AddChild(new WidePicture
         {
             Name = "Background", Centered = false, Texture = session.Content.LoadTexture(data.Background),
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right,

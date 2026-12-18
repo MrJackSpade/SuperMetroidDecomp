@@ -250,9 +250,6 @@ public sealed class Weapons
     /// <summary>How many updates the attack has been held toward a charged shot.</summary>
     public int ChargedFor => _chargedFor;
 
-    /// <summary>How many times a weapon has fired since the weapons were made, and the name of the last that did: for what shows a shot, as the HUD does.</summary>
-    public (int Count, string Last) Firings { get; private set; } = (0, "");
-
     /// <summary>Whether a charged shot is ready to be let go.</summary>
     public bool IsCharged => Selected is { ChargeUpdates: > 0 } weapon && _chargedFor >= weapon.ChargeUpdates;
 
@@ -436,7 +433,7 @@ public sealed class Weapons
 
     /// <summary>Whether the player can use a weapon: they have its equipment switched on.</summary>
     public static bool CanUse(WeaponStats weapon, Inventory inventory) =>
-        weapon.Requires.Length == 0 || inventory.Can(weapon.Requires);
+        weapon.Requires.Length == 0 || inventory.IsOn(weapon.Requires);
 
     /// <summary>
     /// Launches a shot of <paramref name="weapon"/> if the cooldown, the live limit and the cost allow it. Returns
@@ -500,7 +497,6 @@ public sealed class Weapons
         if (sound.Length > 0)
             player.Room.Session.Sounds.Request(sound, channel: "weapons");
         _cooldown = Countdown.Of(weapon.CooldownFor(player.Inventory, charged));
-        Firings = (Firings.Count + 1, weapon.Name);
         player.OnFired(weapon, launched);
         return true;
     }
@@ -508,7 +504,7 @@ public sealed class Weapons
     /// <summary>The speed a weapon gives a shot the player fires the way <paramref name="across"/> and <paramref name="down"/> say.</summary>
     private static PixelVelocity VelocityOf(Player player, WeaponStats weapon, int across, int down)
     {
-        Pixels alongAxis = weapon.SpeedFor(player.Inventory, diagonal: across != 0 && down != 0);
+        Pixels alongAxis = across != 0 && down != 0 ? weapon.DiagonalSpeed : weapon.Speed;
         var velocity = new PixelVelocity(alongAxis * across, alongAxis * down);
         return weapon.InheritsSpeed ? player.ShotVelocity(weapon, velocity, across, down) : velocity;
     }

@@ -122,7 +122,7 @@ public sealed class BlockType
 
     /// <summary>
     /// For a block that hurts, the name of the game's rule it hurts under, and under no other; empty for one that
-    /// always hurts. It names a decision, answered as any is (<see cref="Decision"/>).
+    /// always hurts. The game says whether the rule holds (<see cref="Actors.Player.HoldsRule"/>).
     /// </summary>
     public string HurtsOnlyUnder { get; private init; } = "";
 

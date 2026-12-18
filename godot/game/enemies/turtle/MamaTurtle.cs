@@ -88,9 +88,9 @@ public partial class MamaTurtle : Enemy
     }
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _shellLeft.Clear();
         _shellLeft.AddRange(Values.ShellLeft);
         _shellRight.Clear();

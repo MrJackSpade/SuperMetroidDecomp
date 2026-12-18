@@ -23,37 +23,32 @@ public sealed class ReduxPhysicsChecks
     private const int Most = 200;
 
     /// <summary>
-    /// The game's own data switches no rule on; the Redux profile switches on every one of how she moves and
-    /// fights, those of her reserves, the pause screen and the scope being other options'; and TAS SYNC, on as play begins or
+    /// The game's own data switches no rule on; the Redux profile switches every one on; and TAS SYNC, on as play begins or
     /// switched on during it, sets the profile aside, her values read again as it does.
     /// </summary>
     [Check]
     public void TheProfileSwitchesItsRulesOnAndTasSyncSetsItAside()
     {
-        Engine.World.Decision[] decisions = [.. PlayerDecisions.All, .. Decisions.All];
-        Engine.World.Decision[] others =
-        [
-            Decisions.ReservesKeepTheRest, Decisions.RefillHoldsSafety, Decisions.PouringCanStop, Decisions.SuitSearchReachesLast,
-            Decisions.ScopeShowsRockBehind, Decisions.ScopeSeesThroughDarkenedRooms,
-        ];
+        System.Reflection.PropertyInfo[] rules = typeof(SamusRulesData).GetProperties();
         using (var play = Play("redux_none"))
         {
-            Expect.Equal("", string.Join(" ", decisions.Where(play.Samus.Decides).Select(decision => decision.Name)), "the game answers every decision no");
+            Expect.Equal("", string.Join(" ", rules.Where(rule => (bool)rule.GetValue(play.Samus.Rules)!).Select(rule => rule.Name)), "no rule is on in the game's own data");
+            Expect.True(play.Samus.WallJumpGoesOnUnsteered && play.Samus.AttackEndsSafety && !play.Samus.KeepsSpeedOffFloor, "she moves as on the cartridge");
         }
 
         using (var play = Play("redux_on", Profile))
         {
-            Expect.Equal("", string.Join(" ", decisions.Except(others).Where(decision => !play.Samus.Decides(decision)).Select(decision => decision.Name)), "Redux's profile answers every one of its own yes");
-            Expect.Equal("", string.Join(" ", others.Where(play.Samus.Decides).Select(decision => decision.Name)), "and none of the other options'");
+            Expect.Equal("", string.Join(" ", rules.Where(rule => !(bool)rule.GetValue(play.Samus.Rules)!).Select(rule => rule.Name)), "every rule is on in Redux's profile");
+            Expect.True(!play.Samus.WallJumpGoesOnUnsteered && !play.Samus.AttackEndsSafety && play.Samus.KeepsSpeedOffFloor, "she moves as Redux has her");
             PlayerSettings.TasSync.Set(play.Session.Options.Settings, true);
             ShownSettings.Apply(play.Session);
             play.Step();
             Expect.Equal(8, play.Samus.Values.WallJumpReach, "TAS SYNC switched on sets the profile's values aside at once");
-            Expect.False(play.Samus.Decides(Decisions.Respin), "TAS SYNC switched on sets the profile's rules aside at once");
+            Expect.False(play.Samus.Rules.Respin, "TAS SYNC switched on sets the profile's rules aside at once");
         }
 
         using (var play = new GlitchPlay(GlitchRoom.Open("redux_tas", 16, 16, (_, row) => row == 12), PixelPosition.FromWhole(128, 171), Facing.Right, projectMods: [Profile]))
-            Expect.False(play.Samus.Decides(Decisions.Respin), "under TAS SYNC from the start, the profile is set aside");
+            Expect.False(play.Samus.Rules.Respin, "under TAS SYNC from the start, the profile is set aside");
     }
 
     /// <summary>Redux's profile gives her mediums the patch's values; the game's own are the cartridge's.</summary>
@@ -97,17 +92,23 @@ public sealed class ReduxPhysicsChecks
     }
 
     /// <summary>
-    /// The arithmetic of the rules Redux switches on: a backflip's lift by its count, and the spring ball's roll by her
-    /// dash.
+    /// The arithmetic of the rules Redux switches on: a backflip's lift by its count, the spring ball's roll by her dash,
+    /// and sand's pull by what it is and how she moves.
     /// </summary>
     [Check]
-    public void ReduxsLiftAndRollAreThePatchs()
+    public void ReduxsLiftRollAndSandAreThePatchs()
     {
         Expect.Equal("0 5 5 5 5 3 3 0 0", string.Join(" ", new[] { 0, 1, 2, 3, 4, 5, 0x24, 0x25, 0x40 }.Select(SwitchedRules.BackflipLift)));
         Expect.Equal(116, Enumerable.Range(1, 0x40).Sum(SwitchedRules.BackflipLift));
         Expect.Equal("3 2 1 1 7 4", string.Join(" ",
             new[] { (0, false), (1, false), (2, false), (5, false), (0, true), (3, true) }.Select(each => SwitchedRules.RollPictureLength(each.Item1, each.Item2))));
 
+        Pixels pull = Pixels.FromNumber(1.125), limit = Pixels.FromNumber(2.5);
+        Expect.Equal((Pixels.Zero, Pixels.FromWhole(6)), SwitchedRules.SandPull(SwitchedRules.QuicksandSurfaceBlock, moving: true, eased: false, Pixels.FromWhole(2), limit));
+        Expect.Equal((Pixels.FromParts(0, 256), Pixels.FromWhole(6)), SwitchedRules.SandPull(SwitchedRules.QuicksandSurfaceBlock, moving: true, eased: true, Pixels.FromWhole(2), limit));
+        Expect.Equal((pull, Pixels.FromWhole(6)), SwitchedRules.SandPull(SwitchedRules.QuicksandSurfaceBlock, moving: false, eased: false, pull, limit));
+        Expect.Equal((Pixels.Zero, limit), SwitchedRules.SandPull(SwitchedRules.FastSandfallBlock, moving: true, eased: false, Pixels.FromNumber(1.75), limit));
+        Expect.Equal((pull, limit), SwitchedRules.SandPull("blocks/air_slow_sandfall.json", moving: true, eased: false, pull, limit));
     }
 
     /// <summary>
@@ -146,58 +147,18 @@ public sealed class ReduxPhysicsChecks
         Expect.True(PressJumpInAFall(redux: false) is FallingState, "on the cartridge she falls on");
     }
 
-    /// <summary>
-    /// Redux's Classic Booster, laid over its physics, gives the Speed Booster back the cartridge's: its stages climbed
-    /// one at a time ($90:8592), a shinespark that costs energy ($90:D0CE, $90:D0FD, $90:D129) and a boost that ends
-    /// with her momentum as a spin turns her ($91:F66F). A run from standing boosts her on the cartridge's update with
-    /// it, and sooner under the physics alone.
-    /// </summary>
-    [Check]
-    public void ClassicBoosterGivesTheCartridgesBoostBackOverThePhysics()
-    {
-        var classic = new ProjectMod("redux", "physics", "classic_booster");
-        int cartridge = UpdatesToBoost(), redux = UpdatesToBoost(Profile), restored = UpdatesToBoost(classic);
-        Expect.True(redux < cartridge,
-            $"under Redux's physics she boosts sooner: {redux} updates for the cartridge's {cartridge}");
-        Expect.Equal(cartridge, restored, "with the Classic Booster she boosts on the cartridge's update");
-
-        using var play = Play("redux_classic_booster", classic);
-        Expect.Equal(1, play.Samus.Values.BoostStageStep);
-        Expect.False(play.Samus.Decides(Decisions.SparkCostsNothing), "a shinespark costs her energy");
-        Expect.False(play.Samus.Decides(Decisions.BoostOutlastsSpinTurn), "her boost ends with her momentum in a spin's turn");
-        Expect.True(play.Samus.Decides(Decisions.BoostPacedByStage), "the rest of Redux's physics stays");
-    }
-
-    /// <summary>
-    /// How many updates she runs, from standing in a long plain room with the dash held, before she boosts.
-    /// </summary>
-    private static int UpdatesToBoost(params ProjectMod[] profiles)
-    {
-        using var play = Play(GlitchRoom.Open("redux_boost_run", 160, 16, (_, row) => row == 12),
-            PixelPosition.FromWhole(48, 171), profiles);
-        Samus samus = play.Samus;
-        samus.Inventory.Grant(Equipment.SpeedBooster);
-        for (int update = 1; update <= 4 * Most; update++)
-        {
-            play.Step(GameAction.Right, new GameAction(samus.Values.DashAction));
-            if (samus.IsBoosting)
-                return update;
-        }
-
-        throw new CheckFailedException($"She did not boost within {4 * Most} updates.");
-    }
-
     /// <summary>A rule-bound spike's rule is the heavy spikes': it holds with the profile that switches it on.</summary>
     [Check]
     public void TheWreckedShipsSpikesHurtUnderReduxAlone()
     {
         using (var play = Play("redux_spikes_off"))
         {
-            Expect.False(play.Samus.Decides(Decisions.HeavySpikesHurtUnpowered), "off, the unpowered spikes hurt nothing");
+            Expect.False(play.Samus.HoldsRule(Samus.HeavySpikesRule), "off, the unpowered spikes hurt nothing");
+            Expect.Throws<InvalidOperationException>(() => play.Samus.HoldsRule("no_such_rule"));
         }
 
         using (var play = Play("redux_spikes_on", Profile))
-            Expect.True(play.Samus.Decides(Decisions.HeavySpikesHurtUnpowered), "on, they hurt");
+            Expect.True(play.Samus.HoldsRule(Samus.HeavySpikesRule), "on, they hurt");
     }
 
     /// <summary>Her launch speeds with a dash of 3.75 pixels: a jump's and a wall jump's, the speed booster off and on.</summary>

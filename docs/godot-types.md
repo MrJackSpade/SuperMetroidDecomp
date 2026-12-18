@@ -5,7 +5,7 @@ sits under [the manifesto](manifesto.md) and beside [the architecture guide](god
 
 **Work extends this system. It does not invent beside it.**
 
-- Section 2 decides which type a thing is. Section 11 places the kinds of thing the game has.
+- Section 2 decides which type a thing is. Section 10 places the kinds of thing the game has.
 - The system is closed at the top: no new shared service of the engine's, no new top-level folder, no new category of
   thing.
 - It is open everywhere below that. When something new is not covered by a section, extend the section by the reasoning in
@@ -49,7 +49,7 @@ twice: does it make Super Metroid play right, and does it leave the engine somet
 **When something does not fit.** In order: check whether it is really two things (move 1). Check whether it is an
 existing type with a setting it lacks (move 2), and add the setting. Check whether an existing type's rule needs
 one more choice, and add the choice. Only when it is a new behaviour that no listed type has does it become a new
-kind, component or state, added by section 10's recipe, and placed by the question "would a different metroidvania
+kind, component or state, added by section 9's recipe, and placed by the question "would a different metroidvania
 want this, unchanged?"
 
 ## 1. Project structure
@@ -67,25 +67,21 @@ godot/
     core/          the session, the loop, the modes, progress, saves, options, renderer, the start of a game
     shared/        random numbers, hits, statuses, timelines, names
     collision/     CollisionWorld, Collider, Mover
-    input/         the devices, the player's buttons, the control schemes, GameInput and GameAction
+    input/         InputSampler, GameInput, GameAction, the input sources
     audio/         AudioDirector
     content/       ContentLibrary, the assets tree, the mods, the asset formats
-    mods/          what joins a mod's code to the game: the marks, the stand-ins, what is offered
-    editor/        rooms opened and saved in Godot's editor, never in an exported game
     actors/        Enemy, Projectile, Pickup, Effect, Remains
       player/      Player, its standard states, Inventory, Weapons
       movement/    the shared ways of moving
       components/  Health, StateMachine, State, TimelinePlayer, ActorVisual
     world/         Room, Terrain, Liquid, RoomEffect, Backdrop, Camera, RoomExit, RoomObject, RoomSequence, the lights
       objects/<name>/    the general-purpose room object kinds
-      files/             rooms built from their files
     ui/            what screens are made of
     tests/         checks of the engine, using only its own stand-in content
   game/
     SuperMetroid.cs, game_definition.tres    this game's GameDefinition, the one thing the engine is pointed at
     samus/         Samus, her states, weapons, abilities, visuals
     enemies/<name>/  bosses/<name>/  objects/<name>/  rooms/<area>/  effects/
-    world/         the project's own data, laid out as the assets are: rooms, definitions, equipment
     hud/  pause/  menus/  cinematics/  escape/  maps/  settings/  assists/
     data/          the names this game's code refers to
     randomizer/  saves/  sprites/  musicpacks/  filters/    a randomized world; what players import
@@ -113,8 +109,7 @@ game is named by one project setting (its `GameDefinition`), not by engine code.
 - An engine base class distils what its kind of thing is and does, completely enough that a new game's version is
   a thin class on top. `Enemy` is what a metroidvania enemy is. The Waver is only what makes a Waver a Waver.
 - The engine never contains a list, a count or a name of this game's content.
-- The engine holds nothing that nothing uses. A kind, a setting or a default that neither the game nor a mod of `Mods/`
-  reaches is removed.
+- The engine holds nothing that nothing uses. A kind, a setting or a default no game code reaches is removed.
 - The test for a single line of code: would a different metroidvania built on this engine want it, unchanged?
 
 **The compatibility layer.** Some of this game's behaviour is odd in a way no new game would want, yet it touches
@@ -227,7 +222,7 @@ which is what keeps move 4 true.
 | `Facing`, `Aim` | Left or right; where a weapon points. Used by every actor. |
 | `Countdown` | A timer in updates. |
 | `GameRandom` | The gameplay random generator, one per session. Cosmetics never use it. Its sequence is the game's (`IRandomSequence`). |
-| `GameAction`, `GameInput`, `Pointer`, `Touch`, `Rumble` | Something the player can want, by name: an intent; what they want in one update; the pointer and the fingers in it; a rumble the player feels, which nothing in play reads. |
+| `GameAction`, `GameInput`, `Pointer`, `Touch`, `Rumble` | An action by name; one update's input; the pointer and the fingers in it; a rumble the player feels, which nothing in play reads. |
 | `GameClock` | The count of updates played. |
 | `Hit`, `HitKind` | One hit being delivered; a named kind of damage. |
 | `Condition` | A yes-or-no question about the game's state, held as data. |
@@ -256,7 +251,7 @@ the engine's drop table, with their numbers in the game's data.
 | --- | --- | --- |
 | `GameSession` | `Progress`, `GameRandom`, `GameClock`, `SoundRequests`, the current `Room`, the player, `Camera`, `ShownView`, the world's index and layout, and the game's session services. Builds everything a play session needs and hands each object what it depends on. | Hold gameplay rules, or name anything of a particular game. |
 | `GameLoop` | The fixed order of phases, and which of them run this update. | Know what any participant does inside its call. |
-| `GamePicture`, `PictureFilter` (base) | The picture a session is drawn into, and what the window shows of it: through its filter, with a picture the filter leaves alone shown over that. | Know what a filter draws. |
+| `GamePicture`, `PictureFilter` (base) | The picture a session is drawn into, and what the window shows of it. | Know what a filter draws. |
 | `Renderer` | The rendering method and driver a game runs on. | Know which renderer a game chooses, or why. |
 | `GameMode` (base) | One top-level state of the game, and its screen. | Reach into another mode's state. |
 | `Progress` | Every remembered fact, by name, the map explored, and play time. | Decide consequences. |
@@ -271,7 +266,7 @@ This game's session services are listed in `SuperMetroid.CreateServices`, `Escap
 
 **The world's layout.** How the world of one game is put together is one value, `WorldLayout`: where each exit leads, what
 item lies at each place, and where each room lies on the maps. It is a fixed fact of a game, kept with its save, and never
-changes while it is played. The rooms are its template: `WorldIndex` reads them once and gives the authored world,
+changes while it is played. The rooms' scenes are its template: `WorldIndex` reads them once and gives the authored world,
 or makes any other, refusing one that leaves out or adds an exit, a place or a room. Play asks the layout, never the
 scene. The randomizer makes a new file's layout, once, as the file is begun.
 
@@ -317,7 +312,7 @@ not in the caller.
 
 ### Room
 
-One per room of the game, built from its file by `RoomBuilder`.
+A scene, one per room of the game.
 
 - **Owns:** its `Terrain`, its placed enemies and room objects, its exits, zones and triggers, its `Liquid`,
   `RoomEffect`s, `Backdrop` and `RoomSequence` if any, its music, its place on the map, its `CollisionWorld`, and the
@@ -348,7 +343,7 @@ One per room of the game, built from its file by `RoomBuilder`.
 the enemies launch and leave, and the room's objects, animations, colours and surroundings. The player's state and the
 room's sequences say what they hold; something told a word that can act only in a held group's turn waits for it.
 
-**One room, several versions.** A room can differ by what has happened. It is still one room, with one file.
+**One room, several versions.** A room can differ by what has happened. It is still one scene.
 
 - Anything placed in a room may have a "present when" `Condition`. When the room is set up, a thing whose condition
   is false is not there.
@@ -391,7 +386,7 @@ kind any game would use, `game/objects/<name>/` for one only this game has.
 | --- | --- |
 | `Barrier` | A solid object with health that only certain damage wears down, or that opens when told to. |
 | `Item` | Granting its `ItemType` when the player touches it. |
-| `Station` | Holding the player while it works, then granting or recording the result. Tells how far along it is (`IShowsWork`, which anything that works for the player a while may be). |
+| `Station` | Holding the player while it works, then granting or recording the result. |
 | `Spawner` | Producing enemies at a place by a rule. |
 | `Hazard` | Hitting the player on contact, without being killable. |
 | `BossEncounter` | Starting the boss and recording the defeat. |
@@ -419,7 +414,7 @@ which those kinds cannot say, so each is a kind of this game's own.
 
 ### RoomSequence (base)
 
-A scripted sequence belonging to one room, placed in its file. It calls the methods of the room's objects, terrain,
+A scripted sequence belonging to one room, beside its room's scene. It calls the methods of the room's objects, terrain,
 effects and camera at the right moments, and records a story event when it finishes. It does not hold behaviour that
 belongs to an object in the room, or exist outside its room.
 
@@ -481,16 +476,13 @@ read actions, never buttons.
 What only she does: her states, her weapons and equipment, her body powers, her looks, her colours, and how the cartridge
 moves her, in `game/samus/`. The morph ball is the engine's crawl, shown as a ball. Equipment changes what a state does; it
 does not add states. Her own children are `SamusGrapple`, `SamusXray`, `SamusVisual`, `SamusFlare` and `SamusSuitLight`. A
-movement rule the cartridge has not, which a mod may switch on, is a `Decision`. What other things ask of her and could ask
-of no other player goes by an interface named for the question (`IGrapples`, `ICanBeSeized`, `IDrained`), never by her
-class.
+movement rule the cartridge has not, which a mod may switch on, is one of `SamusRulesData`'s.
 
 **The Spacetime Beam** is this game's own design, not the cartridge's memory corruption: it works in any room.
 
 ### Enemy (base)
 
-One scene per kind of enemy in `game/enemies/<name>/`, per boss in `game/bosses/<name>/`, and a definition for each enemy
-made from it.
+One scene per enemy in `game/enemies/<name>/`, per boss in `game/bosses/<name>/`.
 
 - **The base owns** health, reacting to a `Hit` by its `Reactions`, being hurt and flashing, statuses such as frozen,
   dying, dropping from its `DropTable`, contact damage, and being stepped by the room.
@@ -526,8 +518,7 @@ frozen enemy is one.
   `GameRandom`; if it did any of those it would be a projectile or an enemy.
 - `Remains` play out an enemy's death, then leave its drop.
 - **Places.** A room may keep a count of places for what its enemies launch and leave, and another for its objects, as the
-  cartridge does; with none free the thing is not made. An enemy may say its shots take none (`Enemy.ShotsTakePlaces`), as a
-  mod's enemies do: the count is the cartridge's, which had none of them.
+  cartridge does; with none free the thing is not made.
 
 ### Components
 
@@ -575,8 +566,7 @@ Nothing in this section affects play. A look reads gameplay state and is never r
 | `ScreenLayer`, `ScreenCover`, `ScreenFrame` | What is laid out on the standard screen wherever the display places it; a colour over the whole display; black about the standard screen. |
 | `ScreenFade`, `ScreenDarkness` | Fading the whole screen; how dark the screen beneath play is. |
 | `PixelFont`, `PixelText`, `TypedText` | Words in a font of pictures; typed a character at a time. |
-| `ShownMessage` (base), `BoxedMessage`, `MessageBox` | What shows a message while its mode runs; the engine's own, in a box; the box. |
-| `MessageLettering`, `WrittenMessage` | How a message is laid out; the words the game writes. |
+| `MessageBox`, `MessageLettering`, `WrittenMessage` | Showing a message; how it is laid out; the words the game writes. |
 | `MapView` | Drawing an `Area`'s map from what `Progress` says. |
 | `GameHud` (base), `ScreenControl` | What is shown over play; a control on the screen that holds actions while touched. |
 | `ChoiceList` | A list of lines with one marked. Does not act on a choice. |
@@ -604,21 +594,16 @@ in `game/pause/`, its HUD in `game/hud/`, and what each setting is in `game/sett
 | Type | Job | Does not |
 | --- | --- | --- |
 | `AudioDirector` | Playing the music and the sounds the session's `ISoundFlow` has started. | Affect gameplay by its timing. |
-| `InputSampler`, `IInputSource` | Producing one `InputSample` per update, of what the player does, from their devices or a recording. | Let anything else read devices, or say what is meant. |
-| `InputMapping` | The player's buttons for each input of a control scheme. | Know what an input is for. |
-| `ControlScheme` (base), `ControlSchemes` | Turning a scheme's inputs into the intents of one `GameInput`; reading the schemes in use beside each other. | Know anything of the game: what the player has, or where they are. |
+| `InputSampler` | Producing one `GameInput` per update from the player's devices and bindings, or from a recording. | Let anything else read devices. |
 
 **Content** (`engine/content/`)
 
 | Type | Job | Does not |
 | --- | --- | --- |
 | `ContentLibrary`, `AssetTree`, `PictureNames` | Turning a path into a texture, a sound, a layout or values, through the mods laid over the assets. | Read the ROM or reference the extractor. |
-| `InstalledMods` | The mods installed, their versions, their order and their options. | Lay its folders itself. |
-| `DataForm`, `ModFailure` | What the files at a path are written as, for the reference of what mods reach; what went wrong in a mod, and where. | Look for what is wrong: a file is read as it is needed. |
-| `OwnFiles` | The project's own data, beneath the assets. | Hold anything of the cartridge's. |
+| `InstalledMods` | The mods installed, their order and their options. | Lay its folders itself. |
 | `AssetsMaker` (base), `InstalledAssets`, `AssetsSetup`, `AssetsPreparation` | Making a game's assets from a file the player supplies, when they are missing or another version's. | Know what the file is: the game's maker does. |
 | `PlayerFiles` | Where the player's own files are kept: with the game, or on the device. | Hold the game's assets. |
-| `ChosenFolder`, `ChosenFolderScreen`, `SharedStorage` | On Android, the folder of the player's own that the saves, the mods and the options are kept in, so that uninstalling the game leaves them. | Hold the assets, which stay with the game. |
 
 **Assets.** Everything of this game that can live in an external file does. They come from the player's ROM, are never
 committed and never shipped. Producing them is the asset extractor's job and no part of the Godot project: a computer's
@@ -653,76 +638,20 @@ plain and named. The extractor and the game are compiled against one class for e
 error when they are built, not when a room loads. So when adding anything with numbers or words in it, make them properties
 of its values class; never add a second way of loading data, and never put a value in code.
 
-## 9. What mods are joined by
-
-The game's own things go through each of these, and a mod's the same way. What only a mod uses is questioned far harder than
-what the game does, and has a check that plays it, as the game being played does not.
-
-**Definition.** A data file that says what a thing is: its values, and the `scene` of the kind it is made from. A room
-places it, and code makes it, by the file's path and never by a scene, so a new file is a new thing. It may be `made_from`
-another, with only what differs written. The values an enemy, an item, a block or a weapon names its parts by are objects by
-name, not lists, so that a mod changes or adds one.
-
-**Placement.** What stands where in a room, each thing by name in the room's file. A thing is of a `PlacedKind` (what a room
-itself is made of) or is made from a definition; everything else given is a setting of its class.
-
-**Ability.** What a piece of equipment lets the player do, by name (`EquipmentAbilities`, `game/data/Abilities.cs`). What is
-each one's is data (`equipment.json`). Code and data ask for the ability (`Inventory.Can`), never for the equipment. The one
-question still asked of the equipment itself is whether it is owned or taken: what is shown on the pause screen, and what a
-story waits for.
-
-**Decision.** A rule of play that could go another way: a question by name, answered no unless data or a mod's code answers
-it (`Decision`, `DecisionAnswers`). The engine's are `PlayerDecisions`, the game's `game/data/Decisions.cs`. What asks knows
-both answers. A new rule a mod switches on is a decision asked where the rule is, and never a setting passed about, a virtual
-member added for it, or a test of which mod is on.
-
-**Moment.** A named point of the update at which something has happened (`Moment`), answered by rules of data (`MomentRule`),
-a room's own or the game's. The engine's are `RoomMoments`, the game's `game/data/StoryMoments.cs`.
-
-**Figure.** A number of the game so far that the words of a screen may write, by its name in braces (`game/data/Figures.cs`).
-A new one is a constant there. A screen gives them to the words it lays (`PlacedWords.Lay`, `GameText.Fill`).
-
-**Code.** A class that stands in for what a mod's code is (`[ModStandIn]`, `engine/mods/`): `ScriptedEnemy`, `ScriptedShot`,
-`ScriptedObject`, `ScriptedSequence`, `ScriptedState`, and in the game, whose menus they are part of, `ScriptedMode` and
-`ScriptedPage`. A control scheme's code (`SchemeCode`) is given and gives tables, which it calls through code of its own. Each is a thin class on its kind's base, and holds nothing of any one mod. Code plugs into the parts above
-and nowhere else: a definition names it, a room places it, a decision or a moment is answered by it.
-
-- **What code is offered** is a member of the thing's own class marked `[ForMods]`, or, where what there is does not cross as
-  it stands, a small private member beside it in `<Class>.ForMods.cs`. What it is asked for is a virtual member of the base
-  marked `[AsksMods]`. The comments of each, its summary and what it says of each thing
-  given and given back, are what the makers of mods read, and the build fails where one is missing.
-- Only numbers, true and false, text, places and things cross. A type that does not is not made to: the member is given
-  another shape.
-- `ModThings.Api` is one more with every change that code written before would not bear.
-
-**Why, and extending it.** Each part was first a thing the game did in its own way in many places: a switch over equipment, a
-list of scenes, a flag for a mod's rule. Named once and gone through by the game itself, it is kept working by the game being
-played. So a want of a mod's is met first by finding which of these the game should have gone through, and having it go
-through there, not by a hook beside them. A new part, a new kind of stand-in or a new moment needs a user, in the game or in a mod
-of `Mods/`, in the same change.
-
-## 10. Adding something
+## 9. Adding something
 
 Each recipe is everything that changes. If a recipe seems to need more, the thing is in the wrong type; go back to
 section 2.
 
 - **An enemy:** a folder under `game/enemies/`; a scene; a class deriving `Enemy`; its values class in the core; its data
-  file, written by the extractor, and its definition in `game/world/enemies/`, which names the scene. One that differs from
-  another only in values is a definition alone.
+  file, written by the extractor.
 - **A boss:** the same under `game/bosses/`, and a `BossEncounter` placed in its room.
 - **A projectile, pickup or effect:** settings on the base where they suffice; otherwise a scene and a class deriving the
   base. A shot one enemy fires is in that enemy's folder; one several fire is in `game/enemies/` itself.
 - **A weapon, item, liquid, pickup or hit kind:** a data file or a name, listed in the `GameDefinition`.
 - **A block:** a `BlockType` made from the block rules.
 - **A fixture:** existing room object kinds placed together, with settings. A new kind only by section 5's note.
-- **A room:** a file under `game/world/rooms/<area>/`, made in Godot's editor, and a `RoomSequence` in `game/rooms/<area>/` if
-  it has one of its own, listed in `RoomKinds`.
-- **A piece of equipment:** its abilities in `game/world/equipment.json`; a new ability is a constant in `Abilities` and is
-  asked for where it acts.
-- **A rule that may go another way:** a `Decision`, asked where the rule is.
-- **A data file of a new kind:** its class in the core, and a line in `DataForms` naming the class, or `[NotForMods]` with the reason.
-- **A way to play with the controls:** a class deriving `ControlScheme` in `game/schemes/`, or a mod's `controls/<name>.json` and
-  its code. What it asks for that nothing yet does is a new intent in `game/data/Actions.cs`, settled where it acts.
+- **A room:** a scene under `game/rooms/<area>/`, and a `RoomSequence` beside it if it has one.
 - **A Samus state:** a class deriving `PlayerState` in `game/samus/`.
 - **A mechanic any game would want:** in the engine first, as a property, state, setting or component of the type
   it belongs to, switched on by the game.
@@ -731,7 +660,7 @@ section 2.
   offers no such place, add the narrowest one first.
 - **A kind of thing this document does not list:** the above, and its entry here, in the same change.
 
-## 11. Where things go that are easy to misplace
+## 10. Where things go that are easy to misplace
 
 Most things are what they look like: a Waver is an `Enemy`, a save station a `Station`. These are the ones that are not, or
 that could have gone two ways.

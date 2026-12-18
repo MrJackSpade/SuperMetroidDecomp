@@ -61,10 +61,7 @@ a person describing the game to someone would never mention it. Add it here when
   (`Rebirth.Randomizer`). The game links them in.
 - It has three layers: `engine/` (a game engine with nothing of Super Metroid in it), `game/` (Super Metroid in
   code, built on the engine, including its compatibility layer) and `assets/` (Super Metroid's art, audio and room
-  layouts as plain, neutral, editable files). `engine/` never references `game/`. What is the project's own and yet data,
-  the rooms and what the definitions and equipment say, is in `game/world/`, laid out as the assets are, beneath them
-  (`OwnFiles`). The project's own pictures and sounds, those that are no part of the cartridge's, are kept with the asset
-  extractor (`Own/`, and `Shapes/` for the shapes it draws symbols from), which writes them into the assets with the rest.
+  layouts as plain, neutral, editable files). `engine/` never references `game/`.
 - [The type system](godot-types.md) gives the folder tree, every kind of type the game is made of, what each owns
   and manages, the rules for access and inheritance, and the questions that decide where a thing belongs. Work
   extends that system.
@@ -138,11 +135,6 @@ flowchart TD
   does.
 - Calls are ordinary synchronous calls with immediate effect. Something is deferred only when it really takes
   effect later, and then the place it is consumed is named. No event bus.
-- **Moments** are the one place something that happens is answered by what does not know of it (`Moment`, `MomentRule`,
-  #4978): a room entered, an enemy dead, an item taken, the player hurt, a cue reached. Each is a direct call where it
-  happens, and the rules of data that answer it act there and then, in their order, before anything else is played. There
-  is no queue, nothing subscribes while the game runs, and with no rule for it a moment costs one look. The game's own
-  things do not talk to each other by moments: they call each other's methods.
 - Only complete updates run. Gameplay never takes elapsed time, never interpolates its own positions and never
   skips a phase. When the host falls behind it runs whole updates to catch up, up to a cap.
 - Do not replace Godot's `MainLoop`, and do not move gameplay to a worker thread, unless a specific need is shown.
@@ -170,15 +162,6 @@ those updates (`PlayingMode.PlayBeneath`), on terms that say what it holds off m
 player's death, a save from it, the pause, a session service's taking over, the count of the play time), and hands over at once to whatever
 play names instead; on its own last update it may take that as its game has it (this game's pause, on the last
 update of each of its fades, as the cartridge's does).
-The game may show a message its own way (`GameDefinition.ShowsMessage`): it gives what shows it, a `ShownMessage`, which
-the message's mode opens, steps and closes by the same clock as the cartridge's box, so a message takes the same updates
-however it is shown. Where the game gives none the engine's own box shows it.
-
-A station asks the game whether the message that its work is done is shown (`GameDefinition.ShowsDoneMessage`), as the
-HUD may tell of it instead. Where it is not, a station that pauses the game afterwards waits a number of updates of its
-own first. What shows a station's work looks for the things at work in the room (`IShowsWork`); a station knows nothing
-of what shows it.
-
 A state that stops only some things while play goes on is the playing mode's answer to "what is stopped this
 update", which the room is given with the update's input.
 
@@ -313,77 +296,33 @@ switching on what another thing is, an interface is missing.
 
 ## Rooms and scenes
 
-- A room is its file (`game/world/rooms/<area>/<room>.room`, #4976): JSON that gives its own settings and, by name, each
-  thing that stands in it, by its kind or its definition, its place and its settings. `RoomBuilder` builds the room from it,
-  for the game and for Godot's editor alike. The tile layout is an asset the `Terrain` loads, shown in the editor but never
-  stored in the room (type system, "Assets").
-- Godot is the editor of rooms. The plugin `addons/rooms` has it open a room's file as a scene and save the scene as its
-  file (`engine/editor/`: `RoomFormatLoader`, `RoomFormatSaver`, `RoomWriter`), a file saved unchanged coming out byte for
-  byte as it was, and what a room's file cannot hold refused by name. It edits a mod's rooms the same way, the mod laid over
-  the game's, and saves what differs from them into the mod. No scene of a room is kept.
+- A room is a scene: its `Terrain`, placed entity instances, exits and its own settings. The tile layout is an
+  asset the `Terrain` loads, shown in the editor but never stored in the scene (type system, "Assets").
 - Scene node order is for the editor's convenience and never decides gameplay order. Where order matters it is
   stated explicitly in the room's data.
-- A room's file is authored content. Runtime changes (a destroyed block, an opened door) live in runtime state and never
-  edit it.
+- A scene is authored content. Runtime changes (a destroyed block, an opened door) live in runtime state and never
+  edit the shared scene resource.
 - A room change is one explicit operation with defined teardown, setup and activation points, carrying across what
   must carry across. Swapping scenes is not that operation by itself, and loading must not let extra updates run
   while it waits.
 - The engine never assumes this game's content: no fixed number of rooms, areas, enemies or items, and no list of
   them, in engine code. A room, enemy or item someone adds or changes works without touching the engine.
-- A room that differs by what has happened is still one room: placed things have a "present when" condition and
+- A room that differs by what has happened is still one scene: placed things have a "present when" condition and
   the room's settings have versions (type system, section 5).
 - How the rooms join, what lies where and where each room lies on the maps is the game's `WorldLayout`, of which the
-  rooms are the template (type system, "The world's layout"). Play asks the layout where an exit leads, what an item
-  is and which map a room is drawn on, never the room's file, so
-  that one game's world can be put together otherwise than another's while every room stays one file. Whatever a
+  scenes are the template (type system, "The world's layout"). Play asks the layout where an exit leads, what an item
+  is and which map a room is drawn on, never the scene, so
+  that one game's world can be put together otherwise than another's while every room stays one scene. Whatever a
   passage needs of the exit it arrives at before that room is made is the exit's own, read from the world's index;
   an exit says nothing of the room on its far side.
 
-**Why, and extending it.** A room in the editor is where people will spend their time, so
-it should read as the room: open it and see what is there. Hence one file per room, real nodes for placed things as it is
-opened, and runtime state kept out of it. The file and not the scene is what is kept because a mod is laid over it key by
-key, as over any data: it adds a thing, moves one or takes one away, and names nothing of Godot's. Anything new that belongs to a room is a node placed in it or a setting on
+**Why, and extending it.** A room scene is where people will spend their time in the editor, so
+it should read as the room: open it and see what is there. Hence one scene per room, real nodes for placed things,
+and runtime state kept out of the scene. Anything new that belongs to a room is a node placed in it or a setting on
 it; anything that changes while playing lives in the room's runtime state and is lost when the room is left unless
 it is remembered.
 
 ## Input
-
-What the player does becomes what they want in five layers, each of which knows only the one before it (#5088):
-
-| Layer | What it is | Where |
-| --- | --- | --- |
-| Hardware | Which keys, buttons, axes and fingers are down, and which went down since the last update. | `DeviceInputSource`, Godot's own state of a controller (`GodotPad`) |
-| Layout | Those as named buttons, whatever the controller: the layout the player made for it, its face buttons where they lie, its sticks as one push each. For a touch screen, where each control laid over play stands, and its size, as the player has them. | `ControllerInput`, `TouchLayout` |
-| Mapping | The player's buttons for each input of the control scheme. | `InputMapping`, `TouchScheme.InputsOf` |
-| Scheme | What those inputs ask for: the intents. | `ControlScheme`, run by `ControlSchemes` |
-| Consumer | Whatever reads the intents: play, the menus, the pause screen, messages. | `GameInput` |
-
-- **Nothing past the schemes knows a button.** Play and the menus read intents (`GameAction`) alone. Only a page that binds
-  buttons, or learns a controller, reads an earlier layer, and a screen shown while the game is not running.
-- **A control scheme** (`ControlScheme`) says which inputs it has, which is what the Mapping page lists, and once an update is
-  given what each is doing and answers intents. It keeps what state it needs and knows nothing of the game, so an intent is
-  a wish, and what comes of it is the consumer's to settle (`Samus.Settles`): whether she has the item, or is in the air.
-  One that answers an intent it does not hold (`GameInput.Answers`) says something too: ammunition a scheme can ready is put away
-  while it does not.
-- **Some intents say how she is played** (`Actions.Manners`), as that she runs unasked, and ask her for nothing themselves. Samus
-  takes note of them and they are not among what is held, so that they break no code of actions held together.
-- This game's own are CLASSIC, the cartridge's controls, and MODERN, for the player's buttons and for a touch screen
-  (`game/schemes/`); the rest are mods' (`ScriptedScheme`, section Mods). Each keeps buttons of its own
-  (`Options.SchemeBindings`), and begins on the player's for each input the game's own controls have too. CLASSIC is on the
-  controls of the cartridge's controller, which the cartridge's own page of buttons sets, and is what TAS SYNC, the demos and
-  the recorded movies are played by.
-- **The menus have a scheme of their own** (`GameDefinition.MenuScheme`), read beside the one of play. It answers each intent of
-  the menus the other has no input for, so a mod's may take its place. The screen a mod's failure is told on goes by the game's
-  own alone (`GameMode.IsOnGameControls`), and a scheme whose code fails is set aside with its mod.
-- The player moves and resizes the touch controls on a screen of their own (`TouchLayoutMode`, #5084), opened from the TOUCH
-  page's LAYOUT. It knows no scheme: whatever controls the one chosen lays, a mod's too, are moved there, and each the player
-  changed is kept as a setting of that scheme's (`TouchPlaceSetting`), from the corner its scheme places it from. One not changed
-  stands where its scheme says, and RESET TO DEFAULT there puts all of the scheme's back so. What a control gives is a share of
-  its size, so a stick's zones grow and shrink with it.
-- The touch controls' scheme is read beside the player's buttons' one, as play is played (`GameHud.WithTouchControls`), and
-  what both want is wanted.
-- A recording is of the schemes' inputs, so that one played again goes through the scheme again, and it carries the mods that
-  give schemes. A demo and a recorded movie hold intents, or the inputs of CLASSIC, and no choice of the player's reaches them.
 
 - Held buttons and presses are kept until the update that samples them, so a tap between two updates is not lost.
 - Input is sampled once per update. A rendered frame may contain several updates or none; rendering never consumes
@@ -402,8 +341,13 @@ What the player does becomes what they want in five layers, each of which knows 
 - The fingers on a touch screen are part of an update's input too (`GameInput.Touches`, #4814): the pixel of the
   display each stands in, and one that touched and let go between two updates is still given once. Recordings write
   them as they change.
-- The parts of the HUD the pointer presses are `ScreenControl`s: each presses its intents for the update the pointer is
-  pressed on it, and play is played with them (`GameHud.WithControlsHeld`).
+- The controls on the screen over play are `ScreenControl`s laid out by the HUD: each holds actions while a finger is
+  on it, and for the update the pointer is pressed on it, each newly pressed as a button's are; play is then played
+  with them (`GameHud.WithControlsHeld`). An action held only so is given by no button. The HUD's own parts are the
+  simplest (`AreaControl`); the controls laid over play on a touch screen are this game's (`TouchOverlay`). A control's
+  actions are asked for each time it is read, so they can follow play: MODERN's SHOT uses what is in Samus's hand as
+  an item's own button does (`ControlStyle.UsedBy`), the X-ray scope by the run it is held by, which MODERN has no
+  button for (#4858).
 - A finger is the pointer's too (#4836-#4838, #4844): let go soon and hardly moved, a tap, which presses where it let go
   (`Pointer.Tapped`); as it moves, a swipe a step the way it has moved most each time it has moved a step's length, an
   update at a time (`Pointer.Swiped`), which asks for the menus' direction that way (`GameInput.WasAsked`, which the menus
@@ -415,12 +359,12 @@ What the player does becomes what they want in five layers, each of which knows 
   player sees what they tapped before the menu acts; a click takes at once and does not flash.
 - Play the player does not play, a demo, shows no controls on the screen (`PlayingMode.PlayerPlays`,
   `GameHud.ShowsControls`).
-- With the touch controls' jump, as Samus spins toward a wall within reach she jumps off it, turned from it, with no press
-  of the way away to ready the spin (#4853): too hard on a touch screen. The scheme asks for it (`easy_wall_jump`), and
-  she says whether there is a wall. For 300 ms after, the way away is held for her in place of whatever is held across
-  (#4854), in the input she plays by (`Samus.Settles`), so a thumb still toward the wall does not steer her back into it. Not
-  while play is held to the cartridge's.
-- Turning to face a way without moving is an intent of its own (`GameAction.FaceLeft`, `FaceRight`, read as
+- With the touch controls shown, a fresh jump as Samus spins toward a wall within reach jumps off it, turned from it,
+  with no press of the way away to ready the spin (#4853): too hard on a touch screen. For 300 ms after, the
+  way away is held for her in place of whatever is held across (#4854), in the input she plays by
+  (`Samus.HeldAwayIn`, from `InputOfPlay`), so a thumb still toward the wall does not steer her back into it. Not
+  while play is held to the cartridge's, and with the touch controls off the wall jump is the cartridge's alone.
+- Turning to face a way without moving is an action of its own (`GameAction.FaceLeft`, `FaceRight`, read as
   `Player.FaceAsked`): standing or crouched, the player turns as a tap of that way turns them, and does not walk.
 - The system's arrow hides as a controller's button is pressed, and shows again as the mouse moves.
 
@@ -444,8 +388,6 @@ What the player does becomes what they want in five layers, each of which knows 
   once, which lasts minutes and took the most of making the assets on a handheld. A sound that shares layers with
   another is a list of its layers' files in place of its own file (`<name>.layers.json`), so a layer several sounds
   play is kept once: this game's versions of a sound for a set of music list the layers the set leaves as they were.
-- A sound of none of the cartridge's three libraries, which only a mod has, is heard at once on a channel of its own, over
-  whatever else is, and falls silent where the enemies' library is stopped (`CartridgeSounds`, `ISoundFlow.TakeSilenced`).
 - A sound may be asked for from something in the room (`ISoundSource`: an enemy, a shot, an effect, a pickup, remains,
   a room object, a block breaking), which goes with it to the sound started and is read by nothing of play. Where the
   game hears sounds by place (`GameDefinition.PlacesSounds`; this game's STEREO), the `AudioDirector` pans each channel
@@ -472,13 +414,6 @@ What the player does becomes what they want in five layers, each of which knows 
   Godot shaders and layers that implement what the effect needs. Plain sprite stacking is used only where it gives
   the right picture.
 - **Pixels.** Textures are sampled unfiltered, with atlas padding where needed. Nothing is scaled down.
-- **The HUD's styles.** CLASSIC is the cartridge's strip, as the cartridge draws it. FLOATING and VISOR have no strip and
-  draw the HUD over the room, from copies of the strip's pictures made for that, so that what changes CLASSIC's pictures
-  changes CLASSIC alone. With VISOR the HUD is light on Samus's visor: the visor (`VisorHud`) is a part the HUD makes as
-  the style is chosen and lets go as it is left, and what is drawn on it, with the item messages' band, the game over page
-  and the warning at Ceres, shares one set of rules for the glass (`VisorOptics`). With REDUCED MOTION on nothing of it
-  moves or flickers. While play is held to the cartridge's (`CartridgePlay.Holds`) every style takes the same updates. Extending it: a new thing shown on the visor is lit by a
-  `VisorGlass` as a list of parts; what a style draws, and where, is in `hud/styles.json`, not in code.
 - **Shaders before play.** Godot compiles a shader, in each of the ways it is drawn, the first time it is drawn,
   and a frame that compiled one was held up. So the game draws every shader it uses once, out of sight, before play
   (`ShaderSetup`, #4951), showing how far it has come as a bar, once the renderer is settled and before the session
@@ -615,19 +550,15 @@ placed from the `ShownView` and fills the display, not the standard screen.
   build and the capture scenes read their assets from that folder in place of the project's or the installed one
   (`ContentLibrary.FolderArgument`, `ContentLibrary.ProjectFolder`), so assets made from another ROM, or edited, are
   tried without being copied over those; an exported game makes nothing into a folder named so, and a folder that is
-  not there fails the start. Started with `--mod=<folder>` in the same way, the game is played with the mod in that folder
-  for that run alone, read where it lies and never installed (`InstalledMods.PlayWith`, #5073).
+  not there fails the start.
 - Mods (#4860) are archives of files laid out as the assets are, with a manifest (`mod.json`), installed into the
-  game's own folder (`mods`, beside `assets`, `Engine.Content.InstalledMods`, `PlayerFiles.PathOfPlay`), never into
+  game's own folder (`mods`, beside `assets`, `Engine.Content.InstalledMods`, `PlayerFiles.PathWithGame`), never into
   the assets, which updates make again, each copy of the game with its own; they are
   found, installed, switched, ordered, updated and uninstalled only through the title's MODS page
   (`Game.Menus.ModsMode`): from a file, or from a GitHub repository's `Mods` folder, the project's own always among them
-  and the player's added (`Game.Menus.ModRepository`,
+  and the player's added, each file checked against the git hash GitHub gives of it (`Game.Menus.ModRepository`,
   `GitHub`); a repository's version manifest gives each version of a mod the game versions it is made for, a range as
-  NuGet writes one (`NuGetVersion`, `VersionRange`), and a mod is offered at its newest version for the running game. One
-  installed whose folder or manifest is missing or wrong is kept in the list unread, with why (`InstalledMod.Unread`,
-  #5113): the game starts without it and tells of it on the screen of a mod's failure, as of one that lacks what it
-  needs. The
+  NuGet writes one (`NuGetVersion`, `VersionRange`), and a mod is offered at its newest version for the running game. The
   folders of the mods switched on are laid over the assets, the first over the rest (`ContentLibrary.LayOver`): a file
   is read from the first that holds it; a data file key by key, the first to give a key giving its value, a key none
   gives the assets', and a key given as `null` null (`Rebirth.Json.JsonLayers`: a missing key cascades, and an
@@ -636,7 +567,7 @@ placed from the `ShownView` and fills the display, not the standard screen.
   are laid (`Engine.Content.AssetTree`, #4883): the one file every path reads, and every data file's values laid key by
   key, are worked out then and held, and nothing is looked for on the disk to know what a path reads while the game
   runs; a library reads the tree as it was when made. The session lays them before anything is read (`GameSession.LayMods`), and again whenever the mods or TAS SYNC
-  change; while play is held to the game's own, what changes play is not laid: a mod's
+  change (`ShownSettings.Apply`); while play is held to the game's own, what changes play is not laid: a mod's
   own files, and each of its options, are judged apart, and a part with any file the game does not name as look or sound
   alone (`GameDefinition.IsLookOrSound`) is left out. A check, a recording played and a capture play
   with no mods (`InstalledMods.None`). Music packs (`music/<piece>.pcm`, `.wav`), RetroArch shader packs
@@ -646,36 +577,14 @@ placed from the `ShownView` and fills the display, not the standard screen.
   #4884, #4885), and an MSU-1 music pack, as a zip or a folder of numbered tracks, into one whose tracks lie under the
   pieces' names (`MusicPackImport`, #4873). A mod the
   game makes is named for what it was made of (`InstalledMods.MadeManifest`).
-- A failure of a mod, as the mods are laid or in play, is a `ModFailure`: the mod, the file, the line and what is wrong. It
-  is caught in one place, `GameSession.Step`, which hands play to the game's screen for it (`ModFailureMode`) and goes on
-  with nothing of the game it stopped. Every other exception still ends the program.
-- A saved game holds nothing of mods. Every game is played with them as the MODS page has them, on or off, with their options
-  as they are there, at the version installed; TAS SYNC sets aside what changes play in every game. A recording names the
-  mods it was made with (`RecordedMod`), and is played with those alone.
-- A mod's code is Luau, run by `core/Rebirth.Scripting` and linked into the game ahead of time. Only numbers, true and
-  false, text and handles cross between the two, so that another language could stand behind the same boundary, and no
-  exception crosses either way. Each folder laid has its own instance (`ModCode`), with no files, network, clock or
-  chance but the game's. What the game offers code and asks of it is marked on the game's own classes (`ModKind`, `ForMods`,
-  `AsksMods`), and `core/Rebirth.Mods.Generator` writes the bindings, the stand-ins' forwarding and the documents from the
-  marks. Every build writes the documents (`docs/mod-api`, #5074), of the data a mod gives as of its code, and fails on anything a
-  mod reaches that has no comment, and on a data class or a list of names that is neither told of nor says why not (`[NotForMods]`). Nothing stops code that goes on without end but the player, who is told of it
-  (`HungScript`).
 - What a player would take with the game is kept with it: the saves, the mods and the options (`saves`, `mods`,
   `options.json`) lie in the game's own folder, beside `assets` (`ContentLibrary.GameFolder`), each copy of the game with
   its own, so that the folder moved or copied takes them along (#4860, #4791). Where earlier versions kept them on the
   device the game takes them in as it starts (`PlayerFiles.TakeIntoGame`): the saves and the mods in place of any there,
-  the options where it has none. On Android, which deletes that folder as the game is uninstalled, the player may choose
-  another, of their own, for all three (#5091, `ChosenFolder`, `PlayerFiles.PathOfPlay`): the game asks before
-  anything of them is opened (`ChosenFolderScreen`), just before the title, once the assets are made and the shaders drawn
-  (#5169), the first time it starts, when the player asks from the options, and
-  when the folder chosen cannot be reached, and moves what it has into the folder picked. Where that holds the game's
-  saves, mods or options already, the player says which to go on with, and the others are kept there under another name; a
-  folder with another program's `saves`, `mods` or `options.json` in it is left alone and not taken. The choice is recorded in the game's own
-  folder, so that a game installed again asks again and finds what is in the folder. The game uses it by its path, which
-  needs Android's permission to access all files (`SharedStorage`). What is the device's alone (recordings, the tester's assists, the filters the device
+  the options where it has none. What is the device's alone (recordings, the tester's assists, the filters the device
   cannot draw, Godot's logs and compiled shaders) stays in Godot's user folder. Both are named in one place
-  (`Engine.Core.PlayerFiles`): a new kind of the player's file is put with the saves, the mods and the options through
-  `PathOfPlay` or on the device through `PathOf`, never by `user://`. Started by RecompLauncher, which names a data folder in
+  (`Engine.Core.PlayerFiles`): a new kind of the player's file is put with the game through `PathWithGame` or on the
+  device through `PathOf`, never by `user://`. Started by RecompLauncher, which names a data folder in
   `RECOMPLAUNCHER_DATA` and moves, backs up and uninstalls the game with it (#4669), the game keeps all of it there and
   nothing beside itself (#4971). The renderer's file is not the player's but Godot's, made from the player's RENDERER,
   which is kept with the options: Godot reads its renderer as it starts, before the game runs, from the settings beside
@@ -751,7 +660,8 @@ freely for the look; they are only off limits as a clock or as a source of gamep
   ran it says so. A check runs whole in one process, in turn, unless it plays many cases and says so
   (`[Check(SplitsCases = true)]`): then every process runs it and plays the cases `CheckShard.Takes` gives it, as the
   glitch checks' capture runner does; one that says so and never asks fails. Cases restarted one after another in one
-  play are played together by one process (`CheckShard.TakesWhole`).
+  play are played together by one process (`CheckShard.TakesWhole`). A game started many times in one process checks
+  its rooms' remembered names once for a content library (`GameDefinition.CheckRememberedNames`).
 - Engine checks use only the engine's own stand-in content, so they pass with `game/` and `assets/` deleted.
   The stand-ins are in `engine/tests/`: `StandInRoom` (terrain, collision and a mover), `StandInWorld` (a session,
   a player and one room, stepped directly), `StandInGame` (two rooms played through the loop and the engine's
@@ -785,11 +695,10 @@ asset extractor is changed to write it in the same change. That is the one place
 code: the extractor's output, and whatever small change lets the extractor read a value it needs.
 The extractor reads the old code's definitions, and of the old code only what it reaches is kept; the rest is in
 the repository's history. A value typed where it could have been read from the old code is
-not a defect, so long as it is right. The rooms were written once from the old room definitions, and their files are the
-source since (#4976); what the movie checks and the map maker still need of those definitions is kept in
-`tools/movie-trace/legacy-definitions.json`, as `cartridge-tables.json` beside it keeps the cartridge's tables. Of the old
-code, the text checks in `tools/godot-rooms` read the names of its sounds, music and messages, and its constants
-(`check_value_kinds.py`).
+not a defect, so long as it is right. The room generator (`tools/godot-rooms`) does not read the old code: what it
+took from the old room definitions is kept in `legacy-definitions.json` beside it, as they read when it was frozen
+(#4764), as `tools/movie-trace/cartridge-tables.json` keeps the cartridge's tables. Of the old code, the text checks
+beside it read the names of its sounds, music and messages, and its constants (`check_value_kinds.py`).
 
 **Why, and extending it.** The order is: prove the risky ideas, then build each engine system before the game
 things that use it, working outward from the player. That way every piece of Super Metroid lands on an engine part
@@ -813,8 +722,7 @@ the engine part; do not work around it in the game.
 ## Checking parity
 
 The recorded movies are played through the game from their inputs (`godot/movie.ps1`) and compared with the cartridge on
-observable results, update by update ([SMV gameplay parity](smv-gameplay-parity.md)). What plays or renders one begins the
-game as a movie (`SuperMetroid.PlaysMovie`), held to the cartridge's play by that and not by the player's TAS SYNC. Each must agree
+observable results, update by update ([SMV gameplay parity](smv-gameplay-parity.md)). Each must agree
 to its end: they are what parity is judged by. A mismatch is investigated from the observable that differs; the fix is
 in the new design, not a step back toward the original's structure.
 

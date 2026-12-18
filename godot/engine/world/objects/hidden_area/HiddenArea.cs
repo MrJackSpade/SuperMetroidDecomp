@@ -34,9 +34,9 @@ public partial class HiddenArea : RoomObject
     public Godot.Collections.Array<Rect2I> Reveals { get; set; } = [];
 
     /// <summary>
-    /// What reveals it wherever the player is: true as the room is entered, the Climb's escape route, revealed from Mother
-    /// Brain's defeat on, so that it is there already as Samus comes to it in the escape (#4617); or come true as the room
-    /// is played, what lies above Spore Spawn, revealed as it is beaten (#5189). None for one revealed by its places alone.
+    /// What reveals it, if true as the room is entered, wherever the player arrives: the Climb's escape route, revealed
+    /// from Mother Brain's defeat on, so that it is there already as Samus comes to it in the escape (#4617). None for
+    /// one revealed by its places alone.
     /// </summary>
     [Export]
     public Condition? RevealedWhen { get; set; }
@@ -60,6 +60,9 @@ public partial class HiddenArea : RoomObject
     /// </summary>
     [Export]
     public Rect2I CoverFrom { get; set; }
+
+    /// <inheritdoc/>
+    public override bool MustBeRemembered => true;
 
     /// <summary>The picture it covers with; null for black.</summary>
     private Texture2D? _coverPicture;
@@ -90,7 +93,7 @@ public partial class HiddenArea : RoomObject
             return;
         if (IsRemembered)
             _cover = Math.Max(0, _cover - 1f / FadeUpdates);
-        else if (PlayerIsInAReveal() || RevealedWhen?.IsTrue(Room) == true)
+        else if (PlayerIsInAReveal())
             Remember();
         QueueRedraw();
     }

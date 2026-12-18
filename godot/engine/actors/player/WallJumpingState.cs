@@ -11,9 +11,6 @@ namespace Engine.Actors;
 /// </summary>
 public sealed class WallJumpingState : PlayerState
 {
-    /// <inheritdoc/>
-    public override bool MayLandStill(Player owner) => true;
-
     /// <summary>A throw that goes on carrying the player in this state carries them by the move values the state itself steers by.</summary>
     public override string? MovesWhenThrown => WallJumpingMoves;
 
@@ -39,7 +36,7 @@ public sealed class WallJumpingState : PlayerState
     {
         JumpingState.CutShort(owner);
         owner.StepDash(building: false);
-        if (!owner.Decides(PlayerDecisions.WallJumpSteered))
+        if (owner.WallJumpGoesOnUnsteered)
         {
             // A wall jump gains speed across whether or not a direction is held.
             owner.SteerInAir(owner.Moves(WallJumpingMoves));

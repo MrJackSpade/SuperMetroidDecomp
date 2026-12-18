@@ -58,7 +58,6 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     [Export]
     public int PushKnockbackUpdates { get; set; } = 5;
 
-    /// <summary>The music of the fight, by name.</summary>
     [Export]
     public string FightMusic { get; set; } = "";
 
@@ -200,9 +199,9 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     public PixelPosition HeadPosition { get; internal set; }
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _contacts.Clear();
         foreach ((string part, List<EdgesData> rects) in Values.Contacts)
             _contacts[part] = [.. rects.Select(rect => new Contact(rect.Left, rect.Top, rect.Right, rect.Bottom))];
@@ -397,7 +396,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
 
         if (IsDead)
             return;
-        PushSamusAway(samus);
+        PushSamusAway((Samus)samus);
         StepFallingTubes();
         _headToPlace = true;
     }
@@ -681,7 +680,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     }
 
     /// <summary>Pushes Samus away from whichever part of her she has walked into, and hurts her if she is past the body's front.</summary>
-    private void PushSamusAway(Player samus)
+    private void PushSamusAway(Samus samus)
     {
         if (BodyTouches && Pushes(samus, "body", Position))
             return;
@@ -696,7 +695,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
         }
     }
 
-    private bool Pushes(Player samus, string part, PixelPosition origin)
+    private bool Pushes(Samus samus, string part, PixelPosition origin)
     {
         if (!_contacts.TryGetValue(part, out List<Contact>? rects))
             throw new InvalidOperationException($"Mother Brain's data gives no contact for her {part}.");
@@ -715,7 +714,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
             // the cartridge tests for her here itself and takes the energy without asking.
             bool hurts = Position.X.Whole + 24 < samus.Position.X.Whole;
             var hit = new Hit(hurts ? Values.ContactDamage : 0, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this };
-            HitResult landed = hurts ? ((ITakesHitsRegardless)samus).TakeHitRegardless(hit) : samus.TakeHit(hit, samus.Hurtbox);
+            HitResult landed = hurts ? samus.TakeHitRegardless(hit) : samus.TakeHit(hit, samus.Hurtbox);
 
             // A push she is unhittable against still knocks her back afresh and makes her unhittable again, as the
             // cartridge's push asks for its knockback outright on every touch.

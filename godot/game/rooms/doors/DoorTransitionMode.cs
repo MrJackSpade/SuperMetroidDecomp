@@ -55,11 +55,8 @@ public partial class DoorTransitionMode : GameMode
         FadingIn,
     }
 
-    /// <summary>The file of the pace of every door's passage (<see cref="Rebirth.Values.DoorPassageData"/>).</summary>
-    private const string PassageFile = "rooms/door_passage.json";
-
-    /// <summary>The cartridge's move of the view on each update of the scroll, in pixels, which each door's step for Samus is written for.</summary>
-    private const int CartridgeViewStep = 4;
+    /// <summary>The last of a fade's counted steps that moves its colours; the step after ends it.</summary>
+    private const int FadeLastStep = 13;
 
     /// <summary>How many updates an elevator going down rides on before its door's passage begins.</summary>
     private const int ElevatorDownWaitUpdates = 48;
@@ -67,8 +64,8 @@ public partial class DoorTransitionMode : GameMode
     /// <summary>How many updates pass while the next room is taken to be setting up.</summary>
     private const int SetupWaitUpdates = 2;
 
-    /// <summary>How far down the scroll carries the view through a door up or down: the play area's height below the HUD.</summary>
-    private const int ScrollDown = 224;
+    /// <summary>How far the view moves on each update of the scroll, in pixels.</summary>
+    private const int ViewStep = 4;
 
     /// <summary>How far below the next room's screen an upward door's scroll leaves the view.</summary>
     private const int UpwardViewSnap = 32;
@@ -84,12 +81,6 @@ public partial class DoorTransitionMode : GameMode
     private readonly Door.Way _way;
     private readonly Vector2I _toScreen;
     private readonly Pixels _samusStep;
-
-    /// <summary>How far the view moves on each update of the scroll, in pixels (<see cref="Rebirth.Values.DoorPassageData.ScrollStep"/>).</summary>
-    private readonly int _viewStep;
-
-    /// <summary>The last of a fade's counted steps that moves its colours, one past its parts; the step after ends it.</summary>
-    private readonly int _fadeLastStep;
     private ScreenFade? _fade;
     private Stage _stage = Stage.Entering;
     private int _fadeSteps;
@@ -140,20 +131,7 @@ public partial class DoorTransitionMode : GameMode
         _toScreen = new Vector2I(arrival.ArrivalPoint.X.Whole / Camera.Screen, arrival.ArrivalPoint.Y.Whole / Camera.Screen);
         _showsTilesThrough = door.ShowsTilesThrough && arrival.ShowsTilesThrough;
         _exchangesExploredMaps = door.ExchangesExploredMaps;
-
-        // The passage's pace is the same for every door. Samus is carried through at the door's own step, written for
-        // the cartridge's scroll: a quicker scroll carries her that much farther an update, her step
-        // taken in 256ths of a pixel as the cartridge holds it ($82:DE50).
-        var pace = new Rebirth.Values.DoorPassageData();
-        session.Content.ReadData(PassageFile, pace.Deserialize);
-        if (pace.ScrollStep <= 0 || 32 % pace.ScrollStep != 0)
-            throw new ContentException(PassageFile, $"gives a scroll step of {pace.ScrollStep} pixels: a step divides 32, so that steps fill a screen.");
-        if (pace.FadeParts <= 0)
-            throw new ContentException(PassageFile, $"gives a fade of {pace.FadeParts} parts: a fade has at least one.");
-        _viewStep = pace.ScrollStep;
-        _fadeLastStep = pace.FadeParts + 1;
-        Pixels step = Pixels.FromNumber(arrival.SamusStep).Share(_viewStep, CartridgeViewStep);
-        _samusStep = Pixels.FromParts(step.Whole, step.Fraction & ~0xFF);
+        _samusStep = Pixels.FromNumber(arrival.SamusStep);
 
         // A world of MAP clamps her place within her screen arriving through a sand entry, as Map Rando does: through a
         // sand fall joined to another room's than the cartridge's she came out in the rock beside East Sand Hole's sand
@@ -178,17 +156,17 @@ public partial class DoorTransitionMode : GameMode
     {
         _fade = new ScreenFade { Name = "Fade" };
         AddChild(_fade);
-        _fade.Cover(0, _fadeLastStep);
+        _fade.Cover(0, FadeLastStep);
 
         // The display stays where it stood in the room left until the scroll carries it to the next.
         ShownView shown = Session.Shown;
         _fromShift = shown.Shift;
         shown.Hold(_fromShift);
 
-        // What stays lit is drawn over the cover, in the part of the display below the HUD's strip, where it has one.
+        // What stays lit is drawn over the cover, in the part of the display below the HUD's strip.
         var lit = new ScreenLayer { Name = "Lit", Layer = _fade.Layer + 1 };
         AddChild(lit);
-        int strip = (_playing.Hud as Hud)?.CoveredRows ?? 0;
+        int strip = (_playing.Hud as Hud)?.StripHeight ?? 0;
         _litArea = new Control
         {
             Name = "Play", Position = new Vector2(-shown.Margin.X, strip - shown.Margin.Y), Size = new Vector2(shown.Size.X, shown.Size.Y - strip),
@@ -228,10 +206,10 @@ public partial class DoorTransitionMode : GameMode
     /// </summary>
     private Vector2I KeptScreenOffset => _way switch
     {
-        Door.Way.Right => new Vector2I(-_viewStep, 0),
-        Door.Way.Left => new Vector2I(_viewStep, 0),
+        Door.Way.Right => new Vector2I(-4, 0),
+        Door.Way.Left => new Vector2I(4, 0),
         Door.Way.Down => new Vector2I(0, -1),
-        Door.Way.Up => new Vector2I(0, _viewStep + 1),
+        Door.Way.Up => new Vector2I(0, 5),
         _ => throw new InvalidOperationException($"Undefined way {_way} through a door."),
     };
 
@@ -406,12 +384,12 @@ public partial class DoorTransitionMode : GameMode
                 room.OpenUpdate(movesLiquid: true, opensProjectiles: false);
                 if (TakeFadeStep(out int moved))
                 {
-                    fade.Cover(_fadeLastStep, _fadeLastStep);
+                    fade.Cover(FadeLastStep, FadeLastStep);
                     _stage = Stage.BeginningDisplay;
                 }
                 else
                 {
-                    fade.Cover(moved, _fadeLastStep);
+                    fade.Cover(moved, FadeLastStep);
                     room.StepForTransition(enemies: true);
                     samus.CountHeldWhileShown(input);
                 }
@@ -486,7 +464,7 @@ public partial class DoorTransitionMode : GameMode
                 // VARIA's fast doors (#3025) take the scroll's step twice an update, once if the first ends it.
                 Scroll(samus);
                 bool scrolled = --_scrollLeft == 0;
-                if (!scrolled && DoublesScroll)
+                if (!scrolled && FastDoors)
                 {
                     Scroll(samus);
                     scrolled = --_scrollLeft == 0;
@@ -571,7 +549,7 @@ public partial class DoorTransitionMode : GameMode
                 samus.CountHeldWhileShown(input);
                 if (TakeFadeStep(out int shown))
                 {
-                    fade.Cover(0, _fadeLastStep);
+                    fade.Cover(0, FadeLastStep);
 
                     // The view takes her to have stood where the scroll last put her, so it follows the alignment
                     // and the nudge as moves of hers on the first update of play.
@@ -586,7 +564,7 @@ public partial class DoorTransitionMode : GameMode
                     return _playing;
                 }
 
-                fade.Cover(_fadeLastStep - shown, _fadeLastStep);
+                fade.Cover(FadeLastStep - shown, FadeLastStep);
                 break;
 
             default:
@@ -605,8 +583,8 @@ public partial class DoorTransitionMode : GameMode
     /// <returns>Whether the fade ended on this update, moving nothing.</returns>
     private bool TakeFadeStep(out int moved)
     {
-        moved = Math.Min(_fadeSteps, _fadeLastStep);
-        if (Session.Service<SharedFadeCount>().TakeStep(_fadeLastStep))
+        moved = Math.Min(_fadeSteps, FadeLastStep);
+        if (Session.Service<SharedFadeCount>().TakeStep(FadeLastStep))
         {
             _fadeSteps = 0;
             return true;
@@ -644,50 +622,35 @@ public partial class DoorTransitionMode : GameMode
     /// </summary>
     private bool FastDoors => Game.Settings.CartridgePlay.Allows(Session, Game.Settings.PlayerSettings.FastDoors);
 
-    /// <summary>
-    /// Whether the scroll's step is taken twice an update: by VARIA's fast doors, over the cartridge's own pace alone.
-    /// VARIA's patch doubles the cartridge's scroll of four pixels; a passage given a pace of its own keeps that pace,
-    /// so the two never make together a scroll neither makes.
-    /// </summary>
-    private bool DoublesScroll => FastDoors && _viewStep == CartridgeViewStep;
-
     /// <summary>Where the view comes to rest in the next room: on the screen Samus arrives in, a little lower for a door going up.</summary>
     private Vector2I RestingView => new(_toScreen.X * Camera.Screen, _toScreen.Y * Camera.Screen + (_way == Door.Way.Up ? UpwardViewSnap : 0));
 
     /// <summary>Where the view stands as the next room's scroll is set up, from the screen the door leads to.</summary>
-    /// <remarks>
-    /// The cartridge sets the scroll up a screen back across, the play area's height back down, and a screen and a pixel
-    /// less back up, and takes the first step there across and up ($80:AD4A to $80:ADC8).
-    /// </remarks>
     private Vector2I SetupView => new Vector2I(_toScreen.X * Camera.Screen, _toScreen.Y * Camera.Screen) + _way switch
     {
-        Door.Way.Right => new Vector2I(-(Camera.Screen - _viewStep), 0),
-        Door.Way.Left => new Vector2I(Camera.Screen - _viewStep, 0),
-        Door.Way.Down => new Vector2I(0, -ScrollDown),
-        Door.Way.Up => new Vector2I(0, Camera.Screen - 1 - _viewStep),
+        Door.Way.Right => new Vector2I(-252, 0),
+        Door.Way.Left => new Vector2I(252, 0),
+        Door.Way.Down => new Vector2I(0, -224),
+        Door.Way.Up => new Vector2I(0, 251),
         _ => throw new InvalidOperationException($"Undefined way {_way} through a door."),
     };
 
-    /// <summary>
-    /// How many steps the scroll takes, the two of the update that loads the room among them: as many as cover a screen
-    /// across or the play area down, but the one taken as the scroll is set up across and up. At the cartridge's four
-    /// pixels, 63, 56 and 55 ($80:AEB6, $80:AF7D, $80:B02A).
-    /// </summary>
+    /// <summary>How many steps the scroll takes, the two of the update that loads the room among them.</summary>
     private int MovingUpdates => _way switch
     {
-        Door.Way.Right or Door.Way.Left => Camera.Screen / _viewStep - 1,
-        Door.Way.Down => ScrollDown / _viewStep,
-        Door.Way.Up => ScrollDown / _viewStep - 1,
+        Door.Way.Right or Door.Way.Left => 63,
+        Door.Way.Down => 56,
+        Door.Way.Up => 55,
         _ => throw new InvalidOperationException($"Undefined way {_way} through a door."),
     };
 
     /// <summary>One update's move of the view along the door's way.</summary>
     private Vector2I ViewStepAlong => _way switch
     {
-        Door.Way.Right => new Vector2I(_viewStep, 0),
-        Door.Way.Left => new Vector2I(-_viewStep, 0),
-        Door.Way.Down => new Vector2I(0, _viewStep),
-        Door.Way.Up => new Vector2I(0, -_viewStep),
+        Door.Way.Right => new Vector2I(ViewStep, 0),
+        Door.Way.Left => new Vector2I(-ViewStep, 0),
+        Door.Way.Down => new Vector2I(0, ViewStep),
+        Door.Way.Up => new Vector2I(0, -ViewStep),
         _ => throw new InvalidOperationException($"Undefined way {_way} through a door."),
     };
 

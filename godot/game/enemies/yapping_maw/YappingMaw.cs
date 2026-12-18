@@ -91,9 +91,9 @@ public partial class YappingMaw : Enemy
     private TimelinePlayer? _root;
 
     /// <inheritdoc/>
-    protected override void ReadValues(ContentLibrary content)
+    protected override void ReadValues()
     {
-        base.ReadValues(content);
+        base.ReadValues();
         _heldOffsets.Clear();
         foreach ((string way, Point offset) in Values.HeldOffsets)
             _heldOffsets[way] = PixelOffset.FromWhole(offset.X, offset.Y);
@@ -370,8 +370,8 @@ public partial class YappingMaw : Enemy
         // Each placing has a grapple line she has out drop her, which on her next update stands her where she is
         // within its hold, as the cartridge's sets the line to its dropped step; and it holds the view to following her
         // by twelve pixels and one more.
-        if (samus is IGrapples { LineIsOut: true } held)
-            held.DropFromLine();
+        if (samus is Samus { Grapple: { IsOut: true } line } held)
+            line.Drop(held);
         Samus.CapViewOfHeld(samus);
     }
 

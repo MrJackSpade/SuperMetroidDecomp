@@ -38,7 +38,8 @@ jobs:
       cancel-in-progress: false
     env:
       ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue }}
-      EVENT_ACTION: ${{ github.event.action || 'manual' }}
+      # A deleted comment's event is "deleted" too: only the issue's own deletion deletes the copy.
+      ISSUE_DELETED: ${{ github.event_name == 'issues' && github.event.action == 'deleted' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -85,7 +86,7 @@ jobs:
 
 
           record = Path("state/issues") / f"{number}.json"
-          if os.environ["EVENT_ACTION"] == "deleted":
+          if os.environ["ISSUE_DELETED"] == "true":
               # Only GraphQL deletes an issue, by its node ID.
               if record.exists():
                   private = json.loads(record.read_text())["private"]

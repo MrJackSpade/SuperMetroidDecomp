@@ -45,6 +45,8 @@ jobs:
           # Only a pushed tag is a release; anything else builds as v0.0.0-ci.<run>.
           RELEASE_EVENT: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) && 'push' || 'build' }}
           RELEASE_RUN: ${{ github.run_number }}
+          # Above every code the private repository released, from which this one's releases moved (docs/releases.md).
+          RELEASE_CODE_BASE: ${{ vars.RELEASE_CODE_BASE }}
         run: python tools/release.py version
       - run: python -m unittest discover -s tests -p 'test_release.py'
 

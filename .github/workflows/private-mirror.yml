@@ -1,0 +1,159 @@
+name: Private mirror
+
+# Mirrors each issue of this repository into the private one the project is worked on in,
+# MrJackSpade/SuperMetroidDecomp-Private, and nothing back. Each run reconciles the whole issue: the private copy's title,
+# its body (this issue, as MrJackSpade/SuperMetroidDecomp#N, then its text), whether it is open or closed, and one comment for each of this
+# issue's, made, changed or removed as it is here. An issue deleted here has its copy deleted. The private repository's own comments on the copy are left alone. An
+# issue opened before this workflow is copied at its next event, or by a manual run.
+#
+# GitHub numbers the copy itself. Which private issue copies which is committed to the private-mirror branch; each
+# mirrored comment carries its own comment's ID, hidden, at its end.
+#
+# The token, PRIVATE_ISSUES_TOKEN, is a fine-grained personal access token with read and write of the private
+# repository's issues and nothing else.
+on:
+  issues:
+    types: [opened, edited, closed, reopened, deleted]
+  issue_comment:
+    types: [created, edited, deleted]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: 'Issue number to mirror'
+        required: true
+
+permissions:
+  contents: write
+  issues: read
+
+jobs:
+  mirror:
+    # issue_comment also fires for pull request comments; only issues are mirrored.
+    if: ${{ !github.event.issue.pull_request }}
+    runs-on: ubuntu-24.04
+    environment: restricted
+    # Runs for one issue wait for each other. One that a newer one replaces is not lost: each reconciles the whole issue.
+    concurrency:
+      group: private-mirror-${{ github.event.issue.number || inputs.issue }}
+      cancel-in-progress: false
+    env:
+      ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue }}
+      # A deleted comment's event is "deleted" too: only the issue's own deletion deletes the copy.
+      ISSUE_DELETED: ${{ github.event_name == 'issues' && github.event.action == 'deleted' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: private-mirror
+          path: state
+      - name: Mirror the issue into the private repository
+        env:
+          PUBLIC_TOKEN: ${{ github.token }}
+          PRIVATE_TOKEN: ${{ secrets.PRIVATE_ISSUES_TOKEN }}
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          import os
+          import re
+          import urllib.request
+          from pathlib import Path
+
+          PRIVATE = "MrJackSpade/SuperMetroidDecomp-Private"
+          PUBLIC = os.environ["GITHUB_REPOSITORY"]
+          MARK = re.compile(r"<!-- public-comment: (\d+) -->\s*$")
+          number = int(os.environ["ISSUE_NUMBER"])
+          public_token, private_token = os.environ["PUBLIC_TOKEN"], os.environ["PRIVATE_TOKEN"]
+
+
+          def api(method, path, token, payload=None):
+              request = urllib.request.Request(
+                  f"https://api.github.com{path}", method=method,
+                  data=json.dumps(payload).encode() if payload is not None else None,
+                  headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                           "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "private-mirror"})
+              with urllib.request.urlopen(request) as response:
+                  text = response.read()
+              return json.loads(text) if text else None
+
+
+          def every(path, token):
+              items, page = [], 1
+              while True:
+                  batch = api("GET", f"{path}?per_page=100&page={page}", token)
+                  items += batch
+                  if len(batch) < 100:
+                      return items
+                  page += 1
+
+
+          record = Path("state/issues") / f"{number}.json"
+          if os.environ["ISSUE_DELETED"] == "true":
+              # Only GraphQL deletes an issue, by its node ID.
+              if record.exists():
+                  private = json.loads(record.read_text())["private"]
+                  node = api("GET", f"/repos/{PRIVATE}/issues/{private}", private_token)["node_id"]
+                  result = api("POST", "/graphql", private_token,
+                               {"query": "mutation($id: ID!) { deleteIssue(input: {issueId: $id}) { clientMutationId } }",
+                                "variables": {"id": node}})
+                  if result.get("errors"):
+                      raise SystemExit(f"Deleting private #{private} failed: {result['errors']}")
+                  record.unlink()
+                  print(f"Issue #{number} deleted: private #{private} deleted")
+              raise SystemExit
+
+          issue = api("GET", f"/repos/{PUBLIC}/issues/{number}", public_token)
+          if issue.get("pull_request"):
+              raise SystemExit(f"#{number} is a pull request: only issues are mirrored.")
+          # Written as the public repository's, a bare #N links to the private repository's own issue N.
+          body = f"Public {PUBLIC}#{number}, opened by `{issue['user']['login']}`\n\n{issue['body'] or ''}"
+          fields = {"title": issue["title"], "body": body, "state": issue["state"]}
+          if issue["state"] == "closed" and issue.get("state_reason"):
+              fields["state_reason"] = issue["state_reason"]
+
+          if record.exists():
+              private = json.loads(record.read_text())["private"]
+          else:
+              private = api("POST", f"/repos/{PRIVATE}/issues", private_token,
+                            {"title": fields["title"], "body": body})["number"]
+              # Written at once, so that a later failure never leaves a second copy made by the next run.
+              record.parent.mkdir(parents=True, exist_ok=True)
+              record.write_text(json.dumps({"private": private}) + "\n")
+              print(f"Issue #{number} copied as private #{private}")
+          api("PATCH", f"/repos/{PRIVATE}/issues/{private}", private_token, fields)
+
+          mirrored = {}
+          for comment in every(f"/repos/{PRIVATE}/issues/{private}/comments", private_token):
+              mark = MARK.search(comment["body"] or "")
+              if mark:
+                  mirrored[int(mark.group(1))] = comment
+          wanted = {}
+          for comment in every(f"/repos/{PUBLIC}/issues/{number}/comments", public_token):
+              wanted[comment["id"]] = (f"`{comment['user']['login']}` on public {PUBLIC}#{number}: {comment['html_url']}\n\n"
+                                       f"{comment['body'] or ''}\n\n<!-- public-comment: {comment['id']} -->")
+          for public_id, text in wanted.items():
+              if public_id not in mirrored:
+                  api("POST", f"/repos/{PRIVATE}/issues/{private}/comments", private_token, {"body": text})
+                  print(f"Comment {public_id} copied")
+              elif mirrored[public_id]["body"] != text:
+                  api("PATCH", f"/repos/{PRIVATE}/issues/comments/{mirrored[public_id]['id']}", private_token, {"body": text})
+                  print(f"Comment {public_id} changed")
+          for public_id, comment in mirrored.items():
+              if public_id not in wanted:
+                  api("DELETE", f"/repos/{PRIVATE}/issues/comments/{comment['id']}", private_token)
+                  print(f"Comment {public_id} removed")
+          PYTHON
+      # Runs even when the mirror step fails, so that a copy already made is never made again.
+      - name: Commit mirror state
+        if: ${{ !cancelled() }}
+        working-directory: state
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A .
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q -m "Private mirror: $GITHUB_EVENT_NAME #$ISSUE_NUMBER"
+          # Another issue's run may have pushed first. Each run touches only its own issue's file: rebase and resend.
+          until git push origin HEAD:private-mirror 2> "$RUNNER_TEMP/push.err"; do
+            cat "$RUNNER_TEMP/push.err"
+            grep -qE 'fetch first|non-fast-forward|cannot lock ref' "$RUNNER_TEMP/push.err" || exit 1
+            git pull -q --rebase origin private-mirror
+          done

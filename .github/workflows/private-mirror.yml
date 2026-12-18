@@ -3,7 +3,7 @@ name: Private mirror
 # Mirrors each issue of this repository into the private one the project is worked on in,
 # MrJackSpade/SuperMetroidDecomp-Private, and nothing back. Each run reconciles the whole issue: the private copy's title,
 # its body (this issue, as MrJackSpade/SuperMetroidDecomp#N, then its text), whether it is open or closed, and one comment for each of this
-# issue's, made, changed or removed as it is here. The private repository's own comments on the copy are left alone. An
+# issue's, made, changed or removed as it is here. An issue deleted here has its copy deleted. The private repository's own comments on the copy are left alone. An
 # issue opened before this workflow is copied at its next event, or by a manual run.
 #
 # GitHub numbers the copy itself. Which private issue copies which is committed to the private-mirror branch; each
@@ -13,7 +13,7 @@ name: Private mirror
 # repository's issues and nothing else.
 on:
   issues:
-    types: [opened, edited, closed, reopened]
+    types: [opened, edited, closed, reopened, deleted]
   issue_comment:
     types: [created, edited, deleted]
   workflow_dispatch:
@@ -38,6 +38,7 @@ jobs:
       cancel-in-progress: false
     env:
       ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue }}
+      EVENT_ACTION: ${{ github.event.action || 'manual' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -83,6 +84,21 @@ jobs:
                   page += 1
 
 
+          record = Path("state/issues") / f"{number}.json"
+          if os.environ["EVENT_ACTION"] == "deleted":
+              # Only GraphQL deletes an issue, by its node ID.
+              if record.exists():
+                  private = json.loads(record.read_text())["private"]
+                  node = api("GET", f"/repos/{PRIVATE}/issues/{private}", private_token)["node_id"]
+                  result = api("POST", "/graphql", private_token,
+                               {"query": "mutation($id: ID!) { deleteIssue(input: {issueId: $id}) { clientMutationId } }",
+                                "variables": {"id": node}})
+                  if result.get("errors"):
+                      raise SystemExit(f"Deleting private #{private} failed: {result['errors']}")
+                  record.unlink()
+                  print(f"Issue #{number} deleted: private #{private} deleted")
+              raise SystemExit
+
           issue = api("GET", f"/repos/{PUBLIC}/issues/{number}", public_token)
           if issue.get("pull_request"):
               raise SystemExit(f"#{number} is a pull request: only issues are mirrored.")
@@ -92,7 +108,6 @@ jobs:
           if issue["state"] == "closed" and issue.get("state_reason"):
               fields["state_reason"] = issue["state_reason"]
 
-          record = Path("state/issues") / f"{number}.json"
           if record.exists():
               private = json.loads(record.read_text())["private"]
           else:

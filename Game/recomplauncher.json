@@ -1,0 +1,618 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Super Metroid Rebirth",
+  "repo": "MrJackSpade/SuperMetroidDecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Super Metroid ROM (.smc, .sfc, or a .zip holding one), Japan/USA v1.0",
+      "help": "Unpatched, with or without a 512-byte copier header. PAL images and other revisions don't work.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "smc",
+            "sfc",
+            "zip"
+          ]
+        }
+      ],
+      "dumps": [
+        {
+          "name": "Japan/USA v1.0",
+          "size": 3145728,
+          "crc32": "d63ed5f8"
+        }
+      ]
+    }
+  ],
+  "start": {
+    "program": [
+      "SuperMetroidRebirth.exe"
+    ],
+    "args": [
+      "--log-file",
+      "{data}/logs/rebirth.log"
+    ]
+  },
+  "prepare": {
+    "program": [
+      "SuperMetroidRebirth.exe"
+    ],
+    "args": [
+      "--headless",
+      "--log-file",
+      "{data}/logs/prepare.log",
+      "--",
+      "--prepare",
+      "--source={input:game}"
+    ],
+    "label": "The game's pictures and sound, made from your ROM",
+    "done": [
+      "{install}/assets.made"
+    ],
+    "keeps_copy": true
+  },
+  "folders": {
+    "game": [
+      {
+        "path": "{install}/assets"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/logs"
+      }
+    ]
+  },
+  "saves": [
+    "{data}/saves",
+    "{data}/options.json"
+  ],
+  "config": [
+    {
+      "id": "main",
+      "format": "json",
+      "file": [
+        {
+          "path": "{data}/options.json"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "aspect_ratio",
+      "label": "Aspect Ratio",
+      "group": "Display",
+      "help": "16:9 widescreen, or 8:7, the console's own picture.",
+      "choices": [
+        {
+          "label": "16:9",
+          "set": {
+            "Settings/DisplaySettings:AspectRatio": "\"16X9\""
+          }
+        },
+        {
+          "label": "8:7",
+          "set": {
+            "Settings/DisplaySettings:AspectRatio": "\"8X7\""
+          }
+        }
+      ],
+      "defaults": {
+        "Settings/DisplaySettings:AspectRatio": "\"16X9\""
+      }
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "group": "Display",
+      "help": "The window's size at 16:9.",
+      "choices": [
+        {
+          "label": "1280x720",
+          "set": {
+            "Settings/DisplaySettings:Resolution": "\"720\""
+          }
+        },
+        {
+          "label": "1600x900",
+          "set": {
+            "Settings/DisplaySettings:Resolution": "\"900\""
+          }
+        },
+        {
+          "label": "1920x1080",
+          "set": {
+            "Settings/DisplaySettings:Resolution": "\"1080\""
+          }
+        },
+        {
+          "label": "2560x1440",
+          "set": {
+            "Settings/DisplaySettings:Resolution": "\"1440\""
+          }
+        },
+        {
+          "label": "3840x2160",
+          "set": {
+            "Settings/DisplaySettings:Resolution": "\"2160\""
+          }
+        }
+      ],
+      "defaults": {
+        "Settings/DisplaySettings:Resolution": "\"720\""
+      },
+      "when": {
+        "Settings/DisplaySettings:AspectRatio": "\"16X9\"",
+        "Settings/DisplaySettings:FullScreen": "\"false\""
+      }
+    },
+    {
+      "id": "resolution_8x7",
+      "label": "Resolution",
+      "group": "Display",
+      "help": "The window's size at 8:7, a whole multiple of the console's picture.",
+      "choices": [
+        {
+          "label": "768x672",
+          "set": {
+            "Settings/DisplaySettings:CartridgeResolution": "\"672\""
+          }
+        },
+        {
+          "label": "1024x896",
+          "set": {
+            "Settings/DisplaySettings:CartridgeResolution": "\"896\""
+          }
+        },
+        {
+          "label": "1280x1120",
+          "set": {
+            "Settings/DisplaySettings:CartridgeResolution": "\"1120\""
+          }
+        },
+        {
+          "label": "1536x1344",
+          "set": {
+            "Settings/DisplaySettings:CartridgeResolution": "\"1344\""
+          }
+        },
+        {
+          "label": "1792x1568",
+          "set": {
+            "Settings/DisplaySettings:CartridgeResolution": "\"1568\""
+          }
+        },
+        {
+          "label": "2048x1792",
+          "set": {
+            "Settings/DisplaySettings:CartridgeResolution": "\"1792\""
+          }
+        },
+        {
+          "label": "2304x2016",
+          "set": {
+            "Settings/DisplaySettings:CartridgeResolution": "\"2016\""
+          }
+        }
+      ],
+      "defaults": {
+        "Settings/DisplaySettings:CartridgeResolution": "\"672\""
+      },
+      "when": {
+        "Settings/DisplaySettings:AspectRatio": "\"8X7\"",
+        "Settings/DisplaySettings:FullScreen": "\"false\""
+      }
+    },
+    {
+      "id": "full_screen",
+      "label": "Full Screen",
+      "help": "Fills the screen at its own resolution.",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "Settings/DisplaySettings:FullScreen": "\"false\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "Settings/DisplaySettings:FullScreen": "\"true\""
+          }
+        }
+      ],
+      "defaults": {
+        "Settings/DisplaySettings:FullScreen": "\"false\""
+      }
+    },
+    {
+      "id": "renderer",
+      "label": "Renderer",
+      "help": "What the game is drawn with. Auto is Vulkan on AMD graphics cards and OpenGL on others.",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Auto",
+          "set": {
+            "Settings/DisplaySettings:Renderer": "\"AUTO\""
+          }
+        },
+        {
+          "label": "OpenGL",
+          "set": {
+            "Settings/DisplaySettings:Renderer": "\"OPENGL\""
+          }
+        },
+        {
+          "label": "Direct3D 11",
+          "set": {
+            "Settings/DisplaySettings:Renderer": "\"D3D11\""
+          }
+        },
+        {
+          "label": "Vulkan",
+          "set": {
+            "Settings/DisplaySettings:Renderer": "\"VULKAN\""
+          }
+        },
+        {
+          "label": "Direct3D 12",
+          "set": {
+            "Settings/DisplaySettings:Renderer": "\"D3D12\""
+          }
+        }
+      ],
+      "defaults": {
+        "Settings/DisplaySettings:Renderer": "\"AUTO\""
+      }
+    },
+    {
+      "id": "lights",
+      "label": "Lights",
+      "help": "The rooms' darkness, and the light things give off and their shadows.",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "Settings/DisplaySettings:Lights": "\"false\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "Settings/DisplaySettings:Lights": "\"true\""
+          }
+        }
+      ],
+      "defaults": {
+        "Settings/DisplaySettings:Lights": "\"true\""
+      }
+    },
+    {
+      "id": "darkness",
+      "label": "Darkness",
+      "help": "How dark the rooms are with the lights on. Lights and glows are at full from 50.",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "0",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"0\""
+          }
+        },
+        {
+          "label": "5",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"5\""
+          }
+        },
+        {
+          "label": "10",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"10\""
+          }
+        },
+        {
+          "label": "15",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"15\""
+          }
+        },
+        {
+          "label": "20",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"20\""
+          }
+        },
+        {
+          "label": "25",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"25\""
+          }
+        },
+        {
+          "label": "30",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"30\""
+          }
+        },
+        {
+          "label": "35",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"35\""
+          }
+        },
+        {
+          "label": "40",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"40\""
+          }
+        },
+        {
+          "label": "45",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"45\""
+          }
+        },
+        {
+          "label": "50",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"50\""
+          }
+        },
+        {
+          "label": "55",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"55\""
+          }
+        },
+        {
+          "label": "60",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"60\""
+          }
+        },
+        {
+          "label": "65",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"65\""
+          }
+        },
+        {
+          "label": "70",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"70\""
+          }
+        },
+        {
+          "label": "75",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"75\""
+          }
+        },
+        {
+          "label": "80",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"80\""
+          }
+        },
+        {
+          "label": "85",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"85\""
+          }
+        },
+        {
+          "label": "90",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"90\""
+          }
+        },
+        {
+          "label": "95",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"95\""
+          }
+        },
+        {
+          "label": "100",
+          "set": {
+            "Settings/DisplaySettings:Darkness": "\"100\""
+          }
+        }
+      ],
+      "defaults": {
+        "Settings/DisplaySettings:Darkness": "\"40\""
+      },
+      "when": {
+        "Settings/DisplaySettings:Lights": "\"true\""
+      }
+    },
+    {
+      "id": "effects_3d",
+      "label": "3D Effects",
+      "help": "Shots, blasts, liquids and particles drawn in depth.",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "Settings/DisplaySettings:Effects3D": "\"false\""
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "Settings/DisplaySettings:Effects3D": "\"true\""
+          }
+        }
+      ],
+      "defaults": {
+        "Settings/DisplaySettings:Effects3D": "\"true\""
+      },
+      "when": {
+        "Settings/DisplaySettings:Lights": "\"true\""
+      }
+    },
+    {
+      "id": "music_volume",
+      "label": "Music",
+      "help": "How loud the music plays.",
+      "group": "Audio",
+      "choices": [
+        {
+          "label": "0",
+          "set": {
+            "Settings/AudioSettings:MusicVolume": "\"0\""
+          }
+        },
+        {
+          "label": "10",
+          "set": {
+            "Settings/AudioSettings:MusicVolume": "\"10\""
+          }
+        },
+        {
+          "label": "20",
+          "set": {
+            "Settings/AudioSettings:MusicVolume": "\"20\""
+          }
+        },
+        {
+          "label": "30",
+          "set": {
+            "Settings/AudioSettings:MusicVolume": "\"30\""
+          }
+        },
+        {
+          "label": "40",
+          "set": {
+            "Settings/AudioSettings:MusicVolume": "\"40\""
+          }
+        },
+        {
+          "label": "50",
+          "set": {
+            "Settings/AudioSettings:MusicVolume": "\"50\""
+          }
+        },
+        {
+          "label": "60",
+          "set": {
+            "Settings/AudioSettings:MusicVolume": "\"60\""
+          }
+        },
+        {
+          "label": "70",
+          "set": {
+            "Settings/AudioSettings:MusicVolume": "\"70\""
+          }
+        },
+        {
+          "label": "80",
+          "set": {
+            "Settings/AudioSettings:MusicVolume": "\"80\""
+          }
+        },
+        {
+          "label": "90",
+          "set": {
+            "Settings/AudioSettings:MusicVolume": "\"90\""
+          }
+        },
+        {
+          "label": "100",
+          "set": {
+            "Settings/AudioSettings:MusicVolume": "\"100\""
+          }
+        }
+      ],
+      "defaults": {
+        "Settings/AudioSettings:MusicVolume": "\"100\""
+      }
+    },
+    {
+      "id": "sound_volume",
+      "label": "Sound Effects",
+      "help": "How loud the sound effects play.",
+      "group": "Audio",
+      "choices": [
+        {
+          "label": "0",
+          "set": {
+            "Settings/AudioSettings:SoundVolume": "\"0\""
+          }
+        },
+        {
+          "label": "10",
+          "set": {
+            "Settings/AudioSettings:SoundVolume": "\"10\""
+          }
+        },
+        {
+          "label": "20",
+          "set": {
+            "Settings/AudioSettings:SoundVolume": "\"20\""
+          }
+        },
+        {
+          "label": "30",
+          "set": {
+            "Settings/AudioSettings:SoundVolume": "\"30\""
+          }
+        },
+        {
+          "label": "40",
+          "set": {
+            "Settings/AudioSettings:SoundVolume": "\"40\""
+          }
+        },
+        {
+          "label": "50",
+          "set": {
+            "Settings/AudioSettings:SoundVolume": "\"50\""
+          }
+        },
+        {
+          "label": "60",
+          "set": {
+            "Settings/AudioSettings:SoundVolume": "\"60\""
+          }
+        },
+        {
+          "label": "70",
+          "set": {
+            "Settings/AudioSettings:SoundVolume": "\"70\""
+          }
+        },
+        {
+          "label": "80",
+          "set": {
+            "Settings/AudioSettings:SoundVolume": "\"80\""
+          }
+        },
+        {
+          "label": "90",
+          "set": {
+            "Settings/AudioSettings:SoundVolume": "\"90\""
+          }
+        },
+        {
+          "label": "100",
+          "set": {
+            "Settings/AudioSettings:SoundVolume": "\"100\""
+          }
+        }
+      ],
+      "defaults": {
+        "Settings/AudioSettings:SoundVolume": "\"100\""
+      }
+    }
+  ]
+}

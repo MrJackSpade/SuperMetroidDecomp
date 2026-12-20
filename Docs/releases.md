@@ -103,9 +103,9 @@ turned out to be the device's GPU hanging on one of our shaders, not Godot.)
 ### The Windows game's export template (#4864)
 
 **What it is.** Godot's C# Windows release template, x86_64, built from the branch `rebirth-4.7.2-windows-template` of our
-fork, MrJackSpade/godot: Godot's `4.7.2-stable` with three changes. A native file dialog is modal to the window that
+fork, MrJackSpade/godot: Godot's `4.7.2-stable` with four changes. A native file dialog is modal to the window that
 opened it. Godot showed it over a hidden window owned by no window of the game's, so the game's window stayed enabled and in
-front, and the dialog could open unseen behind it. And godot's OpenGL 2D renderer gave a material's textures the units its own textures used: on a GPU with 16, a RetroArch pass of nine pictures or more read Godot's default normal and specular maps in place of two of its own (#4918, #4919). Godot's own canvas textures now have the lowest units and a material's follow them. And its SDL lets go of a removed controller: it counted a removed joystick's buttons with a `Uint8` as it let them go, which never ended for a joystick of 256 or more, and the game froze for good as an 8BitDo pad went to sleep (#4754; SDL's own fix, #15304, came in SDL 3.4.4, and Godot 4.7.2 carries 3.2.28). It is built as Godot builds its official one, with every renderer
+front, and the dialog could open unseen behind it. And godot's OpenGL 2D renderer gave a material's textures the units its own textures used: on a GPU with 16, a RetroArch pass of nine pictures or more read Godot's default normal and specular maps in place of two of its own (#4918, #4919). Godot's own canvas textures now have the lowest units and a material's follow them. And its SDL lets go of a removed controller: it counted a removed joystick's buttons with a `Uint8` as it let them go, which never ended for a joystick of 256 or more, and the game froze for good as an 8BitDo pad went to sleep (#4754; SDL's own fix, #15304, came in SDL 3.4.4, and Godot 4.7.2 carries 3.2.28). And its integer stretch, keeping the aspect, works out the letterboxed size in whole numbers: in floats it could fall short of a whole width or height and lose a scale that fits, so a 1604x720 screen showed the game at 2x with black bars where 3x fits (#5341). It is built as Godot builds its official one, with every renderer
 the official one carries: OpenGL, Direct3D 11 through ANGLE, Vulkan and Direct3D 12, which the game's RENDERER offers
 (#4875). Godot's build leaves out quietly a driver whose files it does not find (v1.4.0's template had neither ANGLE
 nor Direct3D 12), so the workflow fetches each as Godot's own CI does, and a fetch that fails fails the build.
@@ -113,12 +113,20 @@ nor Direct3D 12), so the workflow fetches each as Godot's own CI does, and a fet
 **Where it is built.** A pushed `rebirth-<Godot version>-windows-template-<n>` tag runs the fork's `rebirth_desktop_templates.yml`, which builds
 it on a Windows runner and publishes it with its SHA-256 as the tag's release.
 
-**How the game uses it.** `Tools/Release` names the release (`DESKTOP_TEMPLATES`), and
+**How the game uses it.** `Tools/WindowsTemplate/release.txt` names the release, and
 `fetch-template windows` fetches it into `godot/.rebirth-engine` and checks it against
 `tools/windows-template/template.sha256`. The Windows preset names that file as its release template
 (`custom_template/release` in `export_presets.cfg`), so a Windows export without it fails: it is never built on
 Godot's own template. Its debug template names a file the fork does not publish, so a debug export fails too. A new template: tag the fork, then name the
-release in `Tools/Release` and put its sum in `template.sha256`.
+release in `release.txt` and put its sum in `template.sha256`.
+
+**Each branch names its own releases.** The release workflow and its tools are the public repository's main's, run for
+every branch, but the fork's releases a branch builds on are named in the branch, each in `release.txt` beside the sums it
+is checked against (the desktop templates', the Android engine's and the Gradle dependencies'), and the editor is the
+release the branch's packages were built with (`Godot.NET.Sdk/<Godot version>-rebirth.<n>` is
+`rebirth-<Godot version>-editor-<n>`). So moving main to new builds leaves every release branch on the builds it was
+made with. The tools once named the releases themselves, and moving main to new ones failed every release branch whose
+sums were of the old (#5341).
 
 ### The Linux AppImage (#4966)
 
@@ -145,7 +153,7 @@ pictures are in the formats ARM's graphics chips have, as Android's are.
 ### The Linux game's export template (#4946)
 
 **What it is.** Godot's C# Linux release template, for x86_64 and for ARM64, built from the branch `rebirth-4.7.2-linux-template` of our
-fork: the Windows template's branch, so it carries the same SDL fix (#4754), with a workflow of its own. Godot reads
+fork: the Windows template's branch, so it carries the same SDL fix (#4754) and stretch fix (#5341), with a workflow of its own. Godot reads
 controllers through SDL on Linux as on Windows, and the official template froze the same way. It is built against
 glibc 2.28, as Godot's official one is, in the manylinux 2.28 image, so it runs wherever the official one does (the
 game compiled ahead of time asks for the runner's newer glibc in any case, #4708).
@@ -153,7 +161,7 @@ game compiled ahead of time asks for the runner's newer glibc in any case, #4708
 **Where it is built.** A pushed `rebirth-<Godot version>-linux-template-<n>` tag runs the fork's `rebirth_linux_template.yml`,
 which builds it in that image and publishes it with its SHA-256, and the glibc it needs, as the tag's release.
 
-**How the game uses it.** As the Windows one: `DESKTOP_TEMPLATES` names each machine's release, `fetch-template linux`
+**How the game uses it.** As the Windows one: `release.txt` in each machine's folder names its release, `fetch-template linux`
 (x86_64) and `fetch-template linux-arm64` fetch it into `godot/.rebirth-engine` and check it against
 `tools/linux-template/template.sha256` and `tools/linux-arm64-template/template.sha256`, and each Linux preset names its
 file as its release template; its debug template names a file the fork does not publish.
@@ -169,23 +177,23 @@ small files from a runner's shared address, they met Maven Central's rate limit 
 release uses, and publishes what Gradle fetched (`caches/modules-2`, `wrapper/dists`) as `android-gradle.tar.gz`, with
 its SHA-256. Gradle's daemon log is followed into that job as it runs, so a download waited out shows as it happens.
 
-**How the game uses it.** `Tools/Release` names the release (`ANDROID_GRADLE_RELEASE`), and
+**How the game uses it.** `Tools/AndroidGradle/release.txt` names the release, and
 `install-android-gradle` fetches it, checks it against `tools/android-gradle/gradle.sha256`, unpacks it into the Gradle
 home and puts an init script there that runs every build offline. A dependency the archive lacks fails the build at once,
 naming it. A new Godot release, a change of the Android preset that needs other dependencies, or a missing one: run the
-workflow again, then name the new release in `Tools/Release` and put its sum in `gradle.sha256`.
+workflow again, then name the new release in `release.txt` and put its sum in `gradle.sha256`.
 
 ### The Android game's engine (#4818)
 
 **What it is.** The Android game runs on our own build of Godot's engine. It is Godot's C# Android release template,
 built from Godot's own release with a build profile, which leaves out the classes and build options the game does not
-use, and five changes to Godot's code, below.
+use, and seven changes to Godot's code, below.
 
 **Where it is built.**
 - The branch `rebirth-4.7.2-android-engine` of our fork, MrJackSpade/godot, holds Godot's `4.7.2-stable`, the profile
   (`rebirth.gdbuild`) and the workflow `rebirth_android_engine.yml`. Godot's own CI is not carried there.
 - A pushed `rebirth-<Godot version>-android-engine-<n>` tag builds the template as Godot builds its official one, with `build_profile=rebirth.gdbuild`.
-  The branch's five changes to Godot's code:
+  The branch's seven changes to Godot's code:
   - The C# module refuses a call of a method the engine was built without, saying so, where it would have followed
     a null pointer. Our GodotSharp looks such a method up as none, since the game's bindings are made from Godot's
     whole API.
@@ -204,14 +212,24 @@ use, and five changes to Godot's code, below.
   - On a PowerVR Rogue or BXM-8-256 card Vulkan compiles one shader or pipeline at a time (#4898). Their driver's compiler
     crashes when it is called on several threads at once, as Godot calls it. It is Godot's own fix
     (godotengine/godot#123614), which 4.8 has and no 4.7 release does: moving to 4.8 leaves it out of ours.
-- The tag's release holds the stripped engine, its symbols, `libc++_shared.so`, the profile and their SHA-256 sums.
+  - Integer stretch works out the letterboxed size in whole numbers, as the desktop templates' does (#5341).
+  - A controller's vibration is felt on the controller (#5245). Godot recorded `start_joy_vibration` and nothing on
+    Android read it, so no controller rumbled. Each update a joypad's request is passed to its own vibrators
+    (`InputDevice`'s, two of them taking the strong and the weak magnitudes as SDL's rumble does), and a joypad's info
+    (`Input.get_joy_info`) says whether it is a controller of its own or the device's built-in controls (`external`,
+    which Android says from 10 on; before, every one is taken as its own). The game shakes the device for its built-in
+    controls and for touch.
+- The tag's release holds the stripped engine, its symbols, `libc++_shared.so`, the classes of Godot's Java library built
+  from the branch (`classes.jar`, #5245), the profile and their SHA-256 sums.
 
 **How the game uses it.**
-- `Tools/Release` names the release (`ANDROID_ENGINE_RELEASE`) and `prepare-android-template` fetches it.
+- `Tools/AndroidEngine/release.txt` names the release, which `prepare-android-template` and
+  `Tools/AndroidEngine/BuildTemplate.cs` fetch.
 - It checks each file against `tools/android-engine/engine.sha256`, and requires the release's profile to be
   byte for byte the repository's `tools/android-engine/rebirth.gdbuild`.
-- It then swaps the two libraries into a copy of the export templates' `android_source.zip`, written to
-  `godot/.rebirth-engine/android_source.zip`. The Android presets name that file as their source template
+- It then swaps the two libraries and the Java library's classes into a copy of the export templates'
+  `android_source.zip` (its `godot-lib.template_release.aar`), so the engine and the Java it calls are of one branch,
+  written to `godot/.rebirth-engine/android_source.zip`. The Android presets name that file as their source template
   (`gradle_build/android_source_template` in `export_presets.cfg`); Godot installs the build template from it and
   refuses to export from a build template installed from anything else, so an Android export without it fails: it
   is never built on Godot's own engine.
@@ -250,7 +268,7 @@ dotnet run tools/android-engine/BuildProfile.cs -- godot godot/.godot/mono/temp/
 only there. To take it in:
 1. Write the profile again.
 2. Commit it to the fork's branch and push a new `rebirth-4.7.2-android-engine-N` tag.
-3. Name that release in `Tools/Release`, and put its sums in `engine.sha256`.
+3. Name that release in `Tools/AndroidEngine/release.txt`, and put its sums in `engine.sha256`.
 
 **Moving to a new Godot release** means a new branch from that release, the editor's tables in `BuildProfile.cs`
 compared with its `editor_build_profile.cpp`, and the template folder `GODOT_TEMPLATES`.
@@ -292,16 +310,17 @@ builds the editor for Windows x86_64 and Linux x86_64 and ARM64, the machines th
 with its C# assemblies, and Godot's four C# packages (`Godot.NET.Sdk`, `Godot.SourceGenerators`, `GodotSharp`,
 `GodotSharpEditor`) at the version `<Godot version>-rebirth.<n>`, and publishes them as the tag's release with their
 SHA-256. The numbers go on from the GodotSharp packages built before the editor was (`4.7.2-rebirth.1` to `.4`): the
-first editor tag was `rebirth-4.7.2-editor-5`, and the one in use is `rebirth-4.7.2-editor-6`, whose Linux editors are built on
+first editor tag was `rebirth-4.7.2-editor-5`, and the one in use is `rebirth-4.7.2-editor-7`, which carries the desktop templates' stretch fix (#5341), and whose Linux editors are built on
 the oldest runners, as the game's Linux releases are, an editor running only on its glibc or a later one. A changed
 package always takes a new version, as NuGet caches a version
 once. Godot's own version stays `4.7.2.stable`, by which the editor finds its export templates.
 
 **Where it is used.** The packages are in `Game/packages`, which the repository's `NuGet.config` names as a package
-source, and every Godot project names the SDK at that version (`Godot.NET.Sdk/4.7.2-rebirth.6`) and its own
+source, and every Godot project names the SDK at that version (`Godot.NET.Sdk/4.7.2-rebirth.7`) and its own
 `TargetFramework`: the editor rewrites a project file whose SDK is not its own or that names no target framework
 itself. The editor goes where `GODOT4_BIN` names it, at user scope. A new editor: tag the fork, put the release's
-packages in `Game/packages` in place of the last ones, name their version in the projects, and install the editor.
+packages in `Game/packages` in place of the last ones, name their version in the projects, and install the editor. The
+release workflow takes the editor the projects' SDK names (`release.py layout`).
 
 **Moving to a new Godot release** means a new branch from that release with these changes, and a tag of that version.
 

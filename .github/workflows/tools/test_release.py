@@ -270,11 +270,12 @@ class ReleaseTests(unittest.TestCase):
             engine.mkdir()
             (engine / "libgodot_android.so").write_bytes(b"our engine")
             (engine / "libc++_shared.so").write_bytes(b"our c++")
+            (engine / "classes.jar").write_bytes(b"our java")
             release.swap_android_engine(template, engine)
             with zipfile.ZipFile(template) as source, zipfile.ZipFile(io.BytesIO(source.read(release.ANDROID_ENGINE_PACKAGE))) as aar:
                 self.assertEqual(aar.read("jni/arm64-v8a/libgodot_android.so"), b"our engine")
                 self.assertEqual(aar.read("jni/arm64-v8a/libc++_shared.so"), b"our c++")
-                self.assertEqual(aar.read("classes.jar"), b"java")
+                self.assertEqual(aar.read("classes.jar"), b"our java")
                 self.assertEqual(source.read("build.gradle"), b"gradle")
 
             # A release whose files are not the ones the repository keeps the sums of is refused.
@@ -282,7 +283,8 @@ class ReleaseTests(unittest.TestCase):
             kept.mkdir()
             profile = b'{"type": "build_profile"}\n'
             (kept / release.ANDROID_ENGINE_PROFILE).write_bytes(profile)
-            files = {"libgodot_android.so": b"our engine", "libc++_shared.so": b"our c++", release.ANDROID_ENGINE_PROFILE: profile}
+            files = {"libgodot_android.so": b"our engine", "libc++_shared.so": b"our c++", "classes.jar": b"our java",
+                     release.ANDROID_ENGINE_PROFILE: profile}
             (kept / "engine.sha256").write_text("".join(f"{release.hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in files.items()))
 
             def download(*args, **kwargs):

@@ -32,7 +32,7 @@ permissions:
 
 env:
   # Our editor and its C# packages, the release of our fork the new layout is built with (docs/releases.md).
-  EDITOR_RELEASE: rebirth-4.7.2-editor-6
+  EDITOR_RELEASE: rebirth-4.7.2-editor-7
 
 concurrency:
   group: release-${{ github.ref }}

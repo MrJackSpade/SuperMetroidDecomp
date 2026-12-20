@@ -296,11 +296,17 @@ def package_symbols(build, source, output):
 # with the build profile the game's repository writes (BuildProfile.cs in ANDROID_ENGINE_FOLDER), its files checked
 # against engine.sha256 there. See docs/releases.md.
 ANDROID_ENGINE_REPO = "MrJackSpade/godot"
-ANDROID_ENGINE_RELEASE = "rebirth-4.7.2-android-engine-10"
+ANDROID_ENGINE_RELEASE = "rebirth-4.7.2-android-engine-13"
 ANDROID_ENGINE_FOLDER = tool_folder("android-engine", "AndroidEngine")
 ANDROID_ENGINE_PROFILE = "rebirth.gdbuild"
 ANDROID_ENGINE_PACKAGE = "libs/release/godot-lib.template_release.aar"
-ANDROID_ENGINE_LIBRARIES = ("libgodot_android.so", "libc++_shared.so")
+# The release's files the package takes, by the entries they replace: the engine's libraries for arm64, and the classes of
+# the Java library built from the engine's branch, which the engine calls (#5245).
+ANDROID_ENGINE_IN_PACKAGE = {
+    "jni/arm64-v8a/libgodot_android.so": "libgodot_android.so",
+    "jni/arm64-v8a/libc++_shared.so": "libc++_shared.so",
+    "classes.jar": "classes.jar",
+}
 
 
 # The desktop games run on our own builds of Godot's C# release templates, releases of our fork, MrJackSpade/godot,
@@ -308,11 +314,12 @@ ANDROID_ENGINE_LIBRARIES = ("libgodot_android.so", "libc++_shared.so")
 # docs/releases.md.
 # Windows (#4864), from rebirth-4.7.2-windows-template: its native file dialog is modal to the window that opened it,
 # its OpenGL 2D renderer gives a material's textures units of their own (#4918), and SDL lets go of a removed controller
-# (#4754). Linux (#4946, for ARM64 #4810), from rebirth-4.7.2-linux-template: SDL lets go of a removed controller (#4754).
+# (#4754); and its integer stretch works out the letterboxed size in whole numbers (#5341). Linux (#4946, for ARM64
+# #4810), from rebirth-4.7.2-linux-template: SDL lets go of a removed controller (#4754), and the stretch fix (#5341).
 DESKTOP_TEMPLATES = {
-    "windows": ("rebirth-4.7.2-windows-template-4", "windows_release_x86_64.exe"),
-    "linux": ("rebirth-4.7.2-linux-template-1", "linux_release.x86_64"),
-    "linux-arm64": ("rebirth-4.7.2-linux-template-2", "linux_release.arm64"),
+    "windows": ("rebirth-4.7.2-windows-template-5", "windows_release_x86_64.exe"),
+    "linux": ("rebirth-4.7.2-linux-template-3", "linux_release.x86_64"),
+    "linux-arm64": ("rebirth-4.7.2-linux-template-3", "linux_release.arm64"),
 }
 
 
@@ -383,7 +390,7 @@ def fetch_android_engine(folder):
     # profile it was built with must be the repository's own, so the engine leaves out only what the game does not use.
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    names = (*ANDROID_ENGINE_LIBRARIES, ANDROID_ENGINE_PROFILE)
+    names = (*ANDROID_ENGINE_IN_PACKAGE.values(), ANDROID_ENGINE_PROFILE)
     patterns = [argument for name in names for argument in ("--pattern", name)]
     gh("release", "download", ANDROID_ENGINE_RELEASE, "--repo", ANDROID_ENGINE_REPO, *patterns, "--dir", str(folder), "--clobber")
     sums = {}
@@ -401,27 +408,27 @@ def fetch_android_engine(folder):
 
 def swap_android_engine(template, engine):
     # The engine goes into the export templates' Android build template (android_source.zip), in place of Godot's
-    # arm64 libraries inside the release library package the game's gradle build is made from (#4796, #4818).
+    # arm64 libraries inside the release library package the game's gradle build is made from (#4796, #4818), and the
+    # classes of the Java library built with it in place of Godot's (#5245).
     template, engine = Path(template), Path(engine)
-    ours = {name: (engine / name).read_bytes() for name in ANDROID_ENGINE_LIBRARIES}
+    ours = {entry: (engine / name).read_bytes() for entry, name in ANDROID_ENGINE_IN_PACKAGE.items()}
     swapped = []
 
     def in_package(name, data):
-        library = name.removeprefix("jni/arm64-v8a/")
-        if library != name and library in ours:
-            swapped.append(library)
-            return ours[library]
+        if name in ours:
+            swapped.append(name)
+            return ours[name]
         return data
 
     def in_template(name, data):
         return rewrite_zip(data, in_package) if name == ANDROID_ENGINE_PACKAGE else data
 
     rebuilt = rewrite_zip(template.read_bytes(), in_template)
-    if sorted(swapped) != sorted(ANDROID_ENGINE_LIBRARIES):
+    if sorted(swapped) != sorted(ANDROID_ENGINE_IN_PACKAGE):
         raise ValueError(f"The Android build template's {ANDROID_ENGINE_PACKAGE} should hold each of "
-                         f"{', '.join(ANDROID_ENGINE_LIBRARIES)} once for arm64; it held {sorted(swapped)}.")
+                         f"{', '.join(ANDROID_ENGINE_IN_PACKAGE)} once; it held {sorted(swapped)}.")
     template.write_bytes(rebuilt)
-    print(f"Android engine swapped into {template.name}: {', '.join(ANDROID_ENGINE_LIBRARIES)}")
+    print(f"Android engine swapped into {template.name}: {', '.join(ANDROID_ENGINE_IN_PACKAGE.values())}")
 
 
 ANDROID_MANIFEST = "src/main/AndroidManifest.xml"

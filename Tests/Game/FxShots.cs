@@ -375,6 +375,36 @@ public partial class FxShots : Node
         ("mask_sss_lowfloor_b", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawn", 190, 170, Facing.Right, false, 90),
         ("mask_sss_lowfloor_c", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawn", 230, 170, Facing.Right, false, 90),
         ("mask_sss_midshaft", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawnFarming", 384, 1250, Facing.Right, false, 10),
+        // #5337: Kronic Boost's passage behind the gate, seen from the shaft beside it before it is entered.
+        ("mask_kronic_shaft", "rooms/norfair/kronic_boost.room", "ToLavaDive", 400, 470, Facing.Left, false, 60),
+        ("mask_kronic_mid", "rooms/norfair/kronic_boost.room", "ToLavaDive", 360, 300, Facing.Left, false, 60),
+        ("mask_kronic_low", "rooms/norfair/kronic_boost.room", "ToLavaDive", -1, -1, Facing.Left, false, 60),
+        ("mask_kronic_top", "rooms/norfair/kronic_boost.room", "ToMagdolliteTunnel", -1, -1, Facing.Right, false, 60),
+        // #5338: the shutter above Spikey Platforms Tunnel's ceiling.
+        ("mask_spiky", "rooms/norfair/spiky_platforms_tunnel.room", "ToSingleChamber", 560, 120, Facing.Right, false, 90),
+        ("mask_spiky_b", "rooms/norfair/spiky_platforms_tunnel.room", "ToSingleChamber", 560, 120, Facing.Right, false, 150),
+        ("mask_spiky_f20", "rooms/norfair/spiky_platforms_tunnel.room", "ToSingleChamber", 560, 120, Facing.Right, false, 20),
+        ("mask_spiky_f50", "rooms/norfair/spiky_platforms_tunnel.room", "ToSingleChamber", 560, 120, Facing.Right, false, 50),
+        ("mask_spiky_f120", "rooms/norfair/spiky_platforms_tunnel.room", "ToSingleChamber", 560, 120, Facing.Right, false, 120),
+        ("mask_spiky_f180", "rooms/norfair/spiky_platforms_tunnel.room", "ToSingleChamber", 560, 120, Facing.Right, false, 180),
+        ("mask_spiky_f210", "rooms/norfair/spiky_platforms_tunnel.room", "ToSingleChamber", 560, 120, Facing.Right, false, 210),
+        ("mask_spiky_f240", "rooms/norfair/spiky_platforms_tunnel.room", "ToSingleChamber", 560, 120, Facing.Right, false, 240),
+        ("reveal_kronic_door", "rooms/norfair/kronic_boost.room", "ToSpikyAcidSnakesTunnel", -1, -1, Facing.Right, false, 60),
+        // #5340: Crocomire's walls that hold Samus in, raised, Samus facing each, in the dark.
+        ("light_croc_patch-skeleton_wall-_r_dark100", "rooms/norfair/crocomire.room", "ToPostCrocomireFarming", 720, 150, Facing.Right, false, 40),
+        ("light_croc_patch-skeleton_wall-_l_dark100", "rooms/norfair/crocomire.room", "ToPostCrocomireFarming", 860, 150, Facing.Left, false, 40),
+        ("light_croc_patch-bridge_wall-_r_dark100", "rooms/norfair/crocomire.room", "ToPostCrocomireFarming", 1200, 150, Facing.Right, false, 40),
+        ("light_croc_patch-bridge_wall-_l_dark100", "rooms/norfair/crocomire.room", "ToPostCrocomireFarming", 1340, 150, Facing.Left, false, 40),
+        ("light_croc_patch-skeleton_wall-_r", "rooms/norfair/crocomire.room", "ToPostCrocomireFarming", 720, 150, Facing.Right, false, 40),
+        ("light_croc_patch-bridge_wall-_r", "rooms/norfair/crocomire.room", "ToPostCrocomireFarming", 1200, 150, Facing.Right, false, 40),
+        // #5335: Ceres Ridley's eyes, from Samus's coming in.
+        ("ridley_enter_30", "rooms/ceres/ceres_ridley.room", "CeresRidley", -1, -1, Facing.Right, false, 30),
+        ("ridley_visor_dark100", "rooms/ceres/ceres_ridley.room", "CeresRidley", 130, 180, Facing.Right, false, 30),
+        ("ridley_visor", "rooms/ceres/ceres_ridley.room", "CeresRidley", 130, 180, Facing.Right, false, 30),
+        ("ridley_enter_300", "rooms/ceres/ceres_ridley.room", "CeresRidley", -1, -1, Facing.Right, false, 300),
+        ("ridley_enter_530", "rooms/ceres/ceres_ridley.room", "CeresRidley", -1, -1, Facing.Right, false, 530),
+        ("ridley_enter_570", "rooms/ceres/ceres_ridley.room", "CeresRidley", -1, -1, Facing.Right, false, 570),
+        ("ridley_enter_620", "rooms/ceres/ceres_ridley.room", "CeresRidley", -1, -1, Facing.Right, false, 620),
         // The camera tickets #5314, #5316, #5319, #5320 and #5323, the view and the display printed each update ("log").
         ("walk_right_cam_bigpink_log", "rooms/brinstar/big_pink.room", "ToBigPinkSaveRoom", -1, -1, Facing.Right, false, 160),
         ("walk_right_cam_sss_top_log", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawn", -1, -1, Facing.Right, false, 200),
@@ -1171,6 +1201,10 @@ public partial class FxShots : Node
             // A row "_wallsup" raises the giant Metroid room's walls that hold Samus in while it drains her (#4616).
             if (name.Contains("_wallsup", StringComparison.Ordinal) && _frames == 1)
                 Everything(_loop).OfType<Engine.World.Room>().First().Terrain.ApplyPatch("walls_up");
+
+            // A row "_patch-<name>-" lays the room's terrain patch of that name on frame 1: Crocomire's walls that hold Samus in (#5340).
+            if (_frames == 1 && System.Text.RegularExpressions.Regex.Match(name, "_patch-([a-z_]+)-") is { Success: true } patchRow)
+                Everything(_loop).OfType<Engine.World.Room>().First().Terrain.ApplyPatch(patchRow.Groups[1].Value);
 
             // A row "_shellopen" opens the room's item shells on frame 2, showing the items they hold (#4607).
             if (name.Contains("_shellopen", StringComparison.Ordinal) && _frames == 2)

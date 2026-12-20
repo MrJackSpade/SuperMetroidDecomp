@@ -32,8 +32,6 @@ on:
 permissions:
   contents: read
 
-env:
-
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false

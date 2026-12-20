@@ -257,37 +257,63 @@ class ReleaseTests(unittest.TestCase):
     def test_android_engine_is_checked_and_swapped_into_the_build_template(self):
         with tempfile.TemporaryDirectory() as root:
             root = Path(root)
-            package = io.BytesIO()
-            with zipfile.ZipFile(package, "w") as aar:
-                aar.writestr("jni/arm64-v8a/libgodot_android.so", "godot's engine")
-                aar.writestr("jni/arm64-v8a/libc++_shared.so", "godot's c++")
-                aar.writestr("classes.jar", "java")
-            template = root / "android_source.zip"
-            with zipfile.ZipFile(template, "w") as source:
-                source.writestr(release.ANDROID_ENGINE_PACKAGE, package.getvalue())
-                source.writestr("build.gradle", "gradle")
-            engine = root / "engine"
-            engine.mkdir()
-            (engine / "libgodot_android.so").write_bytes(b"our engine")
-            (engine / "libc++_shared.so").write_bytes(b"our c++")
-            (engine / "classes.jar").write_bytes(b"our java")
-            release.swap_android_engine(template, engine)
-            with zipfile.ZipFile(template) as source, zipfile.ZipFile(io.BytesIO(source.read(release.ANDROID_ENGINE_PACKAGE))) as aar:
-                self.assertEqual(aar.read("jni/arm64-v8a/libgodot_android.so"), b"our engine")
-                self.assertEqual(aar.read("jni/arm64-v8a/libc++_shared.so"), b"our c++")
-                self.assertEqual(aar.read("classes.jar"), b"our java")
-                self.assertEqual(source.read("build.gradle"), b"gradle")
-
-            # A release whose files are not the ones the repository keeps the sums of is refused.
             kept = root / "kept"
             kept.mkdir()
             profile = b'{"type": "build_profile"}\n'
             (kept / release.ANDROID_ENGINE_PROFILE).write_bytes(profile)
+            (kept / "release.txt").write_text("rebirth-4.7.2-android-engine-13\n")
             files = {"libgodot_android.so": b"our engine", "libc++_shared.so": b"our c++", "classes.jar": b"our java",
                      release.ANDROID_ENGINE_PROFILE: profile}
-            (kept / "engine.sha256").write_text("".join(f"{release.hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in files.items()))
+
+            def keep(names):
+                (kept / "engine.sha256").write_text("".join(f"{release.hashlib.sha256(files[name]).hexdigest()}  {name}\n" for name in names))
+
+            def template():
+                package = io.BytesIO()
+                with zipfile.ZipFile(package, "w") as aar:
+                    aar.writestr("jni/arm64-v8a/libgodot_android.so", "godot's engine")
+                    aar.writestr("jni/arm64-v8a/libc++_shared.so", "godot's c++")
+                    aar.writestr("classes.jar", "godot's java")
+                made = root / "android_source.zip"
+                with zipfile.ZipFile(made, "w") as source:
+                    source.writestr(release.ANDROID_ENGINE_PACKAGE, package.getvalue())
+                    source.writestr("build.gradle", "gradle")
+                return made
+
+            engine = root / "engine"
+            engine.mkdir()
+            for name, data in files.items():
+                (engine / name).write_bytes(data)
+
+            with patch.object(release, "ANDROID_ENGINE_FOLDER", kept):
+                # An engine released with the Java library's classes: all three go in.
+                keep(files)
+                made = template()
+                release.swap_android_engine(made, engine)
+                with zipfile.ZipFile(made) as source, zipfile.ZipFile(io.BytesIO(source.read(release.ANDROID_ENGINE_PACKAGE))) as aar:
+                    self.assertEqual(aar.read("jni/arm64-v8a/libgodot_android.so"), b"our engine")
+                    self.assertEqual(aar.read("jni/arm64-v8a/libc++_shared.so"), b"our c++")
+                    self.assertEqual(aar.read("classes.jar"), b"our java")
+                    self.assertEqual(source.read("build.gradle"), b"gradle")
+
+                # A branch built on an engine released before them keeps no sum of the classes, and Godot's stay.
+                keep(["libgodot_android.so", "libc++_shared.so", release.ANDROID_ENGINE_PROFILE])
+                made = template()
+                release.swap_android_engine(made, engine)
+                with zipfile.ZipFile(made) as source, zipfile.ZipFile(io.BytesIO(source.read(release.ANDROID_ENGINE_PACKAGE))) as aar:
+                    self.assertEqual(aar.read("jni/arm64-v8a/libgodot_android.so"), b"our engine")
+                    self.assertEqual(aar.read("classes.jar"), b"godot's java")
+
+                # Sums that leave out a library every release carries are refused.
+                keep(["libgodot_android.so", release.ANDROID_ENGINE_PROFILE])
+                with self.assertRaisesRegex(ValueError, "lacks"):
+                    release.swap_android_engine(template(), engine)
+
+            # A release whose files are not the ones the repository keeps the sums of is refused.
+            keep(files)
 
             def download(*args, **kwargs):
+                self.assertEqual(args[2], "rebirth-4.7.2-android-engine-13")
                 folder = Path(args[args.index("--dir") + 1])
                 for name, data in files.items():
                     (folder / name).write_bytes(data)
@@ -298,6 +324,39 @@ class ReleaseTests(unittest.TestCase):
                 files["libgodot_android.so"] = b"another engine"
                 with self.assertRaisesRegex(ValueError, "SHA-256"):
                     release.fetch_android_engine(root / "fetched")
+
+    def test_a_template_is_the_release_the_branch_names_beside_its_sum(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            tools = root / "WindowsTemplate"
+            tools.mkdir()
+            template = b"the branch's template"
+            (tools / "template.sha256").write_text(f"{release.hashlib.sha256(template).hexdigest()}  windows_release_x86_64.exe\n")
+            asked = []
+
+            def download(*args, **kwargs):
+                asked.append(args[2])
+                (Path(args[args.index("--dir") + 1]) / "windows_release_x86_64.exe").write_bytes(template)
+                return ""
+
+            with patch.object(release, "tool_folder", return_value=tools), patch.object(release, "gh", side_effect=download):
+                # A branch that names no release is refused before anything is fetched.
+                with self.assertRaises(FileNotFoundError):
+                    release.fetch_template("windows", root / "out")
+                self.assertEqual(asked, [])
+                (tools / "release.txt").write_text("rebirth-4.7.2-windows-template-4\n")
+                release.fetch_template("windows", root / "out")
+                self.assertEqual(asked, ["rebirth-4.7.2-windows-template-4"])
+
+    def test_the_editor_is_the_release_the_branchs_packages_were_built_with(self):
+        with tempfile.TemporaryDirectory() as root:
+            game = Path(root)
+            (game / "Engine.csproj").write_text('<Project Sdk="Godot.NET.Sdk/4.7.2-rebirth.7">\n</Project>\n')
+            with patch.object(release, "GAME", game):
+                self.assertEqual(release.editor_release(), "rebirth-4.7.2-editor-7")
+                (game / "Engine.csproj").write_text('<Project Sdk="Godot.NET.Sdk/4.7.2">\n</Project>\n')
+                with self.assertRaisesRegex(ValueError, "names no SDK of our editor"):
+                    release.editor_release()
 
     def test_windows_version_is_the_releases_numbers_and_code_stamped_once(self):
         with tempfile.TemporaryDirectory() as root:

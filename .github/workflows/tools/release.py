@@ -35,6 +35,25 @@ def tool_folder(old, new):
     return REPOSITORY / "Tools" / new if NEW_LAYOUT else REPOSITORY / "tools" / old
 
 
+def fork_release(folder):
+    # The release of our fork, MrJackSpade/godot, that the branch builds on, as the tools folder that keeps its sums names
+    # it (release.txt). Each branch names its own, beside the sums it is checked against: these tools are main's, run for
+    # every branch, so a name of their own moved every branch onto main's builds and failed each whose sums are of
+    # others (#5341).
+    return (folder / "release.txt").read_text(encoding="utf-8").strip()
+
+
+def editor_release():
+    # Our editor's release for the new layout, the one its C# packages were built with: the game's project names the SDK
+    # at <Godot version>-rebirth.<n> (Game/Engine.csproj), which the editor's release rebirth-<Godot version>-editor-<n>
+    # builds (docs/releases.md). The editor rewrites a project whose SDK is not its own.
+    project = (GAME / "Engine.csproj").read_text(encoding="utf-8")
+    sdk = re.search(r'<Project Sdk="Godot\.NET\.Sdk/(\d+\.\d+(?:\.\d+)?)-rebirth\.(\d+)">', project)
+    if sdk is None:
+        raise ValueError(f"{GAME / 'Engine.csproj'} names no SDK of our editor (Godot.NET.Sdk/<Godot version>-rebirth.<n>).")
+    return f"rebirth-{sdk.group(1)}-editor-{sdk.group(2)}"
+
+
 def version(tag):
     if not TAG.fullmatch(tag):
         raise ValueError("Release tags must be vMAJOR.MINOR.PATCH, optionally followed by -prerelease.")
@@ -296,31 +315,45 @@ def package_symbols(build, source, output):
 # with the build profile the game's repository writes (BuildProfile.cs in ANDROID_ENGINE_FOLDER), its files checked
 # against engine.sha256 there. See docs/releases.md.
 ANDROID_ENGINE_REPO = "MrJackSpade/godot"
-ANDROID_ENGINE_RELEASE = "rebirth-4.7.2-android-engine-13"
 ANDROID_ENGINE_FOLDER = tool_folder("android-engine", "AndroidEngine")
 ANDROID_ENGINE_PROFILE = "rebirth.gdbuild"
 ANDROID_ENGINE_PACKAGE = "libs/release/godot-lib.template_release.aar"
 # The release's files the package takes, by the entries they replace: the engine's libraries for arm64, and the classes of
-# the Java library built from the engine's branch, which the engine calls (#5245).
+# the Java library built from the engine's branch, which the engine calls (#5245). An engine released before carries no
+# classes, and a branch built on one keeps no sum of them (android_engine_files).
 ANDROID_ENGINE_IN_PACKAGE = {
     "jni/arm64-v8a/libgodot_android.so": "libgodot_android.so",
     "jni/arm64-v8a/libc++_shared.so": "libc++_shared.so",
     "classes.jar": "classes.jar",
 }
+# What every engine's release carries.
+ANDROID_ENGINE_REQUIRED = ("libgodot_android.so", "libc++_shared.so", ANDROID_ENGINE_PROFILE)
+
+
+def android_engine_files():
+    # The files of the engine's release the branch builds on, by their sums as the branch keeps them (engine.sha256): the
+    # engine's libraries and profile, and the Java library's classes for an engine released with them. A sum of any other
+    # file, or none of one every release carries, is refused.
+    sums = {}
+    for line in (ANDROID_ENGINE_FOLDER / "engine.sha256").read_text(encoding="utf-8").splitlines():
+        digest, name = line.split(maxsplit=1)
+        sums[name.lstrip("*")] = digest
+    unknown = sorted(set(sums) - set(ANDROID_ENGINE_IN_PACKAGE.values()) - {ANDROID_ENGINE_PROFILE})
+    missing = [name for name in ANDROID_ENGINE_REQUIRED if name not in sums]
+    if unknown or missing:
+        raise ValueError(f"engine.sha256 should keep the sums of {', '.join(ANDROID_ENGINE_REQUIRED)}, and of classes.jar "
+                         f"for an engine released with it; it lacks {missing} and keeps others {unknown}.")
+    return sums
 
 
 # The desktop games run on our own builds of Godot's C# release templates, releases of our fork, MrJackSpade/godot,
-# each checked against the sum the repository keeps (template.sha256 in the system's template folder of the tools). See
-# docs/releases.md.
+# each the one the system's template folder of the tools names (release.txt) and checked against the sum it keeps
+# (template.sha256). See docs/releases.md.
 # Windows (#4864), from rebirth-4.7.2-windows-template: its native file dialog is modal to the window that opened it,
 # its OpenGL 2D renderer gives a material's textures units of their own (#4918), and SDL lets go of a removed controller
 # (#4754); and its integer stretch works out the letterboxed size in whole numbers (#5341). Linux (#4946, for ARM64
 # #4810), from rebirth-4.7.2-linux-template: SDL lets go of a removed controller (#4754), and the stretch fix (#5341).
-DESKTOP_TEMPLATES = {
-    "windows": ("rebirth-4.7.2-windows-template-5", "windows_release_x86_64.exe"),
-    "linux": ("rebirth-4.7.2-linux-template-3", "linux_release.x86_64"),
-    "linux-arm64": ("rebirth-4.7.2-linux-template-3", "linux_release.arm64"),
-}
+TEMPLATE_FILES = {"windows": "windows_release_x86_64.exe", "linux": "linux_release.x86_64", "linux-arm64": "linux_release.arm64"}
 
 
 # The folder of each system's template sum among the tools, in the new layout.
@@ -331,11 +364,12 @@ def fetch_template(system, folder):
     # Downloads the template of `system` (windows, linux or linux-arm64) into `folder`, a project's .rebirth-engine, whose file
     # the system's preset names as its release template (export_presets.cfg), and checks it against the sum the
     # repository keeps. Without it the system's export fails: it is never built on Godot's own template.
-    release, file = DESKTOP_TEMPLATES[system]
+    tools = tool_folder(f"{system}-template", TEMPLATE_FOLDERS[system])
+    release, file = fork_release(tools), TEMPLATE_FILES[system]
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     gh("release", "download", release, "--repo", ANDROID_ENGINE_REPO, "--pattern", file, "--dir", str(folder), "--clobber")
-    sums = tool_folder(f"{system}-template", TEMPLATE_FOLDERS[system]) / "template.sha256"
+    sums = tools / "template.sha256"
     expected = sums.read_text(encoding="utf-8").split()[0]
     digest = hashlib.sha256((folder / file).read_bytes()).hexdigest()
     if digest != expected:
@@ -345,9 +379,8 @@ def fetch_template(system, folder):
 
 # The Android game's Gradle build runs offline, from every dependency its export uses and Gradle's own distribution, as
 # our fork's workflow fetched them once from an empty Gradle home (rebirth_android_gradle.yml): a release never asks
-# Maven Central, whose rate limit (429) failed one. The archive is checked against gradle.sha256 in ANDROID_GRADLE_FOLDER.
-# See docs/releases.md.
-ANDROID_GRADLE_RELEASE = "rebirth-gradle-4.7.2-1"
+# Maven Central, whose rate limit (429) failed one. The release is the one ANDROID_GRADLE_FOLDER names (release.txt), its
+# archive checked against gradle.sha256 there. See docs/releases.md.
 ANDROID_GRADLE_FOLDER = tool_folder("android-gradle", "AndroidGradle")
 ANDROID_GRADLE_ARCHIVE = "android-gradle.tar.gz"
 # Put in the Gradle home's init.d, it has every build there run offline.
@@ -359,20 +392,21 @@ def install_android_gradle(gradle_home):
     # build there run offline.
     gradle_home = Path(gradle_home)
     gradle_home.mkdir(parents=True, exist_ok=True)
+    release = fork_release(ANDROID_GRADLE_FOLDER)
     with tempfile.TemporaryDirectory() as fetched:
-        gh("release", "download", ANDROID_GRADLE_RELEASE, "--repo", ANDROID_ENGINE_REPO, "--pattern", ANDROID_GRADLE_ARCHIVE,
+        gh("release", "download", release, "--repo", ANDROID_ENGINE_REPO, "--pattern", ANDROID_GRADLE_ARCHIVE,
            "--dir", fetched, "--clobber")
         archive = Path(fetched) / ANDROID_GRADLE_ARCHIVE
         expected = (ANDROID_GRADLE_FOLDER / "gradle.sha256").read_text(encoding="utf-8").split()[0]
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
         if digest != expected:
-            raise ValueError(f"{ANDROID_GRADLE_RELEASE}'s {ANDROID_GRADLE_ARCHIVE} has the SHA-256 {digest}, not the {expected} that gradle.sha256 keeps.")
+            raise ValueError(f"{release}'s {ANDROID_GRADLE_ARCHIVE} has the SHA-256 {digest}, not the {expected} that gradle.sha256 keeps.")
         with tarfile.open(archive) as packed:
             packed.extractall(gradle_home, filter="data")
     init = gradle_home / "init.d"
     init.mkdir(exist_ok=True)
     (init / "rebirth-offline.gradle").write_text(ANDROID_GRADLE_OFFLINE, encoding="utf-8")
-    print(f"Gradle dependencies {ANDROID_GRADLE_RELEASE} fetched, checked and unpacked into {gradle_home}; builds there run offline")
+    print(f"Gradle dependencies {release} fetched, checked and unpacked into {gradle_home}; builds there run offline")
 
 
 def rewrite_zip(data, replace):
@@ -390,20 +424,18 @@ def fetch_android_engine(folder):
     # profile it was built with must be the repository's own, so the engine leaves out only what the game does not use.
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    names = (*ANDROID_ENGINE_IN_PACKAGE.values(), ANDROID_ENGINE_PROFILE)
+    release = fork_release(ANDROID_ENGINE_FOLDER)
+    sums = android_engine_files()
+    names = tuple(sums)
     patterns = [argument for name in names for argument in ("--pattern", name)]
-    gh("release", "download", ANDROID_ENGINE_RELEASE, "--repo", ANDROID_ENGINE_REPO, *patterns, "--dir", str(folder), "--clobber")
-    sums = {}
-    for line in (ANDROID_ENGINE_FOLDER / "engine.sha256").read_text(encoding="utf-8").splitlines():
-        digest, name = line.split(maxsplit=1)
-        sums[name.lstrip("*")] = digest
+    gh("release", "download", release, "--repo", ANDROID_ENGINE_REPO, *patterns, "--dir", str(folder), "--clobber")
     for name in names:
         digest = hashlib.sha256((folder / name).read_bytes()).hexdigest()
         if sums.get(name) != digest:
-            raise ValueError(f"{ANDROID_ENGINE_RELEASE}'s {name} has the SHA-256 {digest}, not the {sums.get(name)} that engine.sha256 keeps.")
+            raise ValueError(f"{release}'s {name} has the SHA-256 {digest}, not the {sums.get(name)} that engine.sha256 keeps.")
     if (folder / ANDROID_ENGINE_PROFILE).read_bytes() != (ANDROID_ENGINE_FOLDER / ANDROID_ENGINE_PROFILE).read_bytes():
-        raise ValueError(f"{ANDROID_ENGINE_RELEASE} was built with another profile than {ANDROID_ENGINE_FOLDER / ANDROID_ENGINE_PROFILE}.")
-    print(f"Android engine {ANDROID_ENGINE_RELEASE} fetched and checked: {', '.join(names)}")
+        raise ValueError(f"{release} was built with another profile than {ANDROID_ENGINE_FOLDER / ANDROID_ENGINE_PROFILE}.")
+    print(f"Android engine {release} fetched and checked: {', '.join(names)}")
 
 
 def swap_android_engine(template, engine):
@@ -411,7 +443,8 @@ def swap_android_engine(template, engine):
     # arm64 libraries inside the release library package the game's gradle build is made from (#4796, #4818), and the
     # classes of the Java library built with it in place of Godot's (#5245).
     template, engine = Path(template), Path(engine)
-    ours = {entry: (engine / name).read_bytes() for entry, name in ANDROID_ENGINE_IN_PACKAGE.items()}
+    files = android_engine_files()
+    ours = {entry: (engine / name).read_bytes() for entry, name in ANDROID_ENGINE_IN_PACKAGE.items() if name in files}
     swapped = []
 
     def in_package(name, data):
@@ -424,11 +457,11 @@ def swap_android_engine(template, engine):
         return rewrite_zip(data, in_package) if name == ANDROID_ENGINE_PACKAGE else data
 
     rebuilt = rewrite_zip(template.read_bytes(), in_template)
-    if sorted(swapped) != sorted(ANDROID_ENGINE_IN_PACKAGE):
+    if sorted(swapped) != sorted(ours):
         raise ValueError(f"The Android build template's {ANDROID_ENGINE_PACKAGE} should hold each of "
-                         f"{', '.join(ANDROID_ENGINE_IN_PACKAGE)} once; it held {sorted(swapped)}.")
+                         f"{', '.join(ours)} once; it held {sorted(swapped)}.")
     template.write_bytes(rebuilt)
-    print(f"Android engine swapped into {template.name}: {', '.join(ANDROID_ENGINE_IN_PACKAGE.values())}")
+    print(f"Android engine swapped into {template.name}: {', '.join(ANDROID_ENGINE_IN_PACKAGE[entry] for entry in ours)}")
 
 
 ANDROID_MANIFEST = "src/main/AndroidManifest.xml"
@@ -755,10 +788,13 @@ def main():
             output.write(values)
     elif command == "layout":
         # The paths of what is released, for the workflow's steps: the game's project, the asset maker's, the Windows
-        # diagnostic's launcher's, and whether the diagnostics are Godot projects of their own (the new layout).
+        # diagnostic's launcher's, and whether the diagnostics are Godot projects of their own (the new layout); in the new
+        # layout, our editor's release, the one the branch's packages were built with.
         values = (f"GAME_DIR={GAME.name}\nNEW_LAYOUT={'true' if NEW_LAYOUT else 'false'}\n"
                   f"ASSETS_PROJECT={'Extractor/Assets' if NEW_LAYOUT else 'extractor/SuperMetroid.RebirthAssets'}\n"
                   f"DIAGNOSTIC_PROJECT={'Diagnostic/Diagnostic' if NEW_LAYOUT else 'diagnostic/SuperMetroid.RebirthDiagnostic'}\n")
+        if NEW_LAYOUT:
+            values += f"EDITOR_RELEASE={editor_release()}\n"
         with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
             env.write(values)
         print(values, end="")

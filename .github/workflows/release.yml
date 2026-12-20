@@ -3,7 +3,9 @@ name: Tagged release
 # A pushed version tag builds the game, Rebirth, for Windows, Linux and Android and publishes the builds as one release.
 # Every branch is released by this workflow, whichever layout it has (release.py layout): the old one, the game in godot/,
 # built with Godot's official editor; or the new one, the game in Game/ and its diagnostics in Diagnostic/, built with our
-# own editor (EDITOR_RELEASE), which reads each project's resource folders and is the one its C# packages are made for. Started by hand it builds the same three artifacts and publishes nothing: they are left on the run,
+# own editor (EDITOR_RELEASE, the release the branch's own packages were built with, which release.py layout gives), which
+# reads each project's resource folders and is the one its C# packages are made for. Each branch also names the releases of
+# our fork it builds on, beside the sums they are checked against (release.txt in its tools' folders). Started by hand it builds the same three artifacts and publishes nothing: they are left on the run,
 # for trying a build before it is tagged.
 #
 # Pushes to main that change what a build fetches, and a weekly run, build it too and publish nothing: they keep the
@@ -31,8 +33,6 @@ permissions:
   contents: read
 
 env:
-  # Our editor and its C# packages, the release of our fork the new layout is built with (docs/releases.md).
-  EDITOR_RELEASE: rebirth-4.7.2-editor-7
 
 concurrency:
   group: release-${{ github.ref }}

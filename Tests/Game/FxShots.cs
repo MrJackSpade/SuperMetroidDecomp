@@ -345,6 +345,46 @@ public partial class FxShots : Node
         // just past it: the shaft beyond the block.
         ("bigpink_chargeblock", "rooms/brinstar/big_pink.room", "ToBigPinkSaveRoom", 664, 1676, Facing.Right, false, 90),
         ("bigpink_chargein", "rooms/brinstar/big_pink.room", "ToBigPinkSaveRoom", 728, 1676, Facing.Right, false, 90),
+        // The masks of #5315, #5317, #5318 and #5321, the HUD as it is shown by default: Spore Spawn Super's shaft from its top
+        // room and its bottom one; the Warehouse Zeela Room's right side from its left; the Warehouse Kihunter Room's secret
+        // under its floor; and Kraid's room above its false roof, the fight begun.
+        ("mask_sss_top", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawn", 330, 160, Facing.Right, false, 60),
+        ("mask_sss_bottom", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawnFarming", 300, 2190, Facing.Right, false, 60),
+        ("mask_zeela", "rooms/brinstar/warehouse_zeela.room", "ToWarehouseEnergyTank", 60, 390, Facing.Right, false, 60),
+        ("mask_kihunter", "rooms/brinstar/warehouse_kihunter.room", "ToWarehouseSave", 330, 176, Facing.Left, false, 60),
+        ("mask_kraid", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", 60, 400, Facing.Right, false, 200),
+        ("mask_kraid_high", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", 256, 250, Facing.Right, false, 4),
+        // The lights of #5322 and #5326: Kraid risen, Samus's visor on his body; and Samus charging in the Warehouse Entrance's tunnel.
+        ("light_kraid_a", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", 150, 400, Facing.Right, false, 500),
+        ("light_kraid_b", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", 150, 400, Facing.Right, false, 900),
+        ("light_kraidgrown", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", 150, 400, Facing.Right, false, 1400),
+        ("light_wentrance_c_log", "rooms/brinstar/warehouse_entrance.room", "ToWarehouseZeela", 640, 155, Facing.Left, true, 60),
+        ("light_wentrance_a", "rooms/brinstar/warehouse_entrance.room", "ToWarehouseZeela", 640, 155, Facing.Left, true, 120),
+        ("light_wentrance_b", "rooms/brinstar/warehouse_entrance.room", "ToWarehouseZeela", 576, 155, Facing.Left, true, 120),
+        // The camera tickets #5314, #5316, #5319, #5320 and #5323, the view and the display printed each update ("log").
+        ("walk_right_cam_bigpink_log", "rooms/brinstar/big_pink.room", "ToBigPinkSaveRoom", -1, -1, Facing.Right, false, 160),
+        ("walk_right_cam_sss_top_log", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawn", -1, -1, Facing.Right, false, 200),
+        ("walk_right_cam_sss_bottom_log", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawnFarming", -1, -1, Facing.Right, false, 200),
+        ("walk_right_cam_kihunter_log", "rooms/brinstar/warehouse_kihunter.room", "ToWarehouseZeela", -1, -1, Facing.Right, false, 260),
+        ("boost_cam_kihunter_wall_log", "rooms/brinstar/warehouse_kihunter.room", "ToMiniKraid", 372, 392, Facing.Left, false, 160),
+        ("walk_left_cam_eyedoor_log", "rooms/brinstar/kraid_eye_door.room", "ToKraidRefill", -1, -1, Facing.Left, false, 260),
+        ("doorcap_door_bigpink_right_log", "rooms/brinstar/big_pink_save_room.room", "ToBigPink", 212, 137, Facing.Right, false, 300),
+        ("doorcap_door_ssstop_right_log", "rooms/brinstar/spore_spawn.room", "ToSporeSpawnSuper", 190, 137, Facing.Right, false, 300),
+        ("doorcap_door_sssbottom_right_log", "rooms/brinstar/spore_spawn_farming.room", "ToSporeSpawnSuper", 700, 137, Facing.Right, false, 300),
+        ("walk_right_cam_kihunter_floor_log", "rooms/brinstar/warehouse_kihunter.room", "ToWarehouseZeela", 112, 171, Facing.Right, false, 200),
+        ("doorcap_door_camshot_bigpink_right", "rooms/brinstar/big_pink_save_room.room", "ToBigPink", 212, 137, Facing.Right, false, 168),
+        ("walk_left_camshot_eyedoor", "rooms/brinstar/kraid_eye_door.room", "ToKraidRefill", -1, -1, Facing.Left, false, 34),
+        ("boost_camshot_kihunterwall", "rooms/brinstar/warehouse_kihunter.room", "ToMiniKraid", 372, 392, Facing.Left, false, 23),
+        ("walk_right_camshot_kihunterfloor_a", "rooms/brinstar/warehouse_kihunter.room", "ToWarehouseZeela", 112, 171, Facing.Right, false, 30),
+        ("walk_right_camshot_kihunterfloor_b", "rooms/brinstar/warehouse_kihunter.room", "ToWarehouseZeela", 112, 171, Facing.Right, false, 90),
+        ("reveal_sss_inshaft", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawnFarming", 384, 2000, Facing.Right, false, 60),
+        ("reveal_zeela_right", "rooms/brinstar/warehouse_zeela.room", "ToWarehouseEnergyTank", 384, 390, Facing.Right, false, 60),
+        ("reveal_kihunter_inshaft", "rooms/brinstar/warehouse_kihunter.room", "ToWarehouseSave", 368, 300, Facing.Left, false, 60),
+        // The options over play, laid out as from the title (#5324): the graphics page and the HUD's page; and the pause
+        // screen's graphics tab.
+        ("optionsmenu_pagenamed-menu_graphics", Landing, "AtGunship", -1, -1, Facing.Right, false, 40),
+        ("optionsmenu_pagenamed-menu_hud", Landing, "AtGunship", -1, -1, Facing.Right, false, 40),
+        ("pauseoptsgfx_hud", Landing, "AtGunship", -1, -1, Facing.Right, false, 240),
         // The FLOATING HUD with MODERN WEAPON SELECTOR on, by default, its readout at the bottom right, and off, the strip's
         // items in the top row (#5308), Samus with power bombs; and the graphics page.
         ("selector_on_powerbombs", Landing, "AtGunship", -1, -1, Facing.Right, false, 90),
@@ -635,9 +675,9 @@ public partial class FxShots : Node
         if (room.Name.Contains("_nobanners", StringComparison.Ordinal))
             options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { ModernBanners = false });
 
-        // A row "_noselector" shows with MODERN WEAPON SELECTOR off (#5308).
+        // A row "_noselector" shows with WEAPON SELECT CLASSIC (#5308, #5324).
         if (room.Name.Contains("_noselector", StringComparison.Ordinal))
-            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { ModernWeaponSelector = false });
+            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { WeaponSelect = Game.Settings.WeaponSelectStyle.Classic });
         if (System.Text.RegularExpressions.Regex.Match(room.Name, "_dark([0-9]+)") is { Success: true } dark)
             options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { Darkness = int.Parse(dark.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) });
         _loop = new GameLoop { Name = "Loop" };
@@ -736,6 +776,12 @@ public partial class FxShots : Node
                             GD.Print($"[drawn] f{_frames} {owner.Name} ({owner.GetType().Name}) {owner.GlobalPosition} {pic.ResourcePath}");
                 }
             }
+            // A row "light_kraidgrown" takes an eighth of Kraid's health on its 500th update, so that he grows (#5322).
+            if (round.StartsWith("light_kraidgrown", StringComparison.Ordinal) && _frames == 500 && Everything(_loop).OfType<Game.Enemies.Kraid>().FirstOrDefault() is { } grown)
+                grown.Health.Take(grown.Health.Current / 7);
+            // A row "_launchup" throws Samus straight up at six pixels an update on its second update, to take her through a door above her.
+            if (round.Contains("_launchup", StringComparison.Ordinal) && _frames == 2 && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } launched)
+                launched.Velocity = new Engine.Shared.PixelVelocity(Pixels.FromWhole(0), Pixels.FromWhole(-6));
             if (System.Text.RegularExpressions.Regex.Match(round, "_hold([0-9]+)_") is { Success: true } holdAt && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } hovering)
             {
                 hovering.Position = Engine.Shared.PixelPosition.FromWhole(230, int.Parse(holdAt.Groups[1].Value));
@@ -833,6 +879,7 @@ public partial class FxShots : Node
                 Engine.Core.GameSession session = _loop.Session;
                 string cells = string.Join(" ", Enumerable.Range(0, 5).Select(row => string.Concat(Enumerable.Range(0, 5).Select(column => (int)session.ScrollCells.Read(column, row)))));
                 GD.Print($"[cells] {Rooms[_index].Name} {_frames} {cells}");
+                GD.Print($"[shown] {Rooms[_index].Name} {_frames} size {session.Shown.Size} shift {session.Shown.Shift} held {session.Shown.IsHeld} stretches {typeof(Engine.World.ShownView).GetField("_lastStretches", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(session.Shown)}");
                 GD.Print($"[fall] {Rooms[_index].Name} {_frames} upd {session.Clock.Updates} samus {session.Player.Position.X.Whole},{session.Player.Position.Y.Whole} view {session.Camera.Left},{session.Camera.Top} display {session.Shown.RectOf(session.Camera).Left},{session.Shown.RectOf(session.Camera).Top}");
             }
 
@@ -1419,7 +1466,7 @@ public partial class FxShots : Node
                     GD.Print($"[face] {name} f{_frames} {lamp.GetParent().Name} on {lamp.Enabled} e{lamp.Energy:0.00} colour {lamp.Color} tex {lamp.Texture?.GetSize()} at {lamp.GlobalPosition} visible {lamp.IsVisibleInTree()} mask {lamp.RangeItemCullMask}");
             }
 
-            if (name.StartsWith("doorcap", StringComparison.Ordinal))
+            if (name.StartsWith("doorcap", StringComparison.Ordinal) && !name.Contains("_door_", StringComparison.Ordinal))
             {
                 foreach (Engine.Actors.Components.SurfaceEmission glow in Everything(_loop).OfType<Engine.Actors.Components.SurfaceEmission>().Where(g => g.GetParent().Name.ToString().Contains("Cap", StringComparison.Ordinal)))
                 {

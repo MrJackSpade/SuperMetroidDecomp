@@ -21,8 +21,8 @@
   },
   "HiddenShaft": {
    "kind": "hidden_area",
-   "hides": [[352, 192, 64, 1904]],
-   "reveals": [[352, 160, 64, 1952]],
+   "hides": [[320, 224, 128, 928]],
+   "reveals": [[368, 176, 32, 976]],
    "remembered_as": "spore_spawn_super_hidden_shaft"
   },
   "ToSporeSpawn": {
@@ -73,6 +73,10 @@
    "definition": "objects/door_cap_blue_right.json",
    "at": [16, 2144],
    "closes_behind_entry": "ToSporeSpawnFarming"
+  },
+  "ShownToDisplay1x1": {
+   "kind": "screen_shown_to_display",
+   "at": [256, 256]
   },
   "ShownToDisplay0x1": {
    "kind": "screen_shown_to_display",

@@ -354,13 +354,27 @@ public partial class FxShots : Node
         ("mask_kihunter", "rooms/brinstar/warehouse_kihunter.room", "ToWarehouseSave", 330, 176, Facing.Left, false, 60),
         ("mask_kraid", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", 60, 400, Facing.Right, false, 200),
         ("mask_kraid_high", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", 256, 250, Facing.Right, false, 4),
-        // The lights of #5322 and #5326: Kraid risen, Samus's visor on his body; and Samus charging in the Warehouse Entrance's tunnel.
-        ("light_kraid_a", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", 150, 400, Facing.Right, false, 500),
-        ("light_kraid_b", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", 150, 400, Facing.Right, false, 900),
-        ("light_kraidgrown", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", 150, 400, Facing.Right, false, 1400),
-        ("light_wentrance_c_log", "rooms/brinstar/warehouse_entrance.room", "ToWarehouseZeela", 640, 155, Facing.Left, true, 60),
-        ("light_wentrance_a", "rooms/brinstar/warehouse_entrance.room", "ToWarehouseZeela", 640, 155, Facing.Left, true, 120),
-        ("light_wentrance_b", "rooms/brinstar/warehouse_entrance.room", "ToWarehouseZeela", 576, 155, Facing.Left, true, 120),
+        // The lights of #5322 and #5326: Samus held with her visor on Kraid, grown (an eighth of his health taken) and not; and
+        // Samus charged in the Warehouse Entrance's statue tunnel, at four places facing left and two facing right.
+        ("light_kraidgrown_hold400_", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", 230, 400, Facing.Right, false, 1400),
+        ("light_kraidgrown_hold300_", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", 230, 300, Facing.Right, false, 1400),
+        ("light_kraidone_hold400_", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", 230, 400, Facing.Right, false, 900),
+        ("light_kraidone_hold330_", "rooms/brinstar/kraid.room", "ToKraidEyeDoor", 230, 330, Facing.Right, false, 900),
+        ("light_went_560l", "rooms/brinstar/warehouse_entrance.room", "ToWarehouseZeela", 560, 155, Facing.Left, true, 150),
+        ("light_went_600l", "rooms/brinstar/warehouse_entrance.room", "ToWarehouseZeela", 600, 155, Facing.Left, true, 150),
+        ("light_went_640l", "rooms/brinstar/warehouse_entrance.room", "ToWarehouseZeela", 640, 155, Facing.Left, true, 150),
+        ("light_went_680l", "rooms/brinstar/warehouse_entrance.room", "ToWarehouseZeela", 680, 155, Facing.Left, true, 150),
+        ("light_went_580r", "rooms/brinstar/warehouse_entrance.room", "ToWarehouseZeela", 580, 155, Facing.Right, true, 150),
+        ("light_went_640r", "rooms/brinstar/warehouse_entrance.room", "ToWarehouseZeela", 640, 155, Facing.Right, true, 150),
+        ("reveal_sss_topshaft", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawn", 384, 300, Facing.Right, false, 30),
+        // #5315 as reported: Samus on the top room's lower floor, the view low enough to show the shaft's top at its bottom right.
+        // #5316: Samus walking right along the top room, past where the view's left edge reaches 128.
+        ("walk_right_cam_sss_low_log", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawn", 210, 150, Facing.Right, false, 200),
+        ("walk_right_camshot_sss", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawn", 210, 150, Facing.Right, false, 60),
+        ("mask_sss_lowfloor_a", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawn", 150, 170, Facing.Right, false, 90),
+        ("mask_sss_lowfloor_b", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawn", 190, 170, Facing.Right, false, 90),
+        ("mask_sss_lowfloor_c", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawn", 230, 170, Facing.Right, false, 90),
+        ("mask_sss_midshaft", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawnFarming", 384, 1250, Facing.Right, false, 10),
         // The camera tickets #5314, #5316, #5319, #5320 and #5323, the view and the display printed each update ("log").
         ("walk_right_cam_bigpink_log", "rooms/brinstar/big_pink.room", "ToBigPinkSaveRoom", -1, -1, Facing.Right, false, 160),
         ("walk_right_cam_sss_top_log", "rooms/brinstar/spore_spawn_super.room", "ToSporeSpawn", -1, -1, Facing.Right, false, 200),

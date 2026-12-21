@@ -441,6 +441,18 @@ class ReleaseTests(unittest.TestCase):
                 release.notify()
             self.assertEqual(request.call_count, 1)
 
+    def test_release_notes_are_the_tags_message(self):
+        answers = {"repos/a/b/git/ref/tags/v1.0.0": {"object": {"type": "tag", "sha": "abc"}},
+                   "repos/a/b/git/tags/abc": {"message": "## Added\n- A thing.\n"}}
+        with patch.dict("os.environ", {"GH_REPO": "a/b"}), patch.object(release, "gh", side_effect=lambda _, path: json.dumps(answers[path])):
+            self.assertEqual(release.release_notes("v1.0.0"), "## Added\n- A thing.")
+
+    def test_a_tag_without_a_message_is_refused(self):
+        bare = json.dumps({"object": {"type": "commit", "sha": "abc"}})
+        with patch.dict("os.environ", {"GH_REPO": "a/b"}), patch.object(release, "gh", return_value=bare):
+            with self.assertRaisesRegex(ValueError, "no release notes"):
+                release.release_notes("v1.0.0")
+
     def test_test_releases_and_full_releases_go_to_their_own_channels(self):
         env = {"DISCORD_RELEASES_WEBHOOK_URL": "https://discord.com/api/webhooks/1/full",
                "DISCORD_RELEASES_CHANNEL_ID": "10",

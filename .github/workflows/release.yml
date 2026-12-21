@@ -54,6 +54,14 @@ jobs:
           # Above every code the private repository released, from which this one's releases moved (docs/releases.md).
           RELEASE_CODE_BASE: ${{ vars.RELEASE_CODE_BASE }}
         run: python .github/workflows/tools/release.py version
+      - name: Read the tag's release notes
+        # Before anything is built: a tag without them is not released.
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: python .github/workflows/tools/release.py notes
       - run: python -m unittest discover -s .github/workflows/tools -p 'test_release.py'
 
   # Each platform's game is compiled ahead of time (NativeAOT, #4778, #4865), which compiles only for the system it runs

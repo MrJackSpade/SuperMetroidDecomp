@@ -16,6 +16,26 @@
  "player_in_view": [96, 160],
  "view_above_while_rising": 160,
  "things": {
+  "HiddenBottom": {
+   "kind": "hidden_area",
+   "hides": [[0, 256, 256, 1024]],
+   "reveals": [[0, 272, 256, 1008]],
+   "revealed_when": {
+    "any": [
+     {"block_broken": "113,257"},
+     {"entered_at": "ToLowerNorfairSave"},
+     {"entered_at": "ToWasteland"}
+    ]
+   },
+   "remembered_as": "red_kihunter_shaft_hidden_bottom"
+  },
+  "HiddenBallPath": {
+   "kind": "hidden_area",
+   "hides": [[256, 1120, 288, 80]],
+   "reveals": [[224, 1152, 320, 16]],
+   "revealed_when": {"entered_at": "ToWasteland"},
+   "remembered_as": "red_kihunter_shaft_hidden_ball_path"
+  },
   "Terrain": {
    "kind": "terrain",
    "layout_file": "rooms/norfair/red_kihunter_shaft_in_heated_norfair.json"

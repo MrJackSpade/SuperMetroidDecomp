@@ -440,8 +440,31 @@ public partial class FxShots : Node
         ("mask_earlysupers_mid_shoot-672-272-", "rooms/brinstar/early_supers.room", "ToBrinstarReserveTank", 700, 340, Facing.Left, false, 60),
         ("mask_earlysupers_mid_hide-HiddenArea-", "rooms/brinstar/early_supers.room", "ToBrinstarReserveTank", 700, 340, Facing.Left, false, 60),
         ("mask_earlysupers_mid_shoot-672-272-_before", "rooms/brinstar/early_supers.room", "ToBrinstarReserveTank", 700, 340, Facing.Left, false, 60),
+        // #5364-#5378: the batch of 2026-12-20's rooms.
+        ("jumps_cam_mainstreet_log", "rooms/maridia/main_street.room", "ToGlassTunnel", 384, 1980, Facing.Right, false, 200),
+        ("jumps_cam_fishtank_log", "rooms/maridia/fish_tank.room", "ToMainStreet", 420, 670, Facing.Right, false, 200),
+        ("jumps_camshot_mainstreet_20", "rooms/maridia/main_street.room", "ToGlassTunnel", 384, 1980, Facing.Right, false, 20),
+        ("jumps_camshot_mainstreet_60", "rooms/maridia/main_street.room", "ToGlassTunnel", 384, 1980, Facing.Right, false, 60),
+        ("jumps_camshot_fishtank_20", "rooms/maridia/fish_tank.room", "ToMainStreet", 420, 670, Facing.Right, false, 20),
+        ("jumps_camshot_fishtank_105", "rooms/maridia/fish_tank.room", "ToMainStreet", 420, 670, Facing.Right, false, 105),
+        ("fall_camshot_precious_113", "rooms/maridia/the_precious.room", "ToColosseum", 88, 232, Facing.Left, false, 113),
+        ("fall_cam_precious_b_log", "rooms/maridia/the_precious.room", "ToColosseum", 88, 232, Facing.Left, false, 240),
+        ("fall_cam_precious_log", "rooms/maridia/the_precious.room", "ToColosseum", 72, 250, Facing.Left, false, 240),
+        ("fall_cam_wasteland_log", "rooms/norfair/wasteland.room", "ToRedKihunterShaft", 384, 230, Facing.Left, false, 160),
+        ("pillar_enter_log", "rooms/norfair/pillar.room", "ToFastPillarsSetup", -1, -1, Facing.Right, false, 40),
+        ("mask_nwbug_door", "rooms/maridia/northwest_maridia_bug.room", "ToPseudoPlasmaSpark", -1, -1, Facing.Left, false, 40),
+        ("mask_nwbug_mid", "rooms/maridia/northwest_maridia_bug.room", "ToPseudoPlasmaSpark", 600, 380, Facing.Left, false, 40),
+        ("precious_top", "rooms/maridia/the_precious.room", "ToColosseum", -1, -1, Facing.Right, false, 40),
+        ("plasma_topleft", "rooms/maridia/plasma_spark.room", "ToKassiuz", 400, 140, Facing.Left, false, 40),
+        ("mask_worst_under", "rooms/norfair/worst_room_in_the_game.room", "ToPillar", 128, 340, Facing.Left, false, 40),
+        ("mask_worst_blocks", "rooms/norfair/worst_room_in_the_game.room", "ToPillar", 180, 400, Facing.Left, false, 40),
+        ("mask_rks_bottom", "rooms/norfair/red_kihunter_shaft.room", "ToLowerNorfairSave", 150, 1040, Facing.Left, false, 40),
+        ("mask_wasteland_corridor", "rooms/norfair/wasteland.room", "ToRedKihunterShaft", 300, 150, Facing.Left, false, 40),
         ("hud_switchhud-Classic-", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
         ("hud_switchhud-Visor-", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
+        ("hud_classichud_switchhud-Floating-", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
+        ("hud_classichud_switchhud-Visor-", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
+        ("hud_switchhud-Classic-_thenhud-Floating-", Landing, "AtGunship", -1, -1, Facing.Right, false, 70),
         ("hud_floating", Landing, "AtGunship", -1, -1, Facing.Right, false, 60),
         ("landing_ceiling", "rooms/crateria/landing_site.room", "ToGauntletEntrance", 420, 640, Facing.Left, false, 40),
         ("landing_ceiling_before", "rooms/crateria/landing_site.room", "ToGauntletEntrance", 420, 640, Facing.Left, false, 40),
@@ -499,6 +522,15 @@ public partial class FxShots : Node
         ("light_croc_patch-skeleton_wall-_r", "rooms/norfair/crocomire.room", "ToPostCrocomireFarming", 720, 150, Facing.Right, false, 40),
         ("light_croc_patch-bridge_wall-_r", "rooms/norfair/crocomire.room", "ToPostCrocomireFarming", 1200, 150, Facing.Right, false, 40),
         // #5335: Ceres Ridley's eyes, from Samus's coming in.
+        // #5379: Norfair Ridley before he shows himself, in the visor's light.
+        ("nridley_enter_60_dark100", "rooms/norfair/ridley.room", "ToLowerNorfairFarming", -1, -1, Facing.Left, false, 60),
+        ("nridley_near", "rooms/norfair/ridley.room", "ToLowerNorfairFarming", 190, 420, Facing.Left, false, 60),
+        ("nridley_left_dark100", "rooms/norfair/ridley.room", "ToRidleyEnergyTank", -1, -1, Facing.Right, false, 60),
+        ("nridley_left", "rooms/norfair/ridley.room", "ToRidleyEnergyTank", -1, -1, Facing.Right, false, 60),
+        ("rks_top_log", "rooms/norfair/red_kihunter_shaft.room", "ToAmphitheatre", -1, -1, Facing.Right, false, 40),
+        ("rks_tube", "rooms/norfair/red_kihunter_shaft.room", "ToAmphitheatre", 128, 230, Facing.Right, false, 40),
+        ("nridley_near_dark100", "rooms/norfair/ridley.room", "ToLowerNorfairFarming", 190, 420, Facing.Left, false, 60),
+        ("nridley_enter_60", "rooms/norfair/ridley.room", "ToLowerNorfairFarming", -1, -1, Facing.Left, false, 60),
         ("ridley_enter_30", "rooms/ceres/ceres_ridley.room", "CeresRidley", -1, -1, Facing.Right, false, 30),
         ("ridley_visor_dark100", "rooms/ceres/ceres_ridley.room", "CeresRidley", 130, 180, Facing.Right, false, 30),
         ("ridley_visor", "rooms/ceres/ceres_ridley.room", "CeresRidley", 130, 180, Facing.Right, false, 30),
@@ -821,6 +853,8 @@ public partial class FxShots : Node
         // A row "_visorhud" shows with the VISOR HUD, and "_nobanners" with MODERN BANNERS off (#5306).
         if (room.Name.Contains("_visorhud", StringComparison.Ordinal))
             options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { HudStyle = Game.Settings.HudStyle.Visor });
+        if (room.Name.Contains("_classichud", StringComparison.Ordinal))
+            options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { HudStyle = Game.Settings.HudStyle.Classic });
         if (room.Name.Contains("_nobanners", StringComparison.Ordinal))
             options.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { ModernBanners = false });
 
@@ -1310,6 +1344,9 @@ public partial class FxShots : Node
             // A row "_switchhud-<Style>-" switches the HUD to that style on update 20, in play, as the options do.
             if (_frames == 20 && System.Text.RegularExpressions.Regex.Match(name, "_switchhud-([A-Za-z]+)-") is { Success: true } switchRow && _options is { } switched)
                 switched.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { HudStyle = Enum.Parse<Game.Settings.HudStyle>(switchRow.Groups[1].Value) });
+            // And "_thenhud-<Style>-" switches it again on update 40 (#5358).
+            if (_frames == 40 && System.Text.RegularExpressions.Regex.Match(name, "_thenhud-([A-Za-z]+)-") is { Success: true } thenRow && _options is { } switchedAgain)
+                switchedAgain.ConfigurationOf(Game.Settings.SettingNames.Now).Update<Game.Settings.DisplaySettings>(display => display with { HudStyle = Enum.Parse<Game.Settings.HudStyle>(thenRow.Groups[1].Value) });
 
             // A row "_shoot-X-Y-" shoots the block at a place on frame 2, a beam's hit, breaking a shot block there (#5355).
             if (_frames == 2 && System.Text.RegularExpressions.Regex.Match(name, "_shoot-([0-9]+)-([0-9]+)-") is { Success: true } shootRow)

@@ -662,6 +662,17 @@ def release_info(tag):
     return json.loads(result) if result else None
 
 
+def release_notes(tag):
+    # The tag's message, which the private repository's sync gave it. Read from GitHub, as the checkout leaves the tag as
+    # its bare commit.
+    repo = os.environ["GH_REPO"]
+    tagged = json.loads(gh("api", f"repos/{repo}/git/ref/tags/{tag}"))["object"]
+    notes = json.loads(gh("api", f"repos/{repo}/git/tags/{tagged['sha']}"))["message"].strip() if tagged["type"] == "tag" else ""
+    if not notes:
+        raise ValueError(f"{tag} carries no release notes: its tag has no message.")
+    return notes
+
+
 def set_body(release, body):
     repo = os.environ["GH_REPO"]
     gh("api", "--method", "PATCH", f"repos/{repo}/releases/{release['databaseId']}", "--input", "-",
@@ -695,7 +706,7 @@ def publish(directory):
     if not release:
         gh("release", "create", tag, "--verify-tag", "--draft", "--title", tag, "--generate-notes")
         release = release_info(tag)
-        set_body(release, (release["body"] or "") + "\n\nDownloads: "
+        set_body(release, release_notes(tag) + "\n\n" + (release["body"] or "") + "\n\nDownloads: "
                  "Rebirth for Windows x64 (ZIP), Linux x86_64 and ARM64 (each an AppImage, or a tar.gz) and Android arm64 (APK, with its performance diagnostic as an APK of its own), and the Windows and Android "
                  "builds' debug symbols, which name the game's frames in a crash report or diagnostic. No game assets are "
                  "bundled: each is set up "
@@ -786,6 +797,8 @@ def main():
         values = f"tag={tag}\nversion={version(tag)}\ncode={run + int(os.environ['RELEASE_CODE_BASE'])}\n"
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
             output.write(values)
+    elif command == "notes":
+        print(release_notes(os.environ["RELEASE_TAG"]))
     elif command == "layout":
         # The paths of what is released, for the workflow's steps: the game's project, the asset maker's, the Windows
         # diagnostic's launcher's, and whether the diagnostics are Godot projects of their own (the new layout); in the new

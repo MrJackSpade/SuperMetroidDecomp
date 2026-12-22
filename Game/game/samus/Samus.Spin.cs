@@ -173,4 +173,8 @@ public partial class Samus
     public override bool KeepsSpeedLanding(PlayerState from) =>
         from is JumpingState or FallingState or WallJumpingState or SpinJumpingState &&
         Game.Settings.CartridgePlay.Allows(Room.Session, Room.Session.Configuration.Get<Game.Settings.PlaySettings>().Speedkeep);
+
+    /// <summary>With the player's TURN AIMING DOWN on (#5401), down held with the way behind turns her in a fall whatever her stance.</summary>
+    public override bool TurnsFallingWithDownHeld =>
+        Game.Settings.CartridgePlay.Allows(Room.Session, Room.Session.Configuration.Get<Game.Settings.PlaySettings>().TurnAimingDown);
 }

@@ -74,6 +74,12 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
     public virtual bool KeepsSpeedLanding(PlayerState from) => false;
 
     /// <summary>
+    /// Whether the way behind held with down turns the player in every stance of a fall, those that read up and down
+    /// before the way behind among them (<see cref="FallingState.PassesOverBehind"/>).
+    /// </summary>
+    public abstract bool TurnsFallingWithDownHeld { get; }
+
+    /// <summary>
     /// How many updates each picture of <paramref name="turn"/> is held: the player's turn pictures
     /// (<see cref="TurnPictures"/>), unless the game's rules of movement in force say otherwise.
     /// </summary>

@@ -561,6 +561,9 @@ public partial class FxShots : Node
         // screen's graphics tab.
         ("optionsmenu_pagenamed-menu_graphics", Landing, "AtGunship", -1, -1, Facing.Right, false, 40),
         ("optionsmenu_pagenamed-menu_hud", Landing, "AtGunship", -1, -1, Facing.Right, false, 40),
+        // The gameplay page with the cursor on TURN AIMING DOWN (#5401), and as TAS SYNC holds it.
+        ("optionsmenu_pagenamed-menu_gameplay_row11", Landing, "AtGunship", -1, -1, Facing.Right, false, 40),
+        ("optionsmenu_tassync_pagenamed-menu_gameplay_row11", Landing, "AtGunship", -1, -1, Facing.Right, false, 40),
         ("pauseoptsgfx_hud", Landing, "AtGunship", -1, -1, Facing.Right, false, 240),
         // The FLOATING HUD with MODERN WEAPON SELECTOR on, by default, its readout at the bottom right, and off, the strip's
         // items in the top row (#5308), Samus with power bombs; and the graphics page.
@@ -2106,12 +2109,12 @@ public partial class FxShots : Node
                 typeof(Game.Menus.OptionsMenuMode).GetMethod("ShowPage", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, [int.Parse(page.Groups[2].Value), row]);
             }
 
-            // A row "optionsmenu..._pagenamed-<page>" opens the options menu's page of that name on its first update (#4927).
-            if (System.Text.RegularExpressions.Regex.Match(name, "^optionsmenu.*_pagenamed-(.+)$") is { Success: true } named && _frames == 1)
+            // A row "optionsmenu..._pagenamed-<page>" opens the options menu's page of that name on its first update (#4927), its row "_row<M>" (from 1).
+            if (System.Text.RegularExpressions.Regex.Match(name, "^optionsmenu.*_pagenamed-(.+?)(?:_row([0-9]+))?$") is { Success: true } named && _frames == 1)
             {
                 Game.Menus.OptionsMenuMode menu = Everything(_loop).OfType<Game.Menus.OptionsMenuMode>().First();
                 object at = typeof(Game.Menus.OptionsMenuMode).GetMethod("PageNamed", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, [named.Groups[1].Value])!;
-                typeof(Game.Menus.OptionsMenuMode).GetMethod("ShowPage", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, [(int)at, 0]);
+                typeof(Game.Menus.OptionsMenuMode).GetMethod("ShowPage", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, [(int)at, named.Groups[2].Success ? int.Parse(named.Groups[2].Value) - 1 : 0]);
             }
 
             // A row "optionsmenu..._search-<letters>" asks for the Filter page's search on its 10th update and types the

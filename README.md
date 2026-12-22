@@ -71,6 +71,7 @@ All optional, except the map tiles.
 - Respin (VARIA)
 - Speedkeep (VARIA)
 - Infinite Space Jump (VARIA)
+- Turning around in a fall with down held
 - Map tiles (VARIA)
 - Super Metroid Redux's physics, Heavy Physics and weapon cooldowns, as a mod on the MODS page, each an option of it
 - [Classic, Modern and GBA controls](#control-styles); mods can add more (from 2.1.0)

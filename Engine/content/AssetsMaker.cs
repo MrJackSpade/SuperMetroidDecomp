@@ -33,8 +33,8 @@ public abstract class AssetsMaker
     /// <summary>
     /// Makes the assets from the file at <paramref name="source"/> into <paramref name="folder"/>, telling
     /// <paramref name="steps"/> how far it has come as often as work is done, in <paramref name="words"/>. It is called off the main thread and
-    /// may take long. When it returns the folder holds every asset; when it throws, the folder holds what it held or
-    /// is gone, never a part of a making.
+    /// may take long. When it returns the folder holds every asset and nothing else; when it throws, the folder may hold
+    /// a part of them, and <see cref="InstalledAssets"/>, which notes only a finished making, has them made again.
     /// </summary>
     /// <exception cref="WrongSourceException">The file is not one the assets can be made from.</exception>
     /// <param name="source">The file the player chose, kept as a plain file.</param>

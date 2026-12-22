@@ -17,10 +17,10 @@ public static partial class RebirthAssets
     /// <paramref name="progress"/> how far it has come each time that changes. The ROM is read and never changed.
     /// </summary>
     /// <remarks>
-    /// The folder holds all of the assets or is not touched: they are written into a folder beside it, named as it is
-    /// with <c>.making</c> after, which takes its place only once every file is written. It is removed whatever happens,
-    /// and one left by a run that was cut short is removed first; it lies beside the assets so that it is on the same
-    /// storage, which on a handheld is the one place the game may write this much.
+    /// What the folder held is removed first, and the assets are written straight into it: a making that fails or is cut
+    /// short leaves a part of them there, and whoever asked for them keeps note of whether they were finished. They are
+    /// never written elsewhere and moved into place: Windows refuses to move a folder while any program, a virus scanner
+    /// say, has a file in it open.
     /// </remarks>
     /// <param name="rom">The ROM file.</param>
     /// <param name="assets">The folder the game reads its assets from.</param>
@@ -35,20 +35,11 @@ public static partial class RebirthAssets
         ArgumentException.ThrowIfNullOrWhiteSpace(assets);
         ArgumentNullException.ThrowIfNull(progress);
         assets = Path.TrimEndingDirectorySeparator(Path.GetFullPath(assets));
-        string making = assets + ".making";
-        Remove(making);
+        if (Directory.Exists(assets))
+            Directory.Delete(assets, recursive: true);
         var tally = new Tally(progress);
-        try
-        {
-            using (new InvariantCulture())
-                EngineAssetWriter.Write(rom, making, tally, tally.Step, tally.Wrote, refuseCopies);
-            Remove(assets);
-            Directory.Move(making, assets);
-        }
-        finally
-        {
-            Remove(making);
-        }
+        using (new InvariantCulture())
+            EngineAssetWriter.Write(rom, assets, tally, tally.Step, tally.Wrote, refuseCopies);
     }
 
     /// <summary>
@@ -103,13 +94,6 @@ public static partial class RebirthAssets
         }
 
         return Convert.ToHexStringLower(hash.Finish());
-    }
-
-    /// <summary>Removes a folder and all in it, if it is there.</summary>
-    private static void Remove(string folder)
-    {
-        if (Directory.Exists(folder))
-            Directory.Delete(folder, recursive: true);
     }
 
     /// <summary>

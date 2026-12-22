@@ -52,7 +52,8 @@ public sealed class FallingState : PlayerState
     {
         // The stance held as the update begins decides how its input is read.
         bool armOutOrAimingDown = owner.Aim == Aim.Down || (owner.Aim == Aim.Forward && Arm == AirArm.Out);
-        _aimsBeforeTurning = armOutOrAimingDown && (owner.Input.IsHeld(GameAction.Up) || owner.Input.IsHeld(GameAction.Down));
+        _aimsBeforeTurning = armOutOrAimingDown
+            && (owner.Input.IsHeld(GameAction.Down) ? !owner.TurnsFallingWithDownHeld : owner.Input.IsHeld(GameAction.Up));
 
         // Aiming straight down, the command to roll up (a scheme's for the down direction pressed afresh, #5254) takes
         // the low form in the air, where the player may take it, before anything else the input asks.
@@ -113,7 +114,8 @@ public sealed class FallingState : PlayerState
     /// <summary>
     /// A fall with the arm held out level, or aiming straight down, reads up and down before the way behind: with
     /// either held, the way behind held with it steers nobody, so the player aims straight up or down the way they
-    /// face and does not turn. In any other stance of a fall the way behind turns them whatever is held with it.
+    /// face and does not turn; a player who turns with down held (<see cref="Player.TurnsFallingWithDownHeld"/>) reads
+    /// only up so. In any other stance of a fall the way behind turns them whatever is held with it.
     /// </summary>
     public override bool PassesOverBehind(Player owner) => _aimsBeforeTurning;
 }

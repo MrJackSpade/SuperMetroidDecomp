@@ -69,9 +69,11 @@ try {
     if (-not (Test-Path $runner)) { throw "The build left no extractor at $runner." }
 
     New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null
-    # The extractor makes them whole beside the assets and puts them in their place, so the folder holds what this
-    # extractor writes and nothing an earlier one wrote that this one does not. It writes the .gdignore that has Godot
-    # leave the folder alone: the game reads it as files, never as imported resources.
+    # The extractor empties the folder first, so it holds what this extractor writes and nothing an earlier one wrote
+    # that this one does not. What records them made goes before that, so that a making that fails leaves none to be taken
+    # for finished. It writes the .gdignore that has Godot leave the folder alone: the game reads it as files, never as
+    # imported resources.
+    if (Test-Path $record) { Remove-Item -LiteralPath $record }
     Write-Output "Extracting from $rom into $assets..."
     # The extractor gives up when its input closes, as it does when the game that ran it goes away; this holds its input
     # open until it ends, as the game does.

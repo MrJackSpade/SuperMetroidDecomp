@@ -25,6 +25,7 @@ public sealed class SettingGroupChecks
         Expect.Equal(ReadoutSize.Small, display.WeaponReadout);
         Expect.True(display.Filter is null, "no filter");
         Expect.True(none.Get<PlaySettings>().EndingTime is null, "the ending takes the time played");
+        Expect.True(none.Get<PlaySettings>().TurnAimingDown, "turning with down held is on");
         Expect.True(none.Get<ControlSettings>().Haptics, "haptics are on");
         Expect.Equal(Schemes.ClassicScheme.Called, none.Get<ControlSettings>().ControlStyle);
         Expect.Equal(Schemes.ModernScheme.Called, none.Get<ControlSettings>().TouchScheme);

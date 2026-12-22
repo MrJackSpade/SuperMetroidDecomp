@@ -19,6 +19,8 @@ import zipfile
 
 TAG = re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*))?\Z")
 RECEIPT = re.compile(r"\n?<!-- discord-release: (\{[^\n]*\}) -->")
+# The tags released that are no version, each a test build, and the version each is built as.
+UNVERSIONED = {"lb-unstable": "0.0.0-lb-unstable"}
 GUILD_ID = "1547270817312809112"
 
 # The repository: this file is in its .github/workflows/tools.
@@ -55,6 +57,8 @@ def editor_release():
 
 
 def version(tag):
+    if tag in UNVERSIONED:
+        return UNVERSIONED[tag]
     if not TAG.fullmatch(tag):
         raise ValueError("Release tags must be vMAJOR.MINOR.PATCH, optionally followed by -prerelease.")
     return tag[1:]

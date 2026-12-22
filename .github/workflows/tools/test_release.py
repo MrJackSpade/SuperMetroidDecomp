@@ -378,6 +378,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_tags_cannot_inject_commands_or_paths(self):
         self.assertEqual(release.version("v1.2.3-rc.1"), "1.2.3-rc.1")
+        self.assertEqual(release.version("lb-unstable"), "0.0.0-lb-unstable")
         for tag in ["main", "v1.2", "v01.2.3", "v1.2.3\nattack", "v1.2.3/../../x", "v1.2.3;echo secret"]:
             with self.assertRaises(ValueError):
                 release.version(tag)

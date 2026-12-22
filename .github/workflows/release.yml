@@ -1,11 +1,12 @@
 name: Tagged release
 
-# A pushed version tag builds the game, Rebirth, for Windows, Linux and Android and publishes the builds as one release.
+# A pushed version tag builds the game, Rebirth, for Windows, Linux and Android, and for macOS on a branch that has that
+# build (#5359), and publishes the builds as one release.
 # Every branch is released by this workflow, whichever layout it has (release.py layout): the old one, the game in godot/,
 # built with Godot's official editor; or the new one, the game in Game/ and its diagnostics in Diagnostic/, built with our
 # own editor (EDITOR_RELEASE, the release the branch's own packages were built with, which release.py layout gives), which
 # reads each project's resource folders and is the one its C# packages are made for. Each branch also names the releases of
-# our fork it builds on, beside the sums they are checked against (release.txt in its tools' folders). Started by hand it builds the same three artifacts and publishes nothing: they are left on the run,
+# our fork it builds on, beside the sums they are checked against (release.txt in its tools' folders). Started by hand it builds the same artifacts and publishes nothing: they are left on the run,
 # for trying a build before it is tagged.
 #
 # Pushes to main that change what a build fetches, and a weekly run, build it too and publish nothing: they keep the
@@ -44,6 +45,7 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
       code: ${{ steps.version.outputs.code }}
+      macos: ${{ steps.version.outputs.macos }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - id: version
@@ -66,7 +68,7 @@ jobs:
       - run: python -m unittest discover -s .github/workflows/tools -p 'test_release.py'
 
   # Each platform's game is compiled ahead of time (NativeAOT, #4778, #4865), which compiles only for the system it runs
-  # on: Windows is exported on a Windows runner, Linux and Android on Linux ones.
+  # on: Windows is exported on a Windows runner, macOS on a macOS one, Linux and Android on Linux ones.
   windows:
     needs: version
     runs-on: windows-2025
@@ -329,6 +331,78 @@ jobs:
             out/artifacts/*.AppImage
           if-no-files-found: error
 
+  # Apple Silicon alone, signed ad hoc and published untested (#5359).
+  macos:
+    needs: version
+    if: needs.version.outputs.macos == 'true'
+    runs-on: macos-26
+    env:
+      RELEASE_VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      # Hidden from Godot, whose editor starts an adb server where it is given an Android SDK, as on Windows above.
+      ANDROID_HOME: ''
+      ANDROID_SDK_ROOT: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Read the layout of what is released
+        run: python3 .github/workflows/tools/release.py layout
+      # The SDK goes into a folder of its own, kept between runs, rather than being downloaded each time.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/dotnet
+          key: dotnet-${{ runner.os }}-10.0.405
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: '10.0.405'
+      # NuGet's packages, the ahead-of-time compilers' among them, are kept between runs, not fetched again each time.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'NuGet.config', 'Game/packages/**') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Fetch our Godot editor and our macOS template
+        run: |
+          set -euo pipefail
+          # Checked against the sums its release keeps. The export needs none of Godot's own templates.
+          ours="$RUNNER_TEMP/rebirth-editor"
+          gh release download "$MACOS_EDITOR_RELEASE" --repo MrJackSpade/godot --pattern rebirth_editor_macos_arm64.zip --pattern SHA256SUMS.txt --dir "$ours"
+          (cd "$ours" && shasum -a 256 --check SHA256SUMS.txt)
+          unzip -q "$ours/rebirth_editor_macos_arm64.zip" -d "$ours"
+          godot="$ours/rebirth_editor_macos_arm64/godot.macos.editor.arm64.mono"
+          [ -x "$godot" ]
+          echo "GODOT=$godot" >> "$GITHUB_ENV"
+          python3 .github/workflows/tools/release.py fetch-template macos "$GAME_DIR/.rebirth-engine"
+      - name: Build the game and import the project
+        run: |
+          set -euo pipefail
+          python3 .github/workflows/tools/release.py stamp-version "$GAME_DIR/project.godot" "$RELEASE_VERSION"
+          dotnet build "$GAME_DIR/Engine.csproj" --configuration Debug --nologo
+          "$GODOT" --headless --path "$GAME_DIR" --import
+      - name: Export Rebirth for macOS
+        run: |
+          set -euo pipefail
+          mkdir -p out/rebirth-macos
+          app="$PWD/out/rebirth-macos/Super Metroid Rebirth.app"
+          "$GODOT" --headless --path "$GAME_DIR" --export-release macOS "$app"
+          [ -s "$app/Contents/MacOS/Super Metroid Rebirth" ]
+          # The program that makes the game's assets from the player's own ROM goes beside the game's, in the application.
+          dotnet publish "$ASSETS_PROJECT" -c Release -r osx-arm64 -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool-macos
+          cp out/rebirth-assets-tool-macos/SuperMetroidRebirthAssets "$app/Contents/MacOS/"
+          # Signed ad hoc, which arm64 code must be to run: what the application holds, then the application.
+          find "$app" -name '*.dylib' -exec codesign --force --sign - {} +
+          codesign --force --sign - "$app/Contents/MacOS/SuperMetroidRebirthAssets"
+          codesign --force --sign - "$app"
+          cp "$GAME_DIR/REBIRTH-SETUP.md" "$GAME_DIR/CREDITS.md" out/rebirth-macos/
+          python3 .github/workflows/tools/release.py package-rebirth-macos out/rebirth-macos out/artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: macos-release
+          retention-days: ${{ (github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')) && 1 || 0 }}
+          path: out/artifacts/*.zip
+          if-no-files-found: error
+
   android:
     needs: version
     # The signing key is the restricted environment's, which only main and v* tags may use.
@@ -487,8 +561,9 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [version, windows, linux, android]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    needs: [version, windows, linux, macos, android]
+    # A branch without the macOS build leaves its job out, which would otherwise leave this one out too.
+    if: ${{ !cancelled() && !failure() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}
     # The Discord webhooks are the restricted environment's, which only main and v* tags may use.
     environment: restricted
     runs-on: ubuntu-latest

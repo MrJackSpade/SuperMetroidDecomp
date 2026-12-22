@@ -71,6 +71,28 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "never ship"):
                 release.package("rebirth-linux-x86_64", source, Path(root) / "out")
 
+    def test_macos_package_holds_an_application_whose_programs_may_run(self):
+        with tempfile.TemporaryDirectory() as root, patch.dict(release.ARTIFACTS, {"rebirth-macos": release.MACOS_ARTIFACT}):
+            source = Path(root) / "export"
+            for name in (*release.MACOS_PROGRAMS, "Super Metroid Rebirth.app/Contents/Resources/data_Engine_macos_arm64/Engine.dylib",
+                         "REBIRTH-SETUP.md"):
+                (source / name).parent.mkdir(parents=True, exist_ok=True)
+                (source / name).write_bytes(b"synthetic")
+            with self.assertRaisesRegex(ValueError, "missing CREDITS.md"):
+                release.package("rebirth-macos", source, Path(root) / "out")
+            path = Path(root) / release.MACOS_ARTIFACT
+            for mode, refused in ((0o755, False), (0o644, True)):
+                with zipfile.ZipFile(path, "w") as archive:
+                    for program in release.MACOS_PROGRAMS:
+                        info = zipfile.ZipInfo(program)
+                        info.external_attr = mode << 16
+                        archive.writestr(info, b"synthetic")
+                if refused:
+                    with self.assertRaisesRegex(ValueError, "leave to run"):
+                        release.check_archive(path)
+                else:
+                    release.check_archive(path)
+
     def test_appimage_lays_the_game_out_beside_itself_and_runs_it(self):
         with tempfile.TemporaryDirectory() as root:
             source, folder = Path(root) / "export", Path(root) / "AppDir"
@@ -354,6 +376,7 @@ class ReleaseTests(unittest.TestCase):
             (game / "Engine.csproj").write_text('<Project Sdk="Godot.NET.Sdk/4.7.2-rebirth.7">\n</Project>\n')
             with patch.object(release, "GAME", game):
                 self.assertEqual(release.editor_release(), "rebirth-4.7.2-editor-7")
+                self.assertEqual(release.macos_editor_release(), "rebirth-4.7.2-macos-editor-7")
                 (game / "Engine.csproj").write_text('<Project Sdk="Godot.NET.Sdk/4.7.2">\n</Project>\n')
                 with self.assertRaisesRegex(ValueError, "names no SDK of our editor"):
                     release.editor_release()

@@ -56,6 +56,15 @@ def editor_release():
     return f"rebirth-{sdk.group(1)}-editor-{sdk.group(2)}"
 
 
+# Whether the branch has the macOS build (#5359): one cut before it is released without.
+MACOS = (tool_folder("macos-template", "MacTemplate") / "release.txt").is_file()
+
+
+def macos_editor_release():
+    # Our editor for the macOS runner, which a tag of its own builds with the number of the editor's release.
+    return editor_release().replace("-editor-", "-macos-editor-")
+
+
 def version(tag):
     if tag in UNVERSIONED:
         return UNVERSIONED[tag]
@@ -85,6 +94,15 @@ def check_archive(path):
         check_names(archive.namelist())
         if archive.testzip() is not None:
             raise ValueError(f"Corrupt release archive: {path.name}")
+        if path.name == MACOS_ARTIFACT:
+            for program in MACOS_PROGRAMS:
+                if not archive.getinfo(program).external_attr >> 16 & 0o111:
+                    raise ValueError(f"Release archive gives the wrong leave to run: {program}")
+
+
+# The macOS build (#5359), for Apple Silicon: an application, whose programs the archive gives leave to run.
+MACOS_ARTIFACT = "SuperMetroid-Rebirth-macos-arm64.zip"
+MACOS_PROGRAMS = tuple(f"Super Metroid Rebirth.app/Contents/MacOS/{name}" for name in ("Super Metroid Rebirth", "SuperMetroidRebirthAssets"))
 
 
 # The machines the Linux build is made for, as Godot names them (#4708, #4810).
@@ -139,6 +157,8 @@ ARTIFACTS = {
     "rebirth-android": "SuperMetroid-Rebirth-android-arm64.apk",
     "rebirth-android-diagnostic": "SuperMetroid-Rebirth-android-diagnostic.apk",
 }
+if MACOS:
+    ARTIFACTS["rebirth-macos"] = MACOS_ARTIFACT
 # The compiled game's debug symbols, which no build carries, kept beside the builds as assets of their own to name the
 # game's frames in a player's crash report or frame-time diagnostic: per build, the asset's name and how its file
 # begins. Gzip-compressed. Android's are an ELF file of debug sections, Engine.so.dbg (#4816); Windows' a PDB,
@@ -160,12 +180,14 @@ if NEW_LAYOUT:
 # What each of Rebirth's computer builds must carry.
 REBIRTH_DESKTOP_FILES = {"rebirth-windows": REBIRTH_WINDOWS_FILES} | {
     f"rebirth-{kind}-{machine}": (*linux_programs(machine), "REBIRTH-SETUP.md", "CREDITS.md")
-    for kind in ("linux", "appimage") for machine in LINUX_MACHINES}
+    for kind in ("linux", "appimage") for machine in LINUX_MACHINES} | {
+    "rebirth-macos": (*MACOS_PROGRAMS, "REBIRTH-SETUP.md", "CREDITS.md")}
 
 
 # What a desktop build carries if its game runs on .NET's JIT. Every exported game is compiled ahead of time (NativeAOT,
 # #4778, #4865): a desktop build with any of these was exported wrongly.
-JIT_RUNTIME_FILES = ("coreclr.dll", "hostfxr.dll", "libcoreclr.so", "libhostfxr.so", "System.Private.CoreLib.dll")
+JIT_RUNTIME_FILES = ("coreclr.dll", "hostfxr.dll", "libcoreclr.so", "libhostfxr.so", "libcoreclr.dylib", "libhostfxr.dylib",
+                     "System.Private.CoreLib.dll")
 
 
 def check_compiled_ahead_of_time(files):
@@ -357,15 +379,17 @@ def android_engine_files():
 # its OpenGL 2D renderer gives a material's textures units of their own (#4918), and SDL lets go of a removed controller
 # (#4754); and its integer stretch works out the letterboxed size in whole numbers (#5341). Linux (#4946, for ARM64
 # #4810), from rebirth-4.7.2-linux-template: SDL lets go of a removed controller (#4754), and the stretch fix (#5341).
-TEMPLATE_FILES = {"windows": "windows_release_x86_64.exe", "linux": "linux_release.x86_64", "linux-arm64": "linux_release.arm64"}
+# macOS (#5359), from rebirth-4.7.2-macos-template, with the same two.
+TEMPLATE_FILES = {"windows": "windows_release_x86_64.exe", "linux": "linux_release.x86_64", "linux-arm64": "linux_release.arm64",
+                  "macos": "macos_release_arm64.zip"}
 
 
 # The folder of each system's template sum among the tools, in the new layout.
-TEMPLATE_FOLDERS = {"windows": "WindowsTemplate", "linux": "LinuxTemplate", "linux-arm64": "LinuxArm64Template"}
+TEMPLATE_FOLDERS = {"windows": "WindowsTemplate", "linux": "LinuxTemplate", "linux-arm64": "LinuxArm64Template", "macos": "MacTemplate"}
 
 
 def fetch_template(system, folder):
-    # Downloads the template of `system` (windows, linux or linux-arm64) into `folder`, a project's .rebirth-engine, whose file
+    # Downloads the template of `system` (windows, linux, linux-arm64 or macos) into `folder`, a project's .rebirth-engine, whose file
     # the system's preset names as its release template (export_presets.cfg), and checks it against the sum the
     # repository keeps. Without it the system's export fails: it is never built on Godot's own template.
     tools = tool_folder(f"{system}-template", TEMPLATE_FOLDERS[system])
@@ -688,7 +712,7 @@ def publish(directory):
     tag = os.environ["RELEASE_TAG"]
     version(tag)
     root = Path(directory)
-    # A release carries Rebirth for Windows, Linux and Android (#3258, #4708).
+    # A release carries Rebirth for Windows, Linux and Android (#3258, #4708), and macOS (#5359).
     assets = [root / name for name in ARTIFACTS.values()]
     for asset in assets:
         check_archive(asset)
@@ -711,7 +735,8 @@ def publish(directory):
         gh("release", "create", tag, "--verify-tag", "--draft", "--title", tag, "--generate-notes")
         release = release_info(tag)
         set_body(release, release_notes(tag) + "\n\n" + (release["body"] or "") + "\n\nDownloads: "
-                 "Rebirth for Windows x64 (ZIP), Linux x86_64 and ARM64 (each an AppImage, or a tar.gz) and Android arm64 (APK, with its performance diagnostic as an APK of its own), and the Windows and Android "
+                 "Rebirth for Windows x64 (ZIP), Linux x86_64 and ARM64 (each an AppImage, or a tar.gz)"
+                 f"{', macOS on Apple Silicon (ZIP, untested)' if MACOS else ''} and Android arm64 (APK, with its performance diagnostic as an APK of its own), and the Windows and Android "
                  "builds' debug symbols, which name the game's frames in a crash report or diagnostic. No game assets are "
                  "bundled: each is set up "
                  "from your own ROM, as the setup notes in its download say.\n")
@@ -741,7 +766,7 @@ def receipt_body(body, receipt):
 
 def notification_payload(tag, url):
     version(tag)
-    return {"content": f"**Super Metroid {tag} is available**\nDownloads for Windows, Linux and Android:\n{url}",
+    return {"content": f"**Super Metroid {tag} is available**\nDownloads for Windows, Linux{', macOS' if MACOS else ''} and Android:\n{url}",
             "allowed_mentions": {"parse": []}, "flags": 4}
 
 
@@ -799,6 +824,8 @@ def main():
         # Android takes an update only with a higher code. The public repository's runs are counted from 1, so its codes
         # start from the repository variable RELEASE_CODE_BASE, above every code the private one released.
         values = f"tag={tag}\nversion={version(tag)}\ncode={run + int(os.environ['RELEASE_CODE_BASE'])}\n"
+        # Whether the branch's release has the macOS build, whose job is left out where it has not.
+        values += f"macos={'true' if MACOS else 'false'}\n"
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
             output.write(values)
     elif command == "notes":
@@ -812,6 +839,8 @@ def main():
                   f"DIAGNOSTIC_PROJECT={'Diagnostic/Diagnostic' if NEW_LAYOUT else 'diagnostic/SuperMetroid.RebirthDiagnostic'}\n")
         if NEW_LAYOUT:
             values += f"EDITOR_RELEASE={editor_release()}\n"
+        if MACOS:
+            values += f"MACOS_EDITOR_RELEASE={macos_editor_release()}\n"
         with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
             env.write(values)
         print(values, end="")

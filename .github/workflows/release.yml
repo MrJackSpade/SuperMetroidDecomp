@@ -310,6 +310,9 @@ jobs:
           dotnet publish "$ASSETS_PROJECT" -c Release -r ${{ matrix.runtime }} -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool-linux
           cp out/rebirth-assets-tool-linux/SuperMetroidRebirthAssets out/rebirth-linux/
           cp "$GAME_DIR/REBIRTH-SETUP.md" "$GAME_DIR/CREDITS.md" out/rebirth-linux/
+          # RecompLauncher reads how to start the game from the top of the archive and of the AppImage, on a branch whose
+          # Linux build it starts.
+          if [ "$LAUNCHER_ON_LINUX" = true ]; then cp "$GAME_DIR/recomplauncher.json" out/rebirth-linux/; fi
           python3 .github/workflows/tools/release.py package-rebirth-linux-${{ matrix.machine }} out/rebirth-linux out/artifacts
           sudo apt-get install -y -q squashfs-tools
           python3 .github/workflows/tools/release.py package-rebirth-appimage-${{ matrix.machine }} out/rebirth-linux out/artifacts

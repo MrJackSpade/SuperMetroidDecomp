@@ -57,6 +57,11 @@ class ReleaseTests(unittest.TestCase):
             (source / "SuperMetroidRebirthAssets").write_bytes(b"synthetic tool")
             (source / "REBIRTH-SETUP.md").write_text("setup")
             (source / "CREDITS.md").write_text("credits")
+            launcher = ["recomplauncher.json"] if release.LAUNCHER_ON_LINUX else []
+            for name in launcher:
+                with self.assertRaisesRegex(ValueError, "missing recomplauncher.json"):
+                    release.package("rebirth-linux-x86_64", source, Path(root) / "out")
+                (source / name).write_text("{}")
             (source / "data_Engine_linuxbsd_x86_64/SuperMetroidRebirth.dll").write_bytes(b"synthetic")
             release.package("rebirth-linux-x86_64", source, Path(root) / "out")
             with tarfile.open(Path(root) / "out/SuperMetroid-Rebirth-linux-x86_64.tar.gz") as archive:
@@ -65,7 +70,7 @@ class ReleaseTests(unittest.TestCase):
                 "data_Engine_linuxbsd_x86_64": 0o755,
                 "data_Engine_linuxbsd_x86_64/SuperMetroidRebirth.dll": 0o644,
                 "SuperMetroidRebirth.x86_64": 0o755, "SuperMetroidRebirthAssets": 0o755,
-                "REBIRTH-SETUP.md": 0o644, "CREDITS.md": 0o644})
+                "REBIRTH-SETUP.md": 0o644, "CREDITS.md": 0o644} | {name: 0o644 for name in launcher})
             (source / "assets").mkdir()
             (source / "assets/room.json").write_text("{}")
             with self.assertRaisesRegex(ValueError, "never ship"):
@@ -103,7 +108,8 @@ class ReleaseTests(unittest.TestCase):
             files = [p for p in source.rglob("*") if p.is_file()]
             release.lay_out_appimage(source, files, "arm64", folder)
             first = (folder / "build").read_text()
-            self.assertEqual((folder / "game/data_Engine_linuxbsd_arm64/Engine.so").read_text(), "data_Engine_linuxbsd_arm64/Engine.so")
+            game = folder if release.LAUNCHER_ON_LINUX else folder / "game"
+            self.assertEqual((game / "data_Engine_linuxbsd_arm64/Engine.so").read_text(), "data_Engine_linuxbsd_arm64/Engine.so")
             self.assertNotIn(b"\r", (folder / "AppRun").read_bytes())
             (source / "SuperMetroidRebirth.arm64").write_text("another build")
             release.lay_out_appimage(source, files, "arm64", folder)
@@ -131,6 +137,9 @@ class ReleaseTests(unittest.TestCase):
             kept.chmod(0o555)
             self.assertEqual(ran_from(), kept.resolve() / "SuperMetroidRebirth", "the game's own folder there can be written")
             kept.chmod(0o755)
+            if release.LAUNCHER_ON_LINUX:
+                del places["APPIMAGE"]
+                self.assertEqual(ran_from(), folder.resolve(), "unpacked by RecompLauncher, it runs where it lies")
 
     def test_an_appimage_is_told_by_its_marks(self):
         with tempfile.TemporaryDirectory() as root:
@@ -162,11 +171,16 @@ class ReleaseTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     release.check_archive(path)
 
-    def test_recomplauncher_file_starts_a_program_the_rebirth_zip_ships(self):
+    def test_recomplauncher_file_starts_programs_the_rebirth_downloads_ship(self):
         manifest = json.loads((release.GAME / "recomplauncher.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["format"], 1)
-        self.assertEqual(manifest["start"]["program"], ["SuperMetroidRebirth.exe"])
-        self.assertIn(manifest["start"]["program"][0], release.REBIRTH_WINDOWS_FILES)
+        programs = ["SuperMetroidRebirth.exe"]
+        if release.LAUNCHER_ON_LINUX:
+            # One name stands for every AppImage: the launcher finds the one it installed.
+            programs += [release.ARTIFACTS["rebirth-appimage-x86_64"], *(release.linux_programs(machine)[0] for machine in release.LINUX_MACHINES)]
+        self.assertEqual(manifest["start"]["program"], programs)
+        self.assertEqual(manifest["prepare"]["program"], programs)
+        self.assertIn(programs[0], release.REBIRTH_WINDOWS_FILES)
 
     def test_android_version_is_stamped_once_and_only_from_a_release_version(self):
         game = ('[preset.1]\n\nname="Android"\nplatform="Android"\n\n[preset.1.options]\n\nversion/code=1\nversion/name="0.0.0"\n'

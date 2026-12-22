@@ -65,6 +65,13 @@ def macos_editor_release():
     return editor_release().replace("-editor-", "-macos-editor-")
 
 
+# Whether RecompLauncher starts the branch's Linux build: its recomplauncher.json names the AppImage, and its AppRun runs
+# the game unpacked. The Linux downloads then carry the file, and the AppImage has the game's files at its top, where the
+# launcher unpacks them. One cut before is packed as it was.
+LAUNCHER_ON_LINUX = any(program.endswith(".AppImage")
+                        for program in json.loads((GAME / "recomplauncher.json").read_text(encoding="utf-8"))["start"]["program"])
+
+
 def version(tag):
     if tag in UNVERSIONED:
         return UNVERSIONED[tag]
@@ -170,7 +177,7 @@ SYMBOLS = {
 # Where in an APK Godot packs the files the game's .NET build publishes, which must hold no symbols or documentation.
 ANDROID_PUBLISHED = "assets/.godot/mono/publish/"
 # recomplauncher.json tells RecompLauncher how to start Rebirth and where its saves are (#4669); the launcher reads it
-# only from the top of the release's zip, never from the repository.
+# only from the top of the release's download, never from the repository.
 REBIRTH_WINDOWS_FILES = ("SuperMetroidRebirth.exe", "SuperMetroidRebirthAssets.exe", "SuperMetroidRebirthDiagnostic.exe",
                          "REBIRTH-SETUP.md", "CREDITS.md",
                          "recomplauncher.json")
@@ -179,7 +186,8 @@ if NEW_LAYOUT:
     REBIRTH_WINDOWS_FILES += ("SuperMetroidRebirthDemos.exe",)
 # What each of Rebirth's computer builds must carry.
 REBIRTH_DESKTOP_FILES = {"rebirth-windows": REBIRTH_WINDOWS_FILES} | {
-    f"rebirth-{kind}-{machine}": (*linux_programs(machine), "REBIRTH-SETUP.md", "CREDITS.md")
+    f"rebirth-{kind}-{machine}": (*linux_programs(machine), "REBIRTH-SETUP.md", "CREDITS.md",
+                                  *(("recomplauncher.json",) if LAUNCHER_ON_LINUX else ()))
     for kind in ("linux", "appimage") for machine in LINUX_MACHINES} | {
     "rebirth-macos": (*MACOS_PROGRAMS, "REBIRTH-SETUP.md", "CREDITS.md")}
 
@@ -242,10 +250,11 @@ def appimage_runtime(machine, folder):
 
 
 def lay_out_appimage(source, files, machine, folder):
-    # The files an AppImage packs (#4966): the game's in a folder of their own, what tells one build's from another's, the
-    # program that lays them out beside the AppImage and runs them (AppRun, in APPIMAGE_FOLDER), and what a desktop shows of it.
+    # The files an AppImage packs (#4966): the game's, at the top or in a folder of their own (LAUNCHER_ON_LINUX), what
+    # tells one build's from another's, the program that lays them out beside the AppImage and runs them (AppRun, in
+    # APPIMAGE_FOLDER), and what a desktop shows of it.
     programs = linux_programs(machine)
-    game = folder / "game"
+    game = folder if LAUNCHER_ON_LINUX else folder / "game"
     told = hashlib.sha256()
     for path in sorted(files):
         name = path.relative_to(source)
@@ -833,8 +842,10 @@ def main():
     elif command == "layout":
         # The paths of what is released, for the workflow's steps: the game's project, the asset maker's, the Windows
         # diagnostic's launcher's, and whether the diagnostics are Godot projects of their own (the new layout); in the new
-        # layout, our editor's release, the one the branch's packages were built with.
+        # layout, our editor's release, the one the branch's packages were built with. And whether the Linux downloads
+        # carry recomplauncher.json.
         values = (f"GAME_DIR={GAME.name}\nNEW_LAYOUT={'true' if NEW_LAYOUT else 'false'}\n"
+                  f"LAUNCHER_ON_LINUX={'true' if LAUNCHER_ON_LINUX else 'false'}\n"
                   f"ASSETS_PROJECT={'Extractor/Assets' if NEW_LAYOUT else 'extractor/SuperMetroid.RebirthAssets'}\n"
                   f"DIAGNOSTIC_PROJECT={'Diagnostic/Diagnostic' if NEW_LAYOUT else 'diagnostic/SuperMetroid.RebirthDiagnostic'}\n")
         if NEW_LAYOUT:

@@ -757,5 +757,8 @@
   "zebes_time_bomb_subtitle_1": "脱出せよ！",
   "zebes_time_bomb_warning": "BOMBE ACTIVÉE !\nFUYEZ SANS DÉLAI !",
   "pause_objectives": "OBJECTIFS",
-  "pause_objectives_button": "OBJ"
+  "pause_objectives_button": "OBJ",
+  "long_beam_title": "RAYON LONG",
+  "long_beam_description": "LE RAYON LONG PERMET À VOS TIRS D'ALLER BEAUCOUP PLUS LOIN.",
+  "pause_long": "LONG"
 }

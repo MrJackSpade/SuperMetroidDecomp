@@ -425,23 +425,56 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
         if (_settings.ViewMargin >= 0)
         {
-            PixelRect view = room.Session.PlayView;
+            PixelRect view = ViewKeptTo(room);
             int margin = _settings.ViewMargin;
             int below = _settings.ViewMarginBelow >= 0 ? _settings.ViewMarginBelow : margin;
             var allowed = new PixelRect(view.Left - margin, view.Top - margin, view.Width + margin * 2, view.Height + margin + below);
 
             // It is its middle that must lie within the margin, however wide or tall it is.
-            if (!allowed.Contains(Position.X.Whole, Position.Y.Whole))
+            if (allowed.Contains(Position.X.Whole, Position.Y.Whole))
+            {
+                if (_settings.FlashesBeforeBurst > 0)
+                    FlashNear(allowed);
+            }
+            else if (_settings.FlashesBeforeBurst > 0)
+            {
+                FeelTerrain(room);
+                End(room);
+            }
+            else
+            {
                 Leave(room);
+            }
         }
         else if (_settings.ViewMarginBelow >= 0)
         {
             // It may go anywhere but too far below the view, by its middle.
-            PixelRect view = room.Session.PlayView;
+            PixelRect view = ViewKeptTo(room);
             if (Position.Y.Whole >= view.Top + view.Height + _settings.ViewMarginBelow)
                 Leave(room);
         }
     }
+
+    /// <summary>The tint of one that flashes before it bursts.</summary>
+    private static readonly Color BurstTint = new(4f, 4f, 4f);
+
+    /// <summary>
+    /// Flashes it as it nears the edge of <paramref name="allowed"/>, where it bursts, on the ways it is going: every
+    /// other two updates, and every other one over the second half of the way.
+    /// </summary>
+    private void FlashNear(PixelRect allowed)
+    {
+        int left = int.MaxValue;
+        if (!Velocity.X.IsZero)
+            left = Velocity.X.IsNegative ? Position.X.Whole - allowed.Left : allowed.Right - Position.X.Whole;
+        if (!Velocity.Y.IsZero)
+            left = Math.Min(left, Velocity.Y.IsNegative ? Position.Y.Whole - allowed.Top : allowed.Bottom - Position.Y.Whole);
+        int every = left > _settings.FlashesBeforeBurst / 2 ? 2 : 1;
+        _visual?.Tint(left <= _settings.FlashesBeforeBurst && Age / every % 2 == 0 ? BurstTint : Colors.White);
+    }
+
+    /// <summary>The view it may not go far outside of.</summary>
+    private PixelRect ViewKeptTo(Room room) => _settings.KeepsToCamera ? room.Session.Camera.View : room.Session.PlayView;
 
     /// <summary>
     /// Takes the size a cue gives: "size:&lt;width&gt;:&lt;height&gt;" makes the projectile that many pixels wide and tall, as

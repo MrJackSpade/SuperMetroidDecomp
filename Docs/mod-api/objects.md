@@ -106,6 +106,16 @@ It has all a [RoomObjectValues](shared.md#roomobjectvalues) has, and:
 | `shards` | a list, each text | The timelines of its shards, one for each. |
 | `mirrors` | an object, each name with text | The picture each picture is mirrored by, by the picture. |
 
+## GuideEtecoonValues
+
+What the data file of the guide etecoon gives it.
+
+It has all a [EtecoonValues](#etecoonvalues) has, and:
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `colours` | an object, each name with text | The colours of the etecoons' pictures it is shown in others, each as six hexadecimal digits, with what it is shown in. |
+
 ## GunshipValues
 
 What the data file of a gunship gives it.

@@ -14,7 +14,8 @@ name: Tagged release
 # seven days, hence the weekly run. Their builds are kept for a day.
 on:
   push:
-    tags: ['v*']
+    # lb-unstable is the one tag released that is no version: a test build, as version 0.0.0-lb-unstable.
+    tags: ['v*', 'lb-unstable']
     branches: [main]
     # Path filters are not applied to tag pushes: every version tag builds and publishes.
     paths:

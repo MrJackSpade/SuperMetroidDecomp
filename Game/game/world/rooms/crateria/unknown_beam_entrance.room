@@ -1,0 +1,215 @@
+{
+ "area": "crateria",
+ "added": true,
+ "map_cell": [
+  16,
+  10
+ ],
+ "map_cells": [
+  [
+   2,
+   0
+  ],
+  [
+   2,
+   1
+  ],
+  [
+   0,
+   1
+  ]
+ ],
+ "versions": {
+  "escape_started": {
+   "when": {
+    "fact_recorded": "escape_started"
+   },
+   "layout_file": "rooms/crateria/unknown_beam_entrance_in_lower_crateria.json",
+   "keeps_music": true,
+   "screens": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "zebes_awake": {
+   "when": {
+    "fact_recorded": "zebes_awake"
+   },
+   "layout_file": "rooms/crateria/unknown_beam_entrance_in_lower_crateria.json",
+   "keeps_music": true,
+   "screens": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "otherwise": {
+   "layout_file": "rooms/crateria/unknown_beam_entrance_in_old_tourian.json",
+   "keeps_music": true,
+   "screens": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  }
+ },
+ "player_in_view": [
+  128,
+  128
+ ],
+ "view_above_while_rising": 112,
+ "things": {
+  "Terrain": {
+   "kind": "terrain",
+   "layout_file": "rooms/crateria/unknown_beam_entrance_in_old_tourian.json"
+  },
+  "Fog": {
+   "kind": "real_fog",
+   "look_file": "effects/fog.json",
+   "effect_name": "fog",
+   "present_when": {
+    "none": [
+     {
+      "fact_recorded": "escape_started"
+     },
+     {
+      "fact_recorded": "zebes_awake"
+     }
+    ]
+   }
+  },
+  "Backdrop": {
+   "kind": "backdrop",
+   "picture": "backdrops/{graphics}/crateria_mechanical.png",
+   "scroll_share": [
+    0.75,
+    0.75
+   ],
+   "present_when": {
+    "none": [
+     {
+      "fact_recorded": "escape_started"
+     },
+     {
+      "fact_recorded": "zebes_awake"
+     }
+    ]
+   }
+  },
+  "Backdrop2": {
+   "kind": "backdrop",
+   "glows_red_as_shown": true,
+   "picture": "backdrops/{graphics}/crateria_mechanical.png",
+   "scroll_share": [
+    0.75,
+    0.75
+   ],
+   "present_when": {
+    "any": [
+     {
+      "fact_recorded": "escape_started"
+     },
+     {
+      "all": [
+       {
+        "fact_recorded": "zebes_awake"
+       },
+       {
+        "none": [
+         {
+          "fact_recorded": "escape_started"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "OldTourianBackgroundRailingsFlashYellow2": {
+   "kind": "colour_effect",
+   "steps_file": "colours/{graphics}/old_tourian_background_railings_flash_yellow.json",
+   "effect_name": "old_tourian_background_railings_flash_yellow",
+   "present_when": {
+    "fact_recorded": "escape_started"
+   }
+  },
+  "OldTourianBackgroundPanelsFlashYellow": {
+   "kind": "colour_effect",
+   "steps_file": "colours/{graphics}/old_tourian_background_panels_flash_yellow.json",
+   "effect_name": "old_tourian_background_panels_flash_yellow",
+   "present_when": {
+    "fact_recorded": "escape_started"
+   }
+  },
+  "ToClimb": {
+   "kind": "door",
+   "at": [
+    752,
+    80
+   ],
+   "samus_step": 0.78125,
+   "size": [
+    16,
+    16
+   ],
+   "leads_to_room": "rooms/crateria/climb.room",
+   "leads_to_exit": "ToUnknownBeam",
+   "arrival_offset": [
+    -24,
+    -8
+   ]
+  },
+  "ToRefill": {
+   "kind": "door",
+   "at": [
+    0,
+    352
+   ],
+   "travel": "left",
+   "samus_step": 0.78125,
+   "leads_to_room": "rooms/crateria/unknown_beam_refill.room",
+   "leads_to_exit": "ToEntrance",
+   "arrival_offset": [
+    40,
+    40
+   ]
+  },
+  "RefillCap": {
+   "definition": "objects/door_cap_blue_right.json",
+   "at": [
+    16,
+    352
+   ],
+   "closes_behind_entry": "ToRefill"
+  },
+  "CorridorPirate": {
+   "definition": "enemies/walking_pirate_grey.json",
+   "at": [
+    384,
+    432
+   ],
+   "patrol_reach": 24,
+   "laser_speed": 2,
+   "flinches_from_shots": true,
+   "starts_facing": "right"
+  },
+  "WayInSkree": {
+   "definition": "enemies/skree.json",
+   "at": [
+    600,
+    59
+   ]
+  }
+ }
+}

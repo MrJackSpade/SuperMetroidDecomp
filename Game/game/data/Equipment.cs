@@ -52,6 +52,9 @@ public static class Equipment
     /// <summary>The plasma beam.</summary>
     public const string PlasmaBeam = "plasma_beam";
 
+    /// <summary>The Long Beam, which the cartridge has none of.</summary>
+    public const string LongBeam = "long_beam";
+
     /// <summary>The reserve tanks. Switched on, they refill Samus's energy by themselves when it runs out.</summary>
     public const string ReserveTank = "reserve_tank";
 
@@ -62,5 +65,5 @@ public static class Equipment
     public const string HyperBeam = "hyper_beam";
 
     /// <summary>Every one of them.</summary>
-    public static IReadOnlyList<string> All { get; } = [VariaSuit, GravitySuit, MorphBall, Bombs, SpringBall, ScrewAttack, HiJumpBoots, SpaceJump, SpeedBooster, GrappleBeam, XrayScope, ChargeBeam, IceBeam, WaveBeam, Spazer, PlasmaBeam, ReserveTank, HyperBeam];
+    public static IReadOnlyList<string> All { get; } = [VariaSuit, GravitySuit, MorphBall, Bombs, SpringBall, ScrewAttack, HiJumpBoots, SpaceJump, SpeedBooster, GrappleBeam, XrayScope, ChargeBeam, IceBeam, WaveBeam, Spazer, PlasmaBeam, LongBeam, ReserveTank, HyperBeam];
 }

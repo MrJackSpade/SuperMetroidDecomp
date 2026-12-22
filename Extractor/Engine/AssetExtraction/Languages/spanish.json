@@ -757,5 +757,8 @@
   "zebes_time_bomb_subtitle_1": "脱出せよ！",
   "zebes_time_bomb_warning": "¡BOMBA ACTIVADA!\n¡HUYE DE INMEDIATO!",
   "pause_objectives": "OBJETIVOS",
-  "pause_objectives_button": "OBJ"
+  "pause_objectives_button": "OBJ",
+  "long_beam_title": "RAYO LARGO",
+  "long_beam_description": "EL RAYO LARGO HACE QUE TUS DISPAROS LLEGUEN MUCHO MÁS LEJOS.",
+  "pause_long": "LARGO"
 }

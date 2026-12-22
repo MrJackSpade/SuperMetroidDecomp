@@ -15,7 +15,7 @@ class in Shared/Core/Values reads, as its JSON reader names them.
 | `bosses/bomb_torizo_hand.json` | `BombTorizoHand` | colliders, crumble, debris_look, fragments, picture_offset, scene, timelines |
 | `bosses/botwoon.json` | `Botwoon` | colliders, contact_damage, death, drops, dud, explosion_effect, explosion_sound, floor_y, frozen_colours, health, health_shades, holes, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, opening_delay, paths, picture_offset, pre_fall_wait, reactions, scene, shots, smoke_effect, speed_curve, standing, status_sounds, stunned_while_hurt, timelines, wall_crumble, wall_drops, wall_explosion_effect, wall_updates, wall_x |
 | `bosses/botwoon_segment.json` | `BotwoonSegment` | dud_sound |
-| `bosses/ceres_ridley.json` | `Ridley` | arena_colours, arena_reveal_step_updates, arena_reveal_updates, baby_cry_sound, before_roar_updates, body_fade_step_updates, bounce_sound, breakup, colliders, colours, contact_damage, death, death_drops, death_explosions, death_lunges, drop_scatter, drops, dud, dust_effect, explosion_effect, explosion_sound, eye_fade_step_updates, eye_hold_updates, fade_steps, flight_bounds, frozen_colours, health, health_bands, hit_flash_updates, hits_to_drive_off, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, liquid, picture_offset, piece_drops, piece_end_effect, pose_boxes, reactions, reveal_delay, roar_hold_updates, roar_sound, samus_low_energy, scattered_drops, scene, shots, standing, status_sounds, stunned_while_hurt, tail_damage, tail_pictures, tail_tip_arc_start, tail_tip_pictures, timelines, touch_margin_across, touch_margin_down, touch_window_height, touch_window_width, wing_pictures, wounded_health |
+| `bosses/ceres_ridley.json` | `Ridley` | arena_colours, arena_reveal_step_updates, arena_reveal_updates, baby_cry_sound, before_roar_updates, body_fade_step_updates, bounce_sound, breakup, colliders, colours, contact_damage, death, death_drops, death_explosions, death_lunges, drop_scatter, drops, dud, dust_effect, explosion_effect, explosion_sound, eye_fade_step_updates, eye_hold_updates, fade_steps, flight_bounds, frozen_colours, health, health_bands, hit_flash_updates, hits_to_drive_off, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, liquid, own_play_hits_times, picture_offset, piece_drops, piece_end_effect, pose_boxes, reactions, reveal_delay, roar_hold_updates, roar_sound, samus_low_energy, scattered_drops, scene, shots, standing, status_sounds, stunned_while_hurt, tail_damage, tail_pictures, tail_tip_arc_start, tail_tip_pictures, timelines, touch_margin_across, touch_margin_down, touch_window_height, touch_window_width, wing_pictures, wounded_health |
 | `bosses/crocomire.json` | `Crocomire` | acid_script, acid_smoke_depth, acid_smoke_effect, acid_smoke_updates, acid_sound, acid_sound_updates, big_dud_effect, break_through_patch, bridge_approach_x, bridge_collapse_x, bridge_fragments, bridge_sound, bridge_wall_patch, charged_beam_steps, claw_push, colliders, contact_damage, crumble_sound, death, death_drops, drops, dud, dud_effect, dust_effect, explosion_sound, fall_delay, frozen_colours, health, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, latched_flash_updates, melt_looks, melt_updates, missile_steps, mouth_shot_flash, mouth_shot_hold, mouth_shot_screen_reach, picture_offset, poses, power_bomb_flash, power_bomb_steps, reactions, risen_y, rumble_sound, rumbles, samus_in_view_at_break_out, samus_in_view_facing_left, samus_in_view_facing_right, scene, screens, shake_sound, shots, sinking_half_height, skeleton_wall_patch, spike_pieces, spike_wall_breaking_patch, spike_wall_charge_x, spiked_wall_updates, spit, spit_sound, standing, status_sounds, step_back_screen_reach, stunned_while_hurt, submerged_pause, sunken_y, super_missile_steps, timelines, tongue_across, volley, wake_distance, wall_approach_x, wall_break_sound |
 | `bosses/draygon.json` | `Draygon` | bubble_effect, burial_brood, cannon_choice, cannon_turns, chase_speed, colliders, contact_damage, dancer_effect, death, death_drops, drop_scatter, drops, dud, dust_effect, dying_scatter, escape_presses, eye_bubble_effect, facing_colliders, foam_effect, frozen_colours, goop_range, goops_per_pass, grapple_shock_damage, health, health_bands, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, intro_dance, intro_dance_updates, intro_dancer_delays, intro_updates, picture_offset, reactions, right_side_distance, scattered_drops, scene, shots, smoke_effect, standing, status_sounds, stunned_while_hurt, swim_line_y, swoop_quickening, swoop_quickening_limit, swoop_quickening_per_hit, timelines, whip_shake_strength |
 | `bosses/draygon_cannon.json` | `DraygonCannon` | colliders, contact_damage, death, drops, dud, frozen_colours, grapple_drain, health, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, picture_offset, picture_offsets, reactions, scene, shots, standing, status_sounds, stunned_while_hurt, timelines |
@@ -45,7 +45,7 @@ class in Shared/Core/Values reads, as its JSON reader names them.
 | `bosses/mother_brain_turret_bullet.json` | `MotherBrainTurretBullet` | smoke_timeline |
 | `bosses/phantoon.json` | `Phantoon` | appear_sounds, big_explosion_effect, big_explosion_sound, cleared_place, colliders, contact_damage, death, death_drops, drop_scatter, drops, dud, dying_cry, fade_steps, fight_door, flame_sound, frozen_colours, health, health_bands, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, path, picture_offset, power_on, rage_sound, rain_patterns, reactions, round_damage, scattered_drops, scene, shot_cry, shots, small_explosion_effect, small_explosion_sound, spiral_sound, standing, status_sounds, stunned_while_hurt, timelines |
 | `bosses/phantoon_flame.json` | `PhantoonFlame` | burning_timeline, drift_speed, falling_timeline, gravity, landing_drop, landing_pause, landing_timeline, leap_speed, rain_impact_timeline, rain_sound, resting_timeline, ring_hold_updates, ring_radius |
-| `bosses/ridley.json` | `Ridley` | arena_colours, arena_reveal_step_updates, arena_reveal_updates, baby_cry_sound, before_roar_updates, body_fade_step_updates, bounce_sound, breakup, colliders, colours, contact_damage, death, death_drops, death_explosions, death_lunges, drop_scatter, drops, dud, dust_effect, explosion_effect, explosion_sound, eye_fade_step_updates, eye_hold_updates, fade_steps, flight_bounds, frozen_colours, health, health_bands, hit_flash_updates, hits_to_drive_off, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, liquid, picture_offset, piece_drops, piece_end_effect, pose_boxes, reactions, reveal_delay, roar_hold_updates, roar_sound, samus_low_energy, scattered_drops, scene, shots, standing, status_sounds, stunned_while_hurt, tail_damage, tail_pictures, tail_tip_arc_start, tail_tip_pictures, timelines, touch_margin_across, touch_margin_down, touch_window_height, touch_window_width, wing_pictures, wounded_health |
+| `bosses/ridley.json` | `Ridley` | arena_colours, arena_reveal_step_updates, arena_reveal_updates, baby_cry_sound, before_roar_updates, body_fade_step_updates, bounce_sound, breakup, colliders, colours, contact_damage, death, death_drops, death_explosions, death_lunges, drop_scatter, drops, dud, dust_effect, explosion_effect, explosion_sound, eye_fade_step_updates, eye_hold_updates, fade_steps, flight_bounds, frozen_colours, health, health_bands, hit_flash_updates, hits_to_drive_off, hurt_colours, hurt_flash_updates, hurt_sound, in_front_of_tiles, liquid, own_play_hits_times, picture_offset, piece_drops, piece_end_effect, pose_boxes, reactions, reveal_delay, roar_hold_updates, roar_sound, samus_low_energy, scattered_drops, scene, shots, standing, status_sounds, stunned_while_hurt, tail_damage, tail_pictures, tail_tip_arc_start, tail_tip_pictures, timelines, touch_margin_across, touch_margin_down, touch_window_height, touch_window_width, wing_pictures, wounded_health |
 | `bosses/ridley_fireball.json` | `RidleyFireball` | final_timeline, flame, flame_speed, flare_across, flare_down, is |
 | `bosses/ridley_flame.json` | `RidleyFireball` | final_timeline, flame, flame_speed, flare_across, flare_down, is |
 | `bosses/ridley_flare.json` | `RidleyFireball` | final_timeline, flame, flame_speed, flare_across, flare_down, is |
@@ -186,6 +186,7 @@ class in Shared/Core/Values reads, as its JSON reader names them.
 | `items/gravity_suit.json` | `Item` | colliders, picture_offset, scene, timelines |
 | `items/hi_jump_boots.json` | `Item` | colliders, picture_offset, scene, timelines |
 | `items/ice_beam.json` | `Item` | colliders, picture_offset, scene, timelines |
+| `items/long_beam.json` | `Item` | colliders, picture_offset, scene, timelines |
 | `items/missile_tank.json` | `Item` | colliders, picture_offset, scene, timelines |
 | `items/morph_ball.json` | `Item` | colliders, picture_offset, scene, timelines |
 | `items/plasma_beam.json` | `Item` | colliders, picture_offset, scene, timelines |
@@ -246,6 +247,7 @@ class in Shared/Core/Values reads, as its JSON reader names them.
 | `objects/gate_switch_yellow_left.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
 | `objects/gate_switch_yellow_right.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
 | `objects/glass_tube.json` | `GlassTube` | break_sound, bubble, colliders, crack, cracking, dud_sound, intact, mirrors, open_patch, picture_offset, scene, shards, shattered, timelines |
+| `objects/guide_etecoon.json` | `GuideEtecoon` | colliders, colours, jump_sound, picture_offset, scene, timelines, wake_sound, wall_sound |
 | `objects/gunship.json` | `Gunship` | bottom, bottom_below_top, colliders, descent_slows_above, dust_effects, glow, hover_sound, pad_above_top, pad_closed, pad_closing, pad_closing_sound, pad_opening, pad_opening_sound, picture_offset, saved_message_before_opening_updates, saved_message_hold_updates, saving_sound, saving_updates, scene, timelines, top |
 | `objects/item_shell.json` | `Barrier` | any_hit, close_sound, colliders, damaged_by, health, hurt_sound, open_sound, opens_around_player, picture_offset, plain_opened_by, reactions, refused_sound, scene, sealed_sound, shown_on_first_turn, timelines |
 | `objects/map_station.json` | `Station` | colliders, picture_offset, refills, scene, timelines, works_when_full |
@@ -328,8 +330,8 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `rooms/ceres/magnet_stairs_in_white_ceres.json` |  |
 | `rooms/crateria/bomb_torizo_in_lower_crateria.json` | wall_shot_blocks |
 | `rooms/crateria/bowling_alley_path_in_upper_crateria.json` |  |
-| `rooms/crateria/climb_in_lower_crateria.json` |  |
-| `rooms/crateria/climb_in_old_tourian.json` |  |
+| `rooms/crateria/climb_in_lower_crateria.json` | unknown_beam_way, unknown_beam_way_wall |
+| `rooms/crateria/climb_in_old_tourian.json` | unknown_beam_way, unknown_beam_way_wall |
 | `rooms/crateria/crab_maze_in_upper_crateria.json` |  |
 | `rooms/crateria/crateria_kihunter_in_upper_crateria.json` |  |
 | `rooms/crateria/crateria_power_bombs_in_upper_crateria.json` |  |
@@ -361,6 +363,9 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `rooms/crateria/statues_hallway_in_statues_hall.json` |  |
 | `rooms/crateria/statues_in_map_statues.json` | floor_clear |
 | `rooms/crateria/terminator_in_lower_crateria.json` |  |
+| `rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |  |
+| `rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |  |
+| `rooms/crateria/unknown_beam_in_tourian.json` |  |
 | `rooms/crateria/west_ocean_in_upper_crateria.json` |  |
 | `rooms/maridia/aqueduct_in_sandy_maridia.json` |  |
 | `rooms/maridia/below_botwoon_energy_tank_in_sandy_maridia.json` |  |
@@ -589,16 +594,16 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `backdrops/{graphics}/crateria_brick_room_wall_art_dark.png` | `game/world/rooms/crateria/flyway.room` |
 | `backdrops/{graphics}/crateria_elevator.png` | `game/world/rooms/crateria/forgotten_highway_elevator.room`, `game/world/rooms/crateria/red_brinstar_elevator.room` |
 | `backdrops/{graphics}/crateria_horizontal_pattern_rocks.png` | `game/world/rooms/crateria/bowling_alley_path.room`, `game/world/rooms/crateria/gauntlet_energy_tank.room`, `game/world/rooms/crateria/gauntlet_entrance.room` |
-| `backdrops/{graphics}/crateria_mechanical.png` | `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/crateria_super.room` and 2 more |
+| `backdrops/{graphics}/crateria_mechanical.png` | `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/crateria_super.room` and 3 more |
 | `backdrops/{graphics}/crateria_purple_rocks.png` | `game/world/rooms/crateria/lower_mushrooms.room`, `game/world/rooms/crateria/terminator.room` |
 | `backdrops/{graphics}/crateria_rocks.png` | `game/world/rooms/crateria/crab_maze.room`, `game/world/rooms/crateria/crateria_kihunter.room`, `game/world/rooms/crateria/crateria_power_bombs.room` and 2 more |
 | `backdrops/{graphics}/crateria_vertical_pattern_rocks.png` | `game/world/rooms/crateria/forgotten_highway_elbow.room`, `game/world/rooms/crateria/forgotten_highway_kagos.room` |
-| `backdrops/{graphics}/level_aqueduct.png` | `game/world/rooms/maridia/aqueduct.room` |
+| `backdrops/{graphics}/level_aqueduct.png` | `game/world/rooms/maridia/aqueduct.room`, `game/world/rooms/maridia/toilet.room` |
 | `backdrops/{graphics}/level_bat_cave.png` | `game/world/rooms/norfair/bat_cave.room` |
 | `backdrops/{graphics}/level_below_botwoon_energy_tank.png` | `game/world/rooms/maridia/below_botwoon_energy_tank.room` |
 | `backdrops/{graphics}/level_botwoon.png` | `game/world/rooms/maridia/botwoon.room` |
 | `backdrops/{graphics}/level_botwoon_energy_tank.png` | `game/world/rooms/maridia/botwoon_energy_tank.room` |
-| `backdrops/{graphics}/level_botwoon_hallway.png` | `game/world/rooms/maridia/botwoon_hallway.room` |
+| `backdrops/{graphics}/level_botwoon_hallway.png` | `game/world/rooms/maridia/botwoon_hallway.room`, `game/world/rooms/maridia/toilet.room` |
 | `backdrops/{graphics}/level_botwoon_quicksand.png` | `game/world/rooms/maridia/botwoon_quicksand.room` |
 | `backdrops/{graphics}/level_bowling_alley.png` | `game/world/rooms/wrecked_ship/bowling_alley.room` |
 | `backdrops/{graphics}/level_bug_sand_hole.png` | `game/world/rooms/maridia/bug_sand_hole.room` |
@@ -615,10 +620,10 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `backdrops/{graphics}/level_dachora.png` | `game/world/rooms/brinstar/dachora.room` |
 | `backdrops/{graphics}/level_dead_scientist.png` | `game/world/rooms/ceres/dead_scientist.room` |
 | `backdrops/{graphics}/level_double_chamber.png` | `game/world/rooms/norfair/double_chamber.room` |
-| `backdrops/{graphics}/level_east_aqueduct_quicksand.png` | `game/world/rooms/maridia/east_aqueduct_quicksand.room` |
+| `backdrops/{graphics}/level_east_aqueduct_quicksand.png` | `game/world/rooms/maridia/east_aqueduct_quicksand.room`, `game/world/rooms/maridia/toilet.room` |
 | `backdrops/{graphics}/level_east_cactus_alley.png` | `game/world/rooms/maridia/east_cactus_alley.room` |
 | `backdrops/{graphics}/level_east_pants.png` | `game/world/rooms/maridia/east_pants.room` |
-| `backdrops/{graphics}/level_east_sand_hole.png` | `game/world/rooms/maridia/east_sand_hole.room` |
+| `backdrops/{graphics}/level_east_sand_hole.png` | `game/world/rooms/maridia/east_sand_hole.room`, `game/world/rooms/maridia/toilet.room` |
 | `backdrops/{graphics}/level_east_tunnel.png` | `game/world/rooms/maridia/east_tunnel.room` |
 | `backdrops/{graphics}/level_elevator_to_blue_brinstar.png` | `game/world/rooms/crateria/elevator_to_blue_brinstar.room` |
 | `backdrops/{graphics}/level_energy_refill_room_door_on_left.png` | `game/world/rooms/maridia/maridia_energy_refill.room`, `game/world/rooms/norfair/golden_torizo_energy_refill.room` |
@@ -650,11 +655,11 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `backdrops/{graphics}/level_pants.png` | `game/world/rooms/maridia/pants.room` |
 | `backdrops/{graphics}/level_plasma.png` | `game/world/rooms/maridia/plasma.room` |
 | `backdrops/{graphics}/level_plasma_beach_quicksand.png` | `game/world/rooms/maridia/plasma_beach_quicksand.room` |
-| `backdrops/{graphics}/level_plasma_spark.png` | `game/world/rooms/maridia/plasma_spark.room` |
+| `backdrops/{graphics}/level_plasma_spark.png` | `game/world/rooms/maridia/plasma_spark.room`, `game/world/rooms/maridia/toilet.room` |
 | `backdrops/{graphics}/level_plasma_tutorial.png` | `game/world/rooms/maridia/plasma_tutorial.room` |
 | `backdrops/{graphics}/level_post_crocomire_farming.png` | `game/world/rooms/norfair/post_crocomire_farming.room` |
 | `backdrops/{graphics}/level_post_crocomire_jump.png` | `game/world/rooms/norfair/post_crocomire_jump.room` |
-| `backdrops/{graphics}/level_pseudo_plasma_spark.png` | `game/world/rooms/maridia/pseudo_plasma_spark.room` |
+| `backdrops/{graphics}/level_pseudo_plasma_spark.png` | `game/world/rooms/maridia/pseudo_plasma_spark.room`, `game/world/rooms/maridia/toilet.room` |
 | `backdrops/{graphics}/level_red_brinstar_firefleas.png` | `game/world/rooms/brinstar/red_brinstar_firefleas.room` |
 | `backdrops/{graphics}/level_red_fish.png` | `game/world/rooms/maridia/red_fish.room` |
 | `backdrops/{graphics}/level_save_room_door_on_left.png` | `game/world/rooms/brinstar/red_brinstar_save.room`, `game/world/rooms/brinstar/warehouse_save.room`, `game/world/rooms/maridia/forgotten_highway_save.room` and 6 more |
@@ -672,17 +677,17 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `backdrops/{graphics}/level_toilet.png` | `game/world/rooms/maridia/toilet.room` |
 | `backdrops/{graphics}/level_tourian_recharge.png` | `game/world/rooms/tourian/tourian_recharge.room` |
 | `backdrops/{graphics}/level_upper_norfair_farming.png` | `game/world/rooms/norfair/upper_norfair_farming.room` |
-| `backdrops/{graphics}/level_upper_norfair_refill.png` | `game/world/rooms/norfair/upper_norfair_refill.room` |
+| `backdrops/{graphics}/level_upper_norfair_refill.png` | `game/world/rooms/crateria/unknown_beam_refill.room`, `game/world/rooms/norfair/upper_norfair_refill.room` |
 | `backdrops/{graphics}/level_varia_suit.png` | `game/world/rooms/brinstar/varia_suit.room` |
 | `backdrops/{graphics}/level_volcano.png` | `game/world/rooms/norfair/volcano.room` |
 | `backdrops/{graphics}/level_warehouse_energy_tank.png` | `game/world/rooms/brinstar/warehouse_energy_tank.room` |
 | `backdrops/{graphics}/level_warehouse_kihunter.png` | `game/world/rooms/brinstar/warehouse_kihunter.room` |
 | `backdrops/{graphics}/level_warehouse_zeela.png` | `game/world/rooms/brinstar/warehouse_zeela.room` |
 | `backdrops/{graphics}/level_watering_hole.png` | `game/world/rooms/maridia/watering_hole.room` |
-| `backdrops/{graphics}/level_west_aqueduct_quicksand.png` | `game/world/rooms/maridia/west_aqueduct_quicksand.room` |
+| `backdrops/{graphics}/level_west_aqueduct_quicksand.png` | `game/world/rooms/maridia/toilet.room`, `game/world/rooms/maridia/west_aqueduct_quicksand.room` |
 | `backdrops/{graphics}/level_west_cactus_alley.png` | `game/world/rooms/maridia/west_cactus_alley.room` |
 | `backdrops/{graphics}/level_west_sand_hall_tunnel.png` | `game/world/rooms/maridia/west_sand_hall_tunnel.room` |
-| `backdrops/{graphics}/level_west_sand_hole.png` | `game/world/rooms/maridia/west_sand_hole.room` |
+| `backdrops/{graphics}/level_west_sand_hole.png` | `game/world/rooms/maridia/toilet.room`, `game/world/rooms/maridia/west_sand_hole.room` |
 | `backdrops/{graphics}/level_west_tunnel.png` | `game/world/rooms/maridia/west_tunnel.room` |
 | `backdrops/{graphics}/level_wrecked_ship_energy_tank.png` | `game/world/rooms/wrecked_ship/wrecked_ship_energy_tank.room` |
 | `backdrops/{graphics}/maridia_brown_wall.png` | `game/world/rooms/maridia/crab_tunnel.room` |
@@ -705,7 +710,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `backdrops/{graphics}/scrolling_sky_west_ocean.png` | `game/world/rooms/crateria/west_ocean.room` |
 | `backdrops/{graphics}/scrolling_sky_west_ocean_crateria_lake.json` | `game/world/rooms/crateria/west_ocean.room` |
 | `backdrops/{graphics}/statues_hallway_grey_tower_brick.png` | `game/world/rooms/crateria/statues_hallway.room` |
-| `backdrops/{graphics}/tourian_mechanical_room.png` | `game/world/rooms/tourian/metroids2.room`, `game/world/rooms/tourian/metroids4.room`, `game/world/rooms/tourian/tourian_first.room` |
+| `backdrops/{graphics}/tourian_mechanical_room.png` | `game/world/rooms/crateria/unknown_beam.room`, `game/world/rooms/tourian/metroids2.room`, `game/world/rooms/tourian/metroids4.room` and 1 more |
 | `backdrops/{graphics}/tourian_mechanical_room_letterbox.png` | `game/world/rooms/tourian/metroids1.room`, `game/world/rooms/tourian/metroids3.room` |
 | `backdrops/{graphics}/tourian_pipe_room.png` | `game/world/rooms/tourian/tourian_escape3.room`, `game/world/rooms/tourian/tourian_escape4.room` |
 | `backdrops/{graphics}/tourian_pipe_room_dark.png` | `game/world/rooms/tourian/mother_brain.room` |
@@ -720,11 +725,16 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `backdrops/{graphics}/wrecked_ship_panels_vents.png` | `game/world/rooms/wrecked_ship/gravity_suit.room`, `game/world/rooms/wrecked_ship/sponge_bath.room`, `game/world/rooms/wrecked_ship/wrecked_ship_east_super.room` and 1 more |
 | `backdrops/{graphics}/wrecked_ship_panels_vents_horizontal.png` | `game/world/rooms/wrecked_ship/electric_death.room`, `game/world/rooms/wrecked_ship/wrecked_ship_east_super.room`, `game/world/rooms/wrecked_ship/wrecked_ship_main_shaft.room` |
 | `backdrops/{graphics}/wrecked_ship_panels_vents_vertical.png` | `game/world/rooms/wrecked_ship/assembly_line.room` |
+| `blocks/bomb_block_permanent_break1x1.json` | `game/world/rooms/crateria/climb_in_lower_crateria.json`, `game/world/rooms/crateria/climb_in_old_tourian.json` |
+| `blocks/special_respawning_crumble1x1.json` | `game/world/blocks/wall_jump_crumble.json` |
+| `blocks/spike_block_light_spike.json` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `blocks/wall_jump_crumble.json` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
 | `bosses/mother_brain_baby.json` | `game/bosses/mother_brain/mother_brain.tscn` |
 | `cinematics/ceres_destruction.json` | `game/cinematics/CeresDestruction.cs`, `game/data/DataForms.cs` |
 | `cinematics/ending.json` | `game/cinematics/Ending.cs`, `game/data/DataForms.cs` |
-| `cinematics/intro.json` | `game/cinematics/Intro.cs`, `game/data/DataForms.cs` |
+| `cinematics/intro.json` | `game/cinematics/Intro.cs`, `game/data/DataForms.cs`, `game/menus/TitleMode.cs` |
 | `cinematics/intro_mother_brain_room_lights.json` | `game/data/DataForms.cs`, `game/world/cinematics/intro_mother_brain_room.room` |
+| `colours/wall_jump_lamps.json` | `game/world/rooms/crateria/unknown_beam.room` |
 | `colours/{graphics}/beacon_flashing.json` | `game/world/rooms/brinstar/caterpillar.room`, `game/world/rooms/brinstar/red_tower.room`, `game/world/rooms/brinstar/warehouse_energy_tank.room` and 3 more |
 | `colours/{graphics}/brinstar_blue_background_spores.json` | `game/world/rooms/brinstar/etecoon_energy_tank.room`, `game/world/rooms/brinstar/etecoon_super.room`, `game/world/rooms/brinstar/green_brinstar_main_shaft.room` and 3 more |
 | `colours/{graphics}/brinstar_red_background_glow.json` | `game/world/rooms/brinstar/caterpillar.room`, `game/world/rooms/brinstar/hellway.room`, `game/world/rooms/brinstar/red_tower.room` |
@@ -737,8 +747,8 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `colours/{graphics}/norfair_foreground_and_heat_phase.json` | `game/world/rooms/norfair/acid_snakes_tunnel.room`, `game/world/rooms/norfair/acid_statue.room`, `game/world/rooms/norfair/amphitheatre.room` and 45 more |
 | `colours/{graphics}/norfair_green_foreground_heat_glow.json` | `game/world/rooms/norfair/acid_snakes_tunnel.room`, `game/world/rooms/norfair/acid_statue.room`, `game/world/rooms/norfair/amphitheatre.room` and 45 more |
 | `colours/{graphics}/norfair_purple_foreground_heat_glow.json` | `game/world/rooms/norfair/acid_snakes_tunnel.room`, `game/world/rooms/norfair/acid_statue.room`, `game/world/rooms/norfair/amphitheatre.room` and 45 more |
-| `colours/{graphics}/old_tourian_background_panels_flash_yellow.json` | `game/world/rooms/crateria/climb.room` |
-| `colours/{graphics}/old_tourian_background_railings_flash_yellow.json` | `game/world/rooms/crateria/climb.room` |
+| `colours/{graphics}/old_tourian_background_panels_flash_yellow.json` | `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/unknown_beam_entrance.room` |
+| `colours/{graphics}/old_tourian_background_railings_flash_yellow.json` | `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/unknown_beam_entrance.room` |
 | `colours/{graphics}/old_tourian_red_flashing.json` | `game/world/rooms/crateria/climb.room` |
 | `colours/{graphics}/parlor_escape_sky_flicker.json` | `game/world/rooms/crateria/parlor.room` |
 | `colours/{graphics}/spore_spawn_blue_background_spores.json` | `game/world/rooms/brinstar/spore_spawn.room` |
@@ -756,7 +766,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `effects/ceres_haze.json` | `game/world/rooms/ceres/ceres_elevator.room`, `game/world/rooms/ceres/ceres_ridley.room`, `game/world/rooms/ceres/ceres_ridley_hallway.room` and 3 more |
 | `effects/ceres_haze_escape.json` | `game/world/rooms/ceres/ceres_elevator.room`, `game/world/rooms/ceres/ceres_ridley.room`, `game/world/rooms/ceres/ceres_ridley_hallway.room` and 3 more |
 | `effects/enemy_death_normal.json` | `game/menus/GraphicsPreview.cs` |
-| `effects/fog.json` | `game/data/DataForms.cs`, `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room` and 18 more |
+| `effects/fog.json` | `game/data/DataForms.cs`, `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room` and 19 more |
 | `effects/rain.json` | `game/data/DataForms.cs`, `game/world/rooms/crateria/landing_site.room` |
 | `effects/short_big_dust_cloud.json` | `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/flyway.room` and 6 more |
 | `effects/small_explosion.json` | `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/flyway.room` and 6 more |
@@ -764,6 +774,107 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `effects/smoke_puff.json` | `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/flyway.room` and 6 more |
 | `effects/spores.json` | `game/data/DataForms.cs`, `game/world/rooms/brinstar/big_pink.room`, `game/world/rooms/brinstar/dachora.room` and 2 more |
 | `enemies/evir_spit.json` | `game/enemies/evir/evir.tscn` |
+| `hud/floating/ammo_digit_0.png` | `game/world/hud/styles.json` |
+| `hud/floating/ammo_digit_1.png` | `game/world/hud/styles.json` |
+| `hud/floating/ammo_digit_2.png` | `game/world/hud/styles.json` |
+| `hud/floating/ammo_digit_3.png` | `game/world/hud/styles.json` |
+| `hud/floating/ammo_digit_4.png` | `game/world/hud/styles.json` |
+| `hud/floating/ammo_digit_5.png` | `game/world/hud/styles.json` |
+| `hud/floating/ammo_digit_6.png` | `game/world/hud/styles.json` |
+| `hud/floating/ammo_digit_7.png` | `game/world/hud/styles.json` |
+| `hud/floating/ammo_digit_8.png` | `game/world/hud/styles.json` |
+| `hud/floating/ammo_digit_9.png` | `game/world/hud/styles.json` |
+| `hud/floating/auto_empty.png` | `game/world/hud/styles.json` |
+| `hud/floating/auto_filled.png` | `game/world/hud/styles.json` |
+| `hud/floating/energy_digit_0.png` | `game/world/hud/styles.json` |
+| `hud/floating/energy_digit_1.png` | `game/world/hud/styles.json` |
+| `hud/floating/energy_digit_2.png` | `game/world/hud/styles.json` |
+| `hud/floating/energy_digit_3.png` | `game/world/hud/styles.json` |
+| `hud/floating/energy_digit_4.png` | `game/world/hud/styles.json` |
+| `hud/floating/energy_digit_5.png` | `game/world/hud/styles.json` |
+| `hud/floating/energy_digit_6.png` | `game/world/hud/styles.json` |
+| `hud/floating/energy_digit_7.png` | `game/world/hud/styles.json` |
+| `hud/floating/energy_digit_8.png` | `game/world/hud/styles.json` |
+| `hud/floating/energy_digit_9.png` | `game/world/hud/styles.json` |
+| `hud/floating/energy_label.png` | `game/world/hud/styles.json` |
+| `hud/floating/energy_tank_empty.png` | `game/world/hud/styles.json` |
+| `hud/floating/energy_tank_full.png` | `game/world/hud/styles.json` |
+| `hud/floating/grapple_icon_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/grapple_icon_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/map_border.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit0_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit0_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit1_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit1_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit2_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit2_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit3_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit3_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit4_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit4_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit5_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit5_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit6_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit6_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit7_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit7_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit8_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit8_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit9_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_digit9_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_missile_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_missile_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_power_bomb_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_power_bomb_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_super_missile_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/max_ammo_super_missile_selected.png` | `game/world/hud/styles.json` |
+| `hud/floating/x_ray_icon_deselected.png` | `game/world/hud/styles.json` |
+| `hud/floating/x_ray_icon_selected.png` | `game/world/hud/styles.json` |
+| `hud/readout.json` | `game/data/DataForms.cs`, `game/hud/WeaponReadout.cs` |
+| `hud/readout/auto.png` | `game/world/hud/readout.json` |
+| `hud/readout/beam_ice.png` | `game/world/hud/readout.json` |
+| `hud/readout/beam_ice_lit.png` | `game/world/hud/readout.json` |
+| `hud/readout/beam_plasma.png` | `game/world/hud/readout.json` |
+| `hud/readout/beam_plasma_lit.png` | `game/world/hud/readout.json` |
+| `hud/readout/beam_power.png` | `game/world/hud/readout.json` |
+| `hud/readout/beam_power_lit.png` | `game/world/hud/readout.json` |
+| `hud/readout/beam_spazer.png` | `game/world/hud/readout.json` |
+| `hud/readout/beam_spazer_lit.png` | `game/world/hud/readout.json` |
+| `hud/readout/beam_wave.png` | `game/world/hud/readout.json` |
+| `hud/readout/beam_wave_lit.png` | `game/world/hud/readout.json` |
+| `hud/readout/figure_0.png` | `game/world/hud/readout.json` |
+| `hud/readout/figure_1.png` | `game/world/hud/readout.json` |
+| `hud/readout/figure_2.png` | `game/world/hud/readout.json` |
+| `hud/readout/figure_3.png` | `game/world/hud/readout.json` |
+| `hud/readout/figure_4.png` | `game/world/hud/readout.json` |
+| `hud/readout/figure_5.png` | `game/world/hud/readout.json` |
+| `hud/readout/figure_6.png` | `game/world/hud/readout.json` |
+| `hud/readout/figure_7.png` | `game/world/hud/readout.json` |
+| `hud/readout/figure_8.png` | `game/world/hud/readout.json` |
+| `hud/readout/figure_9.png` | `game/world/hud/readout.json` |
+| `hud/readout/grapple_beam.png` | `game/world/hud/readout.json` |
+| `hud/readout/grapple_beam_lit.png` | `game/world/hud/readout.json` |
+| `hud/readout/missiles.png` | `game/world/hud/readout.json` |
+| `hud/readout/missiles_lit.png` | `game/world/hud/readout.json` |
+| `hud/readout/percent.png` | `game/world/hud/styles.json` |
+| `hud/readout/power_bombs.png` | `game/world/hud/readout.json` |
+| `hud/readout/power_bombs_lit.png` | `game/world/hud/readout.json` |
+| `hud/readout/super_missiles.png` | `game/world/hud/readout.json` |
+| `hud/readout/super_missiles_lit.png` | `game/world/hud/readout.json` |
+| `hud/readout/unlimited.png` | `game/world/hud/readout.json` |
+| `hud/readout/xray_scope.png` | `game/world/hud/readout.json` |
+| `hud/readout/xray_scope_lit.png` | `game/world/hud/readout.json` |
+| `hud/styles.json` | `game/data/DataForms.cs`, `game/hud/Hud.cs` |
+| `hud/visor_marks.json` | `game/world/hud/visor_messages.json` |
+| `hud/visor_marks.png` | `game/world/hud/visor_marks.json` |
+| `hud/visor_messages.json` | `game/data/DataForms.cs`, `game/hud/VisorBand.cs` |
+| `items/long_beam_alternate.png` | `game/world/items/long_beam_looks.json` |
+| `items/long_beam_looks.json` | `game/world/items/long_beam.json` |
+| `items/long_beam_primary.png` | `game/world/items/long_beam_looks.json` |
+| `items/{message}.json` | `game/menus/ItemMessages.cs` |
+| `lettering/cut_4.json` | `game/world/hud/styles.json` |
+| `lettering/cut_7.json` | `game/world/hud/styles.json`, `game/world/hud/visor_messages.json`, `game/world/pause/pause.json` |
+| `lettering/cut_8.json` | `game/world/pause/pause.json` |
 | `liquids/acid.json` | `game/world/rooms/crateria/bomb_torizo.room`, `game/world/rooms/crateria/climb.room`, `game/world/rooms/crateria/gauntlet_energy_tank.room` and 24 more |
 | `liquids/acid_lava.json` | `game/world/rooms/norfair/crocomire.room`, `game/world/rooms/tourian/metroids1.room`, `game/world/rooms/tourian/metroids3.room` and 2 more |
 | `liquids/acid_water.json` | `game/world/rooms/crateria/crateria_power_bombs.room`, `game/world/rooms/crateria/crateria_super.room` |
@@ -777,9 +888,29 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `menus/game_over.json` | `game/data/DataForms.cs`, `game/menus/GameOverMode.cs` |
 | `menus/new_game.json` | `game/data/DataForms.cs`, `game/menus/GameLoad.cs` |
 | `menus/options.json` | `game/data/DataForms.cs`, `game/menus/OptionsMenuLook.cs`, `game/menus/OptionsMode.cs` |
-| `menus/save_map.json` | `game/data/DataForms.cs`, `game/menus/SaveMapMode.cs` |
-| `menus/title.json` | `game/data/DataForms.cs`, `game/menus/TitleMode.cs` |
+| `menus/save_map.json` | `game/data/DataForms.cs`, `game/menus/SaveMapFile.cs` |
+| `menus/title.json` | `game/data/DataForms.cs`, `game/menus/DemoSchedule.cs` |
 | `messages/box.json` | `game/data/DataForms.cs` |
+| `messages/lettering/key_a.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_b.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_circle.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_cross.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_down.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_l.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_left.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_r.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_right.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_select.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_square.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_triangle.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_up.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_x.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_xbox_a.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_xbox_b.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_xbox_x.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_xbox_y.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/key_y.png` | `game/world/hud/visor_messages.json` |
+| `messages/lettering/text_font.json` | `game/world/hud/styles.json` |
 | `objects/ceres_arrival_pad.json` | `game/world/rooms/ceres/ceres_elevator.room` |
 | `objects/ceres_arrival_platform.json` | `game/world/rooms/ceres/ceres_elevator.room` |
 | `objects/ceres_doors_escaping.json` | `game/data/DataForms.cs`, `game/world/rooms/ceres/ceres_elevator.room`, `game/world/rooms/ceres/ceres_ridley.room` and 4 more |
@@ -788,6 +919,11 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `objects/energy_station_arm_right.json` | `game/objects/station/energy_station.tscn` |
 | `objects/energy_station_rest.json` | `game/objects/station/energy_station.tscn` |
 | `objects/gunship/glow.json` | `game/data/DataForms.cs` |
+| `objects/item_shell/unheated_norfair/chozo_orb_bright.png` | `game/world/objects/long_beam_shell.json` |
+| `objects/item_shell/unheated_norfair/chozo_orb_burst.png` | `game/world/objects/long_beam_shell.json` |
+| `objects/item_shell/unheated_norfair/chozo_orb_dim.png` | `game/world/objects/long_beam_shell.json` |
+| `objects/item_shell/unheated_norfair/chozo_orb_glowing.png` | `game/world/objects/long_beam_shell.json` |
+| `objects/long_beam_shell.json` | `game/world/rooms/crateria/unknown_beam.room` |
 | `objects/map_station_arm_left.json` | `game/objects/station/map_station.tscn` |
 | `objects/map_station_arm_right.json` | `game/objects/station/map_station.tscn` |
 | `objects/map_station_done.json` | `game/objects/station/map_station.tscn` |
@@ -799,8 +935,12 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `objects/save_station_electricity.json` | `game/objects/station/save_station.tscn` |
 | `objects/save_station_rest.json` | `game/objects/station/save_station.tscn` |
 | `objects/save_station_working.json` | `game/objects/station/save_station.tscn` |
+| `pause/beams_longer_box.png` | `game/world/pause/pause.json` |
 | `pause/objective_done.png` | `game/pause/PauseScreen.cs` |
-| `pause/pause.json` | `game/data/DataForms.cs`, `game/pause/PauseScreen.cs` |
+| `pause/options_box.png` | `game/world/hud/visor_messages.json` |
+| `pause/pause.json` | `game/data/DataForms.cs`, `game/pause/PauseFile.cs` |
+| `pause/pause_equipment_label_charge_disabled.png` | `game/world/pause/pause.json` |
+| `pause/pause_equipment_label_charge_enabled.png` | `game/world/pause/pause.json` |
 | `rooms/door_passage.json` | `game/data/DataForms.cs`, `game/rooms/doors/DoorTransitionMode.cs` |
 | `rooms/escape_shaft_wall_blast.json` | `game/world/rooms/crateria/climb.room` |
 | `rooms/scroll_layouts.json` | `game/compatibility/KeptScrollCells.cs`, `game/data/DataForms.cs` |
@@ -835,18 +975,100 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `tiles/heated_norfair/73.png` | `game/world/rooms/norfair/screw_attack.room`, `game/world/rooms/norfair/speed_booster.room`, `game/world/rooms/norfair/wave_beam.room` |
 | `tiles/lower_crateria/100_h.png` | `game/world/rooms/crateria/final_missile.room` |
 | `tiles/lower_crateria/101_h.png` | `game/world/rooms/crateria/final_missile.room` |
+| `tiles/lower_crateria/1023.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
 | `tiles/lower_crateria/102_h.png` | `game/world/rooms/crateria/final_missile.room` |
+| `tiles/lower_crateria/130_h.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/130_h_v.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/162_h.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/162_h_v.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/64_h.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/64_h_v.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
 | `tiles/lower_crateria/69_h.png` | `game/world/rooms/crateria/final_missile.room` |
+| `tiles/lower_crateria/701.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/702.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/703.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
 | `tiles/lower_crateria/70_h.png` | `game/world/rooms/crateria/final_missile.room` |
 | `tiles/lower_crateria/71_h.png` | `game/world/rooms/crateria/final_missile.room` |
 | `tiles/lower_crateria/72_h.png` | `game/world/rooms/crateria/final_missile.room` |
+| `tiles/lower_crateria/734.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/735.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/736.png` | `game/world/rooms/crateria/climb_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/737.png` | `game/world/rooms/crateria/climb_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/738.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/739.png` | `game/world/rooms/crateria/climb_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
 | `tiles/lower_crateria/73_h.png` | `game/world/rooms/crateria/final_missile.room` |
+| `tiles/lower_crateria/749.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/750.png` | `game/world/rooms/crateria/climb_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/751.png` | `game/world/rooms/crateria/climb_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/752.png` | `game/world/rooms/crateria/climb_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/753.png` | `game/world/rooms/crateria/climb_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/756.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/757.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/758.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/759.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/760.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/761.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/762.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/764.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/765.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/768.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/769.png` | `game/world/rooms/crateria/climb_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/770.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/771.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/862.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/893.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/894.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/96_h.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/lower_crateria/96_h_v.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json` |
+| `tiles/old_tourian/1023.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/130_h.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/130_h_v.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/162_h.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/162_h_v.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/64_h.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/64_h_v.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/701.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/702.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/703.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/734.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/735.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/736.png` | `game/world/rooms/crateria/climb_in_old_tourian.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/737.png` | `game/world/rooms/crateria/climb_in_old_tourian.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/738.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/739.png` | `game/world/rooms/crateria/climb_in_old_tourian.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/749.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/750.png` | `game/world/rooms/crateria/climb_in_old_tourian.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/751.png` | `game/world/rooms/crateria/climb_in_old_tourian.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/752.png` | `game/world/rooms/crateria/climb_in_old_tourian.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/753.png` | `game/world/rooms/crateria/climb_in_old_tourian.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/756.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/757.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/758.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/759.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/760.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/761.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/762.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/764.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/765.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/768.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/769.png` | `game/world/rooms/crateria/climb_in_old_tourian.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/770.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/771.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/862.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/893.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/894.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/96_h.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/old_tourian/96_h_v.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
 | `tiles/red_brinstar_kraid/100.png` | `game/world/rooms/brinstar/spazer.room` |
 | `tiles/red_brinstar_kraid/100_h.png` | `game/world/rooms/brinstar/alpha_power_bomb.room`, `game/world/rooms/brinstar/xray_scope.room` |
 | `tiles/red_brinstar_kraid/101.png` | `game/world/rooms/brinstar/spazer.room` |
 | `tiles/red_brinstar_kraid/101_h.png` | `game/world/rooms/brinstar/alpha_power_bomb.room`, `game/world/rooms/brinstar/xray_scope.room` |
 | `tiles/red_brinstar_kraid/102.png` | `game/world/rooms/brinstar/spazer.room` |
 | `tiles/red_brinstar_kraid/102_h.png` | `game/world/rooms/brinstar/alpha_power_bomb.room`, `game/world/rooms/brinstar/xray_scope.room` |
+| `tiles/red_brinstar_kraid/362.png` | `game/world/rooms/brinstar/warehouse_entrance.room` |
+| `tiles/red_brinstar_kraid/425.png` | `game/world/rooms/brinstar/warehouse_entrance.room` |
+| `tiles/red_brinstar_kraid/436.png` | `game/world/rooms/brinstar/warehouse_entrance.room` |
+| `tiles/red_brinstar_kraid/484.png` | `game/world/rooms/brinstar/warehouse_entrance.room` |
 | `tiles/red_brinstar_kraid/69.png` | `game/world/rooms/brinstar/spazer.room` |
 | `tiles/red_brinstar_kraid/69_h.png` | `game/world/rooms/brinstar/alpha_power_bomb.room`, `game/world/rooms/brinstar/xray_scope.room` |
 | `tiles/red_brinstar_kraid/70.png` | `game/world/rooms/brinstar/spazer.room` |
@@ -895,22 +1117,98 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `tiles/sandy_maridia/72_h.png` | `game/world/rooms/maridia/space_jump.room` |
 | `tiles/sandy_maridia/73.png` | `game/world/rooms/maridia/springball.room` |
 | `tiles/sandy_maridia/73_h.png` | `game/world/rooms/maridia/space_jump.room` |
-| `tiles/unheated_norfair/100.png` | `game/world/rooms/norfair/ice_beam.room` |
+| `tiles/tourian/103.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/tourian/103_h.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/tourian/104.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/tourian/104_h.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/tourian/105.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/tourian/105_h.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/tourian/107.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/tourian/107_h.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json` |
+| `tiles/tourian/130.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/130_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/162.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/162_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/64.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/64_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/68.png` | `game/world/rooms/crateria/unknown_beam_entrance_in_lower_crateria.json`, `game/world/rooms/crateria/unknown_beam_entrance_in_old_tourian.json`, `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/740.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/742.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/743.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/744.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/744_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/745.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/745_h.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/745_h_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/745_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/747.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/748.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/748_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/749.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/750.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/750_h.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/751.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/751_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/768.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/772.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/773.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/777.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/777_h.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/778_h_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/778_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/779.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/779_h.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/779_h_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/779_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/780.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/781.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/783.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/784.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/788.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/790.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/790_h.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/790_h_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/790_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/817.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/818.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/818_h.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/819.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/819_h.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/820.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/820_h.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/847.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/848.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/849.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/849_h.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/852.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/852_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/853.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/855.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/96.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/tourian/96_v.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/unheated_norfair/100.png` | `game/world/rooms/crateria/unknown_beam.room`, `game/world/rooms/crateria/unknown_beam_in_tourian.json`, `game/world/rooms/norfair/ice_beam.room` |
 | `tiles/unheated_norfair/100_h.png` | `game/world/rooms/norfair/grapple_beam.room`, `game/world/rooms/norfair/hi_jump_boots.room` |
-| `tiles/unheated_norfair/101.png` | `game/world/rooms/norfair/ice_beam.room` |
+| `tiles/unheated_norfair/101.png` | `game/world/rooms/crateria/unknown_beam.room`, `game/world/rooms/crateria/unknown_beam_in_tourian.json`, `game/world/rooms/norfair/ice_beam.room` |
 | `tiles/unheated_norfair/101_h.png` | `game/world/rooms/norfair/grapple_beam.room`, `game/world/rooms/norfair/hi_jump_boots.room` |
-| `tiles/unheated_norfair/102.png` | `game/world/rooms/norfair/ice_beam.room` |
+| `tiles/unheated_norfair/102.png` | `game/world/rooms/crateria/unknown_beam.room`, `game/world/rooms/crateria/unknown_beam_in_tourian.json`, `game/world/rooms/norfair/ice_beam.room` |
 | `tiles/unheated_norfair/102_h.png` | `game/world/rooms/norfair/grapple_beam.room`, `game/world/rooms/norfair/hi_jump_boots.room` |
-| `tiles/unheated_norfair/69.png` | `game/world/rooms/norfair/ice_beam.room` |
+| `tiles/unheated_norfair/125.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/unheated_norfair/126.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/unheated_norfair/127.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/unheated_norfair/69.png` | `game/world/rooms/crateria/unknown_beam.room`, `game/world/rooms/crateria/unknown_beam_in_tourian.json`, `game/world/rooms/norfair/ice_beam.room` |
 | `tiles/unheated_norfair/69_h.png` | `game/world/rooms/norfair/grapple_beam.room`, `game/world/rooms/norfair/hi_jump_boots.room` |
-| `tiles/unheated_norfair/70.png` | `game/world/rooms/norfair/ice_beam.room` |
+| `tiles/unheated_norfair/70.png` | `game/world/rooms/crateria/unknown_beam.room`, `game/world/rooms/crateria/unknown_beam_in_tourian.json`, `game/world/rooms/norfair/ice_beam.room` |
 | `tiles/unheated_norfair/70_h.png` | `game/world/rooms/norfair/grapple_beam.room`, `game/world/rooms/norfair/hi_jump_boots.room` |
-| `tiles/unheated_norfair/71.png` | `game/world/rooms/norfair/ice_beam.room` |
+| `tiles/unheated_norfair/71.png` | `game/world/rooms/crateria/unknown_beam.room`, `game/world/rooms/crateria/unknown_beam_in_tourian.json`, `game/world/rooms/norfair/ice_beam.room` |
 | `tiles/unheated_norfair/71_h.png` | `game/world/rooms/norfair/grapple_beam.room`, `game/world/rooms/norfair/hi_jump_boots.room` |
-| `tiles/unheated_norfair/72.png` | `game/world/rooms/norfair/ice_beam.room` |
+| `tiles/unheated_norfair/72.png` | `game/world/rooms/crateria/unknown_beam.room`, `game/world/rooms/crateria/unknown_beam_in_tourian.json`, `game/world/rooms/norfair/ice_beam.room` |
 | `tiles/unheated_norfair/72_h.png` | `game/world/rooms/norfair/grapple_beam.room`, `game/world/rooms/norfair/hi_jump_boots.room` |
-| `tiles/unheated_norfair/73.png` | `game/world/rooms/norfair/ice_beam.room` |
+| `tiles/unheated_norfair/73.png` | `game/world/rooms/crateria/unknown_beam.room`, `game/world/rooms/crateria/unknown_beam_in_tourian.json`, `game/world/rooms/norfair/ice_beam.room` |
 | `tiles/unheated_norfair/73_h.png` | `game/world/rooms/norfair/grapple_beam.room`, `game/world/rooms/norfair/hi_jump_boots.room` |
+| `tiles/unheated_norfair/86_vertical_spikes_idle_0.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/unheated_norfair/86_vertical_spikes_idle_1.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/unheated_norfair/86_vertical_spikes_idle_2.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
+| `tiles/unheated_norfair/86_vertical_spikes_idle_3.png` | `game/world/rooms/crateria/unknown_beam_in_tourian.json` |
 | `tiles/upper_crateria/100_h.png` | `game/world/rooms/crateria/gauntlet_energy_tank.room` |
 | `tiles/upper_crateria/101_h.png` | `game/world/rooms/crateria/gauntlet_energy_tank.room` |
 | `tiles/upper_crateria/102_h.png` | `game/world/rooms/crateria/gauntlet_energy_tank.room` |
@@ -948,4 +1246,5 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `tiles/wrecked_ship_power_on/72.png` | `game/world/rooms/wrecked_ship/bowling_alley.room` |
 | `tiles/wrecked_ship_power_on/73.png` | `game/world/rooms/wrecked_ship/bowling_alley.room` |
 | `tiles/{graphics}/1023.png` | `game/world/rooms/wrecked_ship/wrecked_ship_main_shaft.room` |
+| `tiles/{graphics}/848.png` | `game/world/blocks/wall_jump_crumble.json` |
 | `tiles/{graphics}/door_lit.json` | `game/rooms/doors/DoorTransitionMode.cs` |

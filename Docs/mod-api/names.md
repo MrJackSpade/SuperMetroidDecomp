@@ -35,6 +35,7 @@ The names of what Samus's equipment lets her do, which the game's code asks for 
 | `spazer_shots` | Her beam is three. |
 | `plasma_shots` | Her beam goes through what it kills. |
 | `hyper_shots` | Her beam is the hyper beam. |
+| `long_shots` | Her shots go past all the display shows; without it no further past the camera's view than the cartridge's, and her missiles burst there. |
 | `auto_reserves` | Her reserves fill her as her energy runs out. |
 
 ## Actions
@@ -192,6 +193,7 @@ The names of the equipment Samus can own and switch on, as the inventory, data f
 | `wave_beam` | The wave beam. |
 | `spazer` | The spazer. |
 | `plasma_beam` | The plasma beam. |
+| `long_beam` | The Long Beam, which the cartridge has none of. |
 | `reserve_tank` | The reserve tanks. Switched on, they refill Samus's energy by themselves when it runs out. |
 | `hyper_beam` | The hyper beam, which Samus is given in her last fight and never collects or switches herself; her beam's data says what it fires while this is on. |
 

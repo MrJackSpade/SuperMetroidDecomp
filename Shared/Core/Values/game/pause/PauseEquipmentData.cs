@@ -22,7 +22,7 @@ public sealed partial class PauseEquipmentData
     /// </summary>
     public List<List<string>> Apart { get; set; } = [];
 
-    /// <summary>Its controls, each by the equipment it switches, in the order the selector moves along those of a column.</summary>
+    /// <summary>Its controls, each by the equipment it switches, the selector moving along those of a column from the top down.</summary>
     public Dictionary<string, EquipmentControlData> Controls { get; set; } = [];
 
     /// <summary>Its selector.</summary>

@@ -22,6 +22,11 @@ public sealed partial class EngineAssetWriter
         // The language's locale, as Godot names locales: the game's setup is shown in the language nearest the device's.
         ["locale"] = "en",
 
+        // The Long Beam: its message, and its row of the pause screen's beams.
+        ["long_beam_title"] = "LONG BEAM",
+        ["long_beam_description"] = "THE LONG BEAM LETS YOUR SHOTS TRAVEL MUCH FARTHER.",
+        ["pause_long"] = "LONG",
+
         // The options menu's pages, by their headings.
         ["menu_options"] = "SETTINGS",
         ["menu_configuration"] = "CONFIGURATION",

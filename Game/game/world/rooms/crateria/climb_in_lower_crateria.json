@@ -1,0 +1,95 @@
+{
+ "tiles": {
+  "Ѐ": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/751.png"
+  },
+  "Ё": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/752.png"
+  },
+  "Ђ": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/750.png"
+  },
+  "Ѓ": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/737.png"
+  },
+  "Є": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/752.png"
+  },
+  "Ѕ": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/753.png"
+  },
+  "І": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/769.png"
+  },
+  "Ї": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/736.png"
+  },
+  "Ј": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/739.png"
+  },
+  "Љ": {
+   "kind": "empty"
+  },
+  "Њ": {
+   "kind": "block",
+   "picture": "tiles/lower_crateria/737.png",
+   "block": "blocks/bomb_block_permanent_break1x1.json"
+  }
+ },
+ "patches": {
+  "unknown_beam_way": {
+   "column": 0,
+   "row": 0,
+   "rows": [
+    "ЄЈЇЄЅЈІЈЃЈЂЃІЅЇЄ",
+    "ЄІЇЇІІЄЄЄЇЂІЃЃЄЈ",
+    "ЃЅЃЅІЈІІІЈЂІЄЅЃЃ",
+    "ЄІЄЅІЅІЇІЈЂЅЇЈІЈ",
+    "ЀЀЀЀЀЀЀЀЀЀЀЀЀЁЀЀ",
+    "ЉЉЉЉЉЉЉЉЉЉЉЉЉЉЉЉ",
+    "ЀЀЀЀЀЀЀЀЀЀЀЀЀЁЀЀ",
+    "ЈЇЃЄІЅЈЅЄЃЂЅЅЅЄІ",
+    "ІІЇІЈЇЃЈЇЅЂІЄЅІЅ",
+    "ЇЅЇЅЃІЈЅЃІЂЈЈЄЃЅ",
+    "ІЅЅЈЅІЃЈЃЃЂЅЅІЅЈ",
+    "ЈЅЄЅЄЅЅЈЅЅЂІЃЃЈЄ",
+    "ЅЇЄЅЄЅЄІЃЃЂЈЅЅЄІ",
+    "ЄЃЅЄЈІЅЄЃЃЂЇЄЅЈЄ",
+    "ЅЅЃЈЅЈЄІЅЇЂЅІЅІЅ",
+    "ІЈІЃІЄЄЃІЈЂЇІЇЄЃ",
+    "ІЇЅЇЅЄЃЈЅЃЂЄЃЃЇЄ",
+    "ІЈЃЃІЃЄЇЅЄЂЃЇЇІЃ",
+    "ЈЃЅЄЅЇІЃЅЄЂЄЃЇЃЄ",
+    "ЄЅЄЃІЈІЃЅЄЂЅЈЇЇІ",
+    "ЃІЅЃЃЄЃЃЃЃЂІЃЃЇЇ",
+    "ІЅЄЅЃЅІІЈЅЂЅЅЄЅІ",
+    "ЃЄЇЃІЃЈЄЃЅЂІЈЇІЃ",
+    "ЈІЃЅІЅІІІЃЂЄЄЇЅЈ",
+    "ЃІЄІЄЃЅЅЇЅЂЃІЃЇІ",
+    "ЃЅЈЇЃЈЃІЄЄЂІЃЇЃЈ",
+    "ЃІЄЃЅЃЃЃІЅЂЈЅЃЃЈ",
+    "ЇЇЄЃЇЃЇЃЇЅЂЈЄЃЄЄ",
+    "ЄІЈІЅЅЈІЅЇЂІЃІЇЄ",
+    "ІЄІЈЈЇІЄІЄЂЄЃІІЇ",
+    "ІЈЄЄЅЄЄЈЇЅЂЄЇЅІЈ",
+    "ЈЈЅЄЅЃЅІІЄЂЄЈЅЄЅ"
+   ]
+  },
+  "unknown_beam_way_wall": {
+   "column": 16,
+   "row": 5,
+   "rows": [
+    "ЊЉ"
+   ]
+  }
+ }
+}

@@ -27,4 +27,11 @@ public sealed partial class EquipmentControlData : PlaceData
 
     /// <summary>Where the selector rests on it.</summary>
     public PlaceData Selector { get; set; } = new();
+
+    /// <summary>
+    /// The row it adds to its column once she owns it, for equipment the page has no room for till then: it takes the
+    /// place of the control that lies where it does, and that one and those beneath it in the column move down. None for
+    /// a control the page always has room for.
+    /// </summary>
+    public EquipmentRowData? Row { get; set; }
 }

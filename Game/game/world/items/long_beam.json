@@ -1,0 +1,8 @@
+{
+ "made_from": "items/charge_beam.json",
+ "name": "long_beam",
+ "grants_equipment": "long_beam",
+ "message": "long_beam",
+ "timeline": "items/long_beam_looks.json",
+ "scene": "res://game/objects/item/item.tscn"
+}

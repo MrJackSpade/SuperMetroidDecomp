@@ -488,7 +488,7 @@ public sealed class Weapons
                 ? PixelOffset.FromWhole(0, shot.Side)
                 : down != 0 && across == 0 ? PixelOffset.FromWhole(shot.Side, 0) : PixelOffset.FromWhole(shot.Side * -across * down, shot.Side);
             Projectile projectile = Make(weapon, shot, player.Room.Content);
-            projectile.Launch(hit, player.MuzzlePoint + side, velocity, shot.Projectile, player);
+            projectile.Launch(hit, player.MuzzlePoint + side, velocity, player.ShotSettings(weapon, shot.Projectile), player);
             player.Room.Spawn(projectile);
             live.Add(projectile);
             launched.Add(projectile);
@@ -557,7 +557,7 @@ public sealed class Weapons
         IReadOnlyList<WeaponShot> shots = weapon.ShotsFor(on.Contains, charged);
         WeaponShot shot = shots.FirstOrDefault(one => one.Side == 0) ?? shots[0];
         Projectile projectile = Make(weapon, shot, player.Room.Content);
-        projectile.Launch(hit, from.Position, velocity, shot.Projectile, player);
+        projectile.Launch(hit, from.Position, velocity, player.ShotSettings(weapon, shot.Projectile), player);
         player.Room.Spawn(projectile);
         live.Add(projectile);
 

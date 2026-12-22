@@ -1,0 +1,13 @@
+{
+ "steps": [
+  {
+   "picture": "items/long_beam_primary.png",
+   "updates": 4
+  },
+  {
+   "picture": "items/long_beam_alternate.png",
+   "updates": 4
+  }
+ ],
+ "loops_to": 0
+}

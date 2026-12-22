@@ -33,7 +33,7 @@ public static class Figures
     public static IReadOnlyDictionary<string, string> Of(GameSession session, TimeSpan time)
     {
         ArgumentNullException.ThrowIfNull(session);
-        IReadOnlyCollection<string> places = [.. session.Layout.Items.Keys];
+        IReadOnlyCollection<string> places = [.. session.WorldIndex.ItemTypes.Keys];
         return new Dictionary<string, string>(StringComparer.Ordinal)
         {
             [ItemsFoundPercent] = Share(places.Count(session.Progress.Has), places.Count),

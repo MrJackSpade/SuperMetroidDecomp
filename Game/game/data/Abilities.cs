@@ -79,6 +79,9 @@ public static class Abilities
     /// <summary>Her beam is the hyper beam.</summary>
     public const string HyperShots = "hyper_shots";
 
+    /// <summary>Her shots go past all the display shows; without it no further past the camera's view than the cartridge's, and her missiles burst there.</summary>
+    public const string LongShots = "long_shots";
+
     /// <summary>Her reserves fill her as her energy runs out.</summary>
     public const string AutoReserves = "auto_reserves";
 }

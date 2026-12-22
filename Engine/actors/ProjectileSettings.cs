@@ -116,6 +116,18 @@ public sealed record ProjectileSettings
     public int ViewMargin { get; init; } = 64;
 
     /// <summary>
+    /// Whether the view it may not go far outside of is the camera's alone, however much more of the room the display
+    /// shows, and not the view play goes by (<see cref="Core.GameSession.PlayView"/>).
+    /// </summary>
+    public bool KeepsToCamera { get; init; }
+
+    /// <summary>
+    /// For one that bursts, as against terrain, where the others are gone for having gone too far outside of the view:
+    /// over how many pixels before that it flashes, to say so. Zero for one that is gone there with no sign.
+    /// </summary>
+    public int FlashesBeforeBurst { get; init; }
+
+    /// <summary>
     /// How many updates it waits where it was launched before it sets off, as a shot that gathers at a muzzle does.
     /// Its timeline plays and it can hit all the while.
     /// </summary>

@@ -178,7 +178,10 @@ beside it:
 } } } }
 ```
 
-The page's `controls` are each by the equipment they switch, so a mod moves one by its name.
+The page's `controls` are each by the equipment they switch, so a mod moves one by its name. A control for equipment of your
+own gives a `row`, and the page makes room for it once Samus owns it: the control takes the place of the one that lies where it
+does, those beneath it in the column move down by the row's `height`, and the row's `picture`, the end of a longer box, is laid
+where the box ended.
 
 ## Code
 

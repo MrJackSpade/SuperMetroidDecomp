@@ -58,6 +58,14 @@ public partial class RoomVersion : Resource
     public string[] Patches { get; set; } = [];
 
     /// <summary>
+    /// The names of the layout's patches in place in this version besides, but not while play is held to the cartridge's
+    /// (<see cref="Core.GameDefinition.HoldsPlayToItsOwn"/>), nor in a world laid out anew (<see cref="WorldLayout.IsAuthored"/>):
+    /// what the game has added to a room of the cartridge's.
+    /// </summary>
+    [Export]
+    public string[] AddedPatches { get; set; } = [];
+
+    /// <summary>
     /// Whether this version of the room shows none of its blocks to an ability that reveals by sight: nothing hidden
     /// is shown for what it is, and no tile shows as it looks seen.
     /// </summary>

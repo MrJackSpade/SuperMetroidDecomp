@@ -1,0 +1,13 @@
+{
+ "scene": "res://game/objects/etecoon/guide_etecoon.tscn",
+ "made_from": "objects/etecoon.json",
+ "colours": {
+  "002900": "000839",
+  "396352": "214a94",
+  "5a8473": "3973ce",
+  "84ad94": "63a5ef",
+  "94bdad": "84bdf7",
+  "4a7363": "295aad",
+  "bde7bd": "bddeff"
+ }
+}

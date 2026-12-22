@@ -1,0 +1,44 @@
+{
+ "equipment": {
+  "controls": {
+   "long_beam": {
+    "x": 32,
+    "y": 127,
+    "side": "left",
+    "beam": true,
+    "group": "beams",
+    "on": "pause/pause_equipment_label_charge_enabled.png",
+    "on_words": [
+     {
+      "x": 9,
+      "y": 0,
+      "words": "pause_long",
+      "lettering": "lettering/cut_7.json",
+      "centred": false
+     }
+    ],
+    "off": "pause/pause_equipment_label_charge_disabled.png",
+    "off_words": [
+     {
+      "x": 9,
+      "y": 0,
+      "words": "pause_long",
+      "lettering": "lettering/cut_8.json",
+      "centred": false
+     }
+    ],
+    "selector": {
+     "x": 47,
+     "y": 131
+    },
+    "row": {
+     "height": 8,
+     "x": 24,
+     "y": 167,
+     "picture": "pause/beams_longer_box.png",
+     "words": []
+    }
+   }
+  }
+ }
+}

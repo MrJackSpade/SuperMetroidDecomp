@@ -41,7 +41,7 @@ public partial class Ending : Cinematic
     /// </summary>
     public TimeSpan? ShownTime { get; set; }
 
-    /// <summary>How many of the hundred things to find were found.</summary>
+    /// <summary>How many of the hundred things to find were found, and one more with the Long Beam past all of those.</summary>
     public int ItemsFound { get; set; }
 
     /// <summary>Whether the animals were let out during the escape.</summary>
@@ -62,7 +62,7 @@ public partial class Ending : Cinematic
             // ACCURATE TIME shows every update the game was under way, to the second, at sixty updates a second.
             ShownTime = setTime is null && session.Configuration.Get<PlaySettings>().AccurateTime
                 ? TimeSpan.FromSeconds(session.Progress.GameUpdates / 60) : null,
-            ItemsFound = CountItems(session.Player.Inventory),
+            ItemsFound = ShareFound(session.Player.Inventory),
             AnimalsEscaped = session.Progress.Has(StoryEvents.AnimalsEscaped),
             StartsAtCredits = startsAtCredits,
         };
@@ -557,6 +557,16 @@ public partial class Ending : Cinematic
 
     private static InvalidOperationException NotEntered() => new("The ending has not begun.");
 
+    /// <summary>The share of items found the ending tells: of the hundred things to find, and one more for the Long Beam with all of those.</summary>
+    private static int ShareFound(Engine.Actors.Inventory inventory)
+    {
+        int found = CountItems(inventory);
+        return found == AllItems && inventory.Owns(Equipment.LongBeam) ? found + 1 : found;
+    }
+
+    /// <summary>How many things there are to find.</summary>
+    private const int AllItems = 100;
+
     /// <summary>
     /// How many of the hundred things to find an inventory holds: each tank and expansion, and each piece of
     /// equipment and beam that is found rather than given.
@@ -573,6 +583,6 @@ public partial class Ending : Cinematic
             Equipment.XrayScope, Equipment.WaveBeam, Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam, Equipment.ChargeBeam,
         ];
         count += found.Count(inventory.Owns);
-        return Math.Clamp(count, 0, 100);
+        return Math.Clamp(count, 0, AllItems);
     }
 }

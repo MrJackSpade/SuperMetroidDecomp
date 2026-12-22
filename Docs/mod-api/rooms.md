@@ -82,6 +82,7 @@ One room of the game: a scene. It owns its terrain, everything placed in it, its
 | `area` | text | The name of the area the room is in as authored; empty for a room on no map. Play reads where the world's layout puts the room (place), of which this is the template. |
 | `map_cell` | `[across, down]` | The map cell of the room's top-left corner as authored, the template of place's. |
 | `map_cells` | a list, each `[across, down]` | The cells of its area's map that are the room's own, from map cell: those it is drawn in, which go with it wherever the world's layout puts it. Empty for a room on no map, or one whose every cell another room holds, as a room lying over another does. |
+| `added` | true or false | Whether the room is no part of the world a layout lays anew (laid), nor what it holds: a room the game has added to the cartridge's, which a world laid out anew knows nothing of. The way into it is a patch that is only there in the world as authored (added patches). |
 | `map_cell_size` | `[across, down]` | The width and height of one map cell, in room pixels. |
 | `versions` | an object, each name with a [RoomVersion](#roomversion) | The room's versions, in order; the first whose condition holds is used. Empty for a room with one version. |
 | `rules` | an object, each name with a [MomentRule](#momentrule) | What follows the moments of this room (moment rule), each by its name, in order; after them come the rules of every room (rules). |
@@ -876,6 +877,12 @@ It has all a [Enemy](#enemy) has, and:
 | `grows_up` | true or false | Whether it grows upward, not downward. |
 | `growth_speed` | a number | How fast it grows, in pixels an update. |
 
+## GuideEtecoon
+
+The blue Etecoon that leads Samus up to the Long Beam. It waits at a shaft's foot until she has caught up, hops, and climbs the shaft by wall jumps, at the very speeds hers have; then it drops to the next shaft's foot and waits again. At the end it hops before the statue. It begins again as she comes back into the room.
+
+It has all a [Creature](#creature) has.
+
 ## Gunship
 
 Samus's gunship. It hovers where it landed, bobbing. When she stands on its hatch and presses down it takes her in, refills everything she carries, asks whether to save, and lets her out again. Told to "land", it comes down out of the sky with her aboard. Once the escape has begun, taking her in is the end: it fires its engines and leaves the planet.
@@ -1530,6 +1537,7 @@ One version of a room's own settings, used when its condition holds. A room that
 | `screens` | a list, each a whole number | How each screen of the room lets the view in, in this version: a screen scroll for each, row by row and each row from the left. Empty for a room every screen of which is open. |
 | `scroll_layout` | text | The name of this version's scroll layout, for a game that keeps more about one than the room does; empty when it has none. |
 | `patches` | a list, each text | The names of the layout's patches in place in this version. |
+| `added_patches` | a list, each text | The names of the layout's patches in place in this version besides, but not while play is held to the cartridge's (holds play to its own), nor in a world laid out anew (is authored): what the game has added to a room of the cartridge's. |
 | `hides_blocks_from_sight` | true or false | Whether this version of the room shows none of its blocks to an ability that reveals by sight: nothing hidden is shown for what it is, and no tile shows as it looks seen. |
 | `has_boss` | true or false | Whether one of the things this version of the room places is a boss, beaten or not: the room counts as a boss's for as long as the player is in it. |
 | `lit` | true or false | Whether this version of the room is lit: only a slight dark lies over it, not the world's or the room's (room lit), and Samus's visor gives off no light in it, as inside the Wrecked Ship once its power is back. |

@@ -2397,6 +2397,12 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
     /// </summary>
     public abstract PixelVelocity ShotVelocity(WeaponStats weapon, PixelVelocity own, int across, int down);
 
+    /// <summary>
+    /// What a shot of <paramref name="weapon"/> is launched as, its data having it as <paramref name="own"/>: what the
+    /// player carries may change it, by the game's rules.
+    /// </summary>
+    public abstract ProjectileSettings ShotSettings(WeaponStats weapon, ProjectileSettings own);
+
     /// <summary>Moves the player down by their speed, upward when it is negative.</summary>
     public MoveResult MoveDown()
     {

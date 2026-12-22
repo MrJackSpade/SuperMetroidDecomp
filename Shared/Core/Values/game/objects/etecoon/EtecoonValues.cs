@@ -2,7 +2,7 @@ namespace Rebirth.Values;
 
 /// <summary>What the data file of an etecoon gives it.</summary>
 [Rebirth.Json.JsonSerializable]
-public sealed partial class EtecoonValues : RoomObjectValues
+public partial class EtecoonValues : RoomObjectValues
 {
     /// <summary>Its cry as it wakes, by name.</summary>
     public string WakeSound { get; set; } = "";

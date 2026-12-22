@@ -1,0 +1,90 @@
+{
+ "area": "crateria",
+ "added": true,
+ "map_cell": [
+  15,
+  11
+ ],
+ "map_cells": [
+  [
+   0,
+   0
+  ]
+ ],
+ "versions": {
+  "otherwise": {
+   "layout_file": "rooms/norfair/upper_norfair_refill_in_blue_refill.json",
+   "keeps_music": true,
+   "screens": [
+    2
+   ]
+  }
+ },
+ "player_in_view": [
+  96,
+  160
+ ],
+ "view_above_while_rising": 160,
+ "things": {
+  "Terrain": {
+   "kind": "terrain",
+   "layout_file": "rooms/norfair/upper_norfair_refill_in_blue_refill.json"
+  },
+  "EnergyStation": {
+   "definition": "objects/energy_station.json",
+   "at": [
+    96,
+    160
+   ]
+  },
+  "Backdrop": {
+   "kind": "backdrop",
+   "picture": "backdrops/{graphics}/level_upper_norfair_refill.png"
+  },
+  "ToPuzzle": {
+   "kind": "door",
+   "at": [
+    0,
+    96
+   ],
+   "travel": "left",
+   "samus_step": 0.78125,
+   "leads_to_room": "rooms/crateria/unknown_beam.room",
+   "leads_to_exit": "ToRefill",
+   "arrival_offset": [
+    40,
+    40
+   ]
+  },
+  "PuzzleCap": {
+   "definition": "objects/door_cap_blue_right.json",
+   "at": [
+    16,
+    96
+   ],
+   "closes_behind_entry": "ToPuzzle"
+  },
+  "ToEntrance": {
+   "kind": "door",
+   "at": [
+    240,
+    96
+   ],
+   "samus_step": 0.78125,
+   "leads_to_room": "rooms/crateria/unknown_beam_entrance.room",
+   "leads_to_exit": "ToRefill",
+   "arrival_offset": [
+    -24,
+    40
+   ]
+  },
+  "EntranceCap": {
+   "definition": "objects/door_cap_blue_left.json",
+   "at": [
+    224,
+    96
+   ],
+   "closes_behind_entry": "ToEntrance"
+  }
+ }
+}

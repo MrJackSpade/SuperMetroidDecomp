@@ -757,5 +757,8 @@
   "zebes_time_bomb_subtitle_1": "脱出せよ！",
   "zebes_time_bomb_warning": "BOMBA ATIVADA!\nFUJA IMEDIATAMENTE!",
   "pause_objectives": "OBJETIVOS",
-  "pause_objectives_button": "OBJ"
+  "pause_objectives_button": "OBJ",
+  "long_beam_title": "RAIO LONGO",
+  "long_beam_description": "O RAIO LONGO FAZ SEUS TIROS IREM MUITO MAIS LONGE.",
+  "pause_long": "LONGO"
 }

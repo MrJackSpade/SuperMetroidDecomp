@@ -182,7 +182,10 @@ mods se ponen a su lado:
 } } } }
 ```
 
-Los controles de la página, `controls`, van cada uno por el equipo que activa, así que un mod mueve uno por su nombre.
+Los controles de la página, `controls`, van cada uno por el equipo que activa, así que un mod mueve uno por su nombre. Un control para un equipo tuyo
+da una fila, `row`, y la página le hace sitio cuando Samus lo tiene: el control ocupa el lugar del que está donde él, los que
+están debajo en la columna bajan lo que diga `height`, y su `picture`, el final de una caja más larga, se pone donde la caja
+terminaba.
 
 ## Código
 

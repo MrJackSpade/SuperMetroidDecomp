@@ -1,0 +1,432 @@
+{
+ "tile_size": 16,
+ "tiles": {
+  "À": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/1023.png"
+  },
+  "Á": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/737.png"
+  },
+  "Â": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/752.png"
+  },
+  "Ã": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/751.png"
+  },
+  "Ä": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/769.png"
+  },
+  "Å": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/753.png"
+  },
+  "Æ": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/750.png"
+  },
+  "Ç": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/739.png"
+  },
+  "È": {
+   "kind": "empty"
+  },
+  "É": {
+   "kind": "empty",
+   "picture": "tiles/lower_crateria/894.png",
+   "seen": ""
+  },
+  "Ê": {
+   "kind": "empty",
+   "picture": "tiles/lower_crateria/862.png",
+   "seen": ""
+  },
+  "Ë": {
+   "kind": "slope",
+   "picture": "tiles/lower_crateria/759.png",
+   "solid": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8
+   ],
+   "from": "top",
+   "step": 8
+  },
+  "Ì": {
+   "kind": "slope",
+   "picture": "tiles/lower_crateria/760.png",
+   "solid": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "from": "top",
+   "step": 8
+  },
+  "Í": {
+   "kind": "slope",
+   "picture": "tiles/lower_crateria/756.png",
+   "solid": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8
+   ],
+   "from": "top",
+   "step": 8
+  },
+  "Î": {
+   "kind": "slope",
+   "picture": "tiles/lower_crateria/757.png",
+   "solid": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8
+   ],
+   "from": "top",
+   "step": 8
+  },
+  "Ï": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/771.png"
+  },
+  "Ð": {
+   "kind": "empty",
+   "picture": "tiles/lower_crateria/893.png",
+   "seen": ""
+  },
+  "Ñ": {
+   "kind": "slope",
+   "picture": "tiles/lower_crateria/761.png",
+   "solid": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8
+   ],
+   "step": 8
+  },
+  "Ò": {
+   "kind": "slope",
+   "picture": "tiles/lower_crateria/762.png",
+   "solid": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8
+   ],
+   "step": 8
+  },
+  "Ó": {
+   "kind": "slope",
+   "picture": "tiles/lower_crateria/764.png",
+   "solid": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8
+   ],
+   "step": 8
+  },
+  "Ô": {
+   "kind": "slope",
+   "picture": "tiles/lower_crateria/765.png",
+   "solid": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "step": 8
+  },
+  "Õ": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/738.png"
+  },
+  "Ö": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/770.png"
+  },
+  "×": {
+   "kind": "empty",
+   "picture": "tiles/lower_crateria/894.png"
+  },
+  "Ø": {
+   "kind": "empty",
+   "picture": "tiles/tourian/68.png",
+   "seen": ""
+  },
+  "Ù": {
+   "kind": "empty",
+   "picture": "tiles/tourian/103.png",
+   "seen": ""
+  },
+  "Ú": {
+   "kind": "empty",
+   "picture": "tiles/tourian/104.png",
+   "seen": ""
+  },
+  "Û": {
+   "kind": "empty",
+   "picture": "tiles/tourian/105.png",
+   "seen": ""
+  },
+  "Ü": {
+   "kind": "empty",
+   "picture": "tiles/tourian/107.png",
+   "seen": ""
+  },
+  "Ý": {
+   "kind": "empty",
+   "picture": "tiles/tourian/107_h.png",
+   "seen": ""
+  },
+  "Þ": {
+   "kind": "empty",
+   "picture": "tiles/tourian/105_h.png",
+   "seen": ""
+  },
+  "ß": {
+   "kind": "empty",
+   "picture": "tiles/tourian/104_h.png",
+   "seen": ""
+  },
+  "à": {
+   "kind": "empty",
+   "picture": "tiles/tourian/103_h.png",
+   "seen": ""
+  },
+  "á": {
+   "kind": "empty",
+   "picture": "tiles/lower_crateria/893.png"
+  },
+  "â": {
+   "kind": "empty",
+   "picture": "tiles/lower_crateria/64_h.png"
+  },
+  "ã": {
+   "kind": "empty",
+   "picture": "tiles/lower_crateria/130_h.png"
+  },
+  "ä": {
+   "kind": "empty",
+   "picture": "tiles/lower_crateria/96_h.png"
+  },
+  "å": {
+   "kind": "empty",
+   "picture": "tiles/lower_crateria/162_h.png"
+  },
+  "æ": {
+   "kind": "empty",
+   "picture": "tiles/lower_crateria/96_h_v.png"
+  },
+  "ç": {
+   "kind": "empty",
+   "picture": "tiles/lower_crateria/162_h_v.png"
+  },
+  "è": {
+   "kind": "empty",
+   "picture": "tiles/lower_crateria/64_h_v.png"
+  },
+  "é": {
+   "kind": "empty",
+   "picture": "tiles/lower_crateria/130_h_v.png"
+  },
+  "ê": {
+   "kind": "slope",
+   "picture": "tiles/lower_crateria/758.png",
+   "solid": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8
+   ],
+   "from": "top",
+   "step": 8
+  },
+  "ë": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/749.png"
+  },
+  "ì": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/734.png"
+  },
+  "í": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/735.png"
+  },
+  "î": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/701.png"
+  },
+  "ï": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/703.png"
+  },
+  "ð": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/768.png"
+  },
+  "ñ": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/736.png"
+  },
+  "ò": {
+   "kind": "solid",
+   "picture": "tiles/lower_crateria/702.png"
+  }
+ },
+ "rows": [
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÁÂÃÃÃÄÃÃÃÃÁÃÃÃÅÄ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÄÆÇÁÇÆÇÇÇÇÆÇÁÇÆÄ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÄÅÃÃÃÁÃÃÃÃÄÃÃÃÂÄ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÄÆÈÈÈÉÈÈÈÈÉÈÈÈÆÄ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÁÂÊÊÊÊÊÊÊÊÊÊÊÊÅÄ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÁÆÈÈÈÈÉÈÈÉÈÈÈÈÈÈ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÄÅËÌÈÈÉÈÈÉÈÈÍÎÂÄ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÄÂÈÈÈÈÏÈÈÏÈÈÈÈÅÁ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÄÆÈÈÈÈÄÁÄÁÈÈÈÈÆÄ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÁÆÈÈÈÈÉÈÈÉÈÈÈÈÆÄ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÁÆÈÍÌÈÉÈÈÉÈÍÌÈÆÄ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÄÆÈÈÈÈÉÈÈÉÈÈÈÈÆÁ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÄÂÊÊÊÊÊÊÊÊÊÊÊÊÅÁ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÄÆÈÉÈÈÈÈÈÈÈÈÉÈÆÁ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÁÆÈÐÑÒÈÈÈÈÓÔÐÈÆÄ",
+  "ÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÀÁÆÈÉÈÈÈÈÈÈÈÈÉÈÆÄ",
+  "ÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÈÉÈÈÈÈÈÈÈÈÉÈÆÄ",
+  "ÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÈÐÈÈÈÈÈÈÈÈÐÈÆÄ",
+  "ÁÖÈÈÈÈÈÈÈ×ÈÈÈÈÈÈÈÈ×ØÙÚÛÜÝÞßàØ×ÈÈÈÈÈÉÈÈÈËÎÈÈÈÉÈÅÁ",
+  "ÁÕÈÈÈÈÈÈÈ×ÈÈÈÈÈÈÈÈ×ØÙÚÛÜÝÞßàØ×ÈÈÈÈÊÊÊÊÊÊÊÊÊÊÊÊÂÁ",
+  "ÁÖÈÈÈÈÈÈÈ×ÈÈÈÈÈÈÈÈ×ØÙÚÛÜÝÞßàØ×ÈÈÈÈÉÈÈÈÈÈÈÈÈÑÒÉÂÁ",
+  "ÅÕÈÈÈÈÈÈÈáÈÈÈÈÈÈÈÈáØÙÚÛÜÝÞßàØáÈÈÈÈÐÓÔÈÈÈÈÈÈÈÈÐÆÁ",
+  "âãÈÈÈÈÈÈÈ×ÈÈÈÈÈÈÈÈ×ØÙÚÛÜÝÞßàØ×ÈÈÈÈÉÈÈÈÈÈÈÈÈÈÈÉÆÄ",
+  "äåÈÈÈÈÈÈÈ×ÈÈÈÈÈÈÈÈ×ØÙÚÛÜÝÞßàØ×ÈÈÈÈÉÈÈÈÈÈÈÈÈÈÈÉÆÁ",
+  "æçÈÈÈÈÈÈÈ×ÈÈÈÈÈÈÈÈ×ØÙÚÛÜÝÞßàØ×ÈÈÈÈÐÈÈÈÈÈÈÍÎÈÈÐÆÄ",
+  "èéÈÈÈÈÈÈÈáÈÈÈÈËêÎÈáØÙÚÛÜÝÞßàØáËêÎÈÉÈÍÎÈÈÈÈÈÈÈÉÆÄ",
+  "ÖÕëÅÈÈÈÈÈ×ÈÈÈÈÈÈÈÈ×ØÙÚÛÜÝÞßàØ×ÈÈÈÈÊÊÊÊÊÊÊÊÊÊÊÊÅÄ",
+  "ÖÖÇìÈÈÈÈÈ×ÈÈÈÈÈÈÈÈ×ØÙÚÛÜÝÞßàØ×ÈÈÈÈÈÈÉÈÈÈÈÈÈÉÈÈÆÄ",
+  "ÖÕÇíÈÈÈÈÈ×ÈÈÈÈÈÈÈÈ×ØÙÚÛÜÝÞßàØ×ÈÈÈÈÈÈÐÈÈÈÈÈÈÐÈÈÆÁ",
+  "ÕÖîÂïðëëïñîÅïðëëïñîÅïðëëïñîÂòñëîëðîÂîðëñîÅîëÂîÖÕ",
+  "ÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕÕ",
+  "ÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂÂ"
+ ],
+ "backdrop": "000000",
+ "graphics": "lower_crateria"
+}

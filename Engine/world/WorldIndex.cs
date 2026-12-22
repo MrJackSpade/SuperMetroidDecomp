@@ -19,10 +19,16 @@ public sealed class WorldIndex
     private readonly Dictionary<string, (IReadOnlyList<Vector2I> Cells, Vector2I CellSize)> _shapes;
     private readonly Dictionary<string, string> _entryRooms;
 
+    /// <summary>The exits, the places of items and the rooms a layout says nothing of, as they are of rooms the game added (<see cref="Room.Added"/>).</summary>
+    private readonly (HashSet<ExitRef> Exits, HashSet<string> Items, HashSet<string> Rooms) _added;
+
     private WorldIndex(
         Dictionary<ExitRef, AuthoredExit> exits, Dictionary<string, string> itemTypes, Dictionary<string, RoomPlace> places,
-        Dictionary<string, (IReadOnlyList<Vector2I> Cells, Vector2I CellSize)> shapes, Dictionary<string, string> entryRooms)
+        Dictionary<string, (IReadOnlyList<Vector2I> Cells, Vector2I CellSize)> shapes, Dictionary<string, string> entryRooms,
+        (HashSet<ExitRef> Exits, HashSet<string> Items, HashSet<string> Rooms) added)
     {
+        _added = added;
+        ItemTypes = itemTypes.Where(item => !added.Items.Contains(item.Key)).ToDictionary(StringComparer.Ordinal);
         (_exits, _itemTypes, _places, _shapes, _entryRooms) = (exits, itemTypes, places, shapes, entryRooms);
         Authored = new WorldLayout(
             exits.Values.ToDictionary(exit => exit.Ref, exit => exit.LeadsTo),
@@ -40,14 +46,14 @@ public sealed class WorldIndex
     /// <summary>The world as its scenes give it.</summary>
     public WorldLayout Authored { get; }
 
-    /// <summary>Every exit of the world, as authored.</summary>
-    public IReadOnlyCollection<AuthoredExit> Exits => _exits.Values;
+    /// <summary>Every exit of the world, as authored, but for those of the rooms the game added and those that lead to them (<see cref="Room.Added"/>).</summary>
+    public IReadOnlyCollection<AuthoredExit> Exits => [.. _exits.Values.Where(exit => !_added.Exits.Contains(exit.Ref))];
 
-    /// <summary>The item type file authored at every place an item lies, by the name the place is remembered by.</summary>
-    public IReadOnlyDictionary<string, string> ItemTypes => _itemTypes;
+    /// <summary>The item type file authored at every place an item lies, by the name the place is remembered by, but for those in the rooms the game added.</summary>
+    public IReadOnlyDictionary<string, string> ItemTypes { get; }
 
-    /// <summary>Every room of the world, by its scene.</summary>
-    public IReadOnlyCollection<string> Rooms => _places.Keys;
+    /// <summary>Every room of the world, by its scene, but for those the game added.</summary>
+    public IReadOnlyCollection<string> Rooms => [.. _places.Keys.Where(room => !_added.Rooms.Contains(room))];
 
     /// <summary>The place on the maps of the room of the scene <paramref name="room"/>, as its scene gives it.</summary>
     /// <exception cref="InvalidOperationException">The world has no such room.</exception>
@@ -92,7 +98,8 @@ public sealed class WorldIndex
     /// <summary>
     /// The layout in which the exits lead as <paramref name="leads"/> says, null for nowhere, the items lie as
     /// <paramref name="items"/> says and the rooms lie on the maps as <paramref name="places"/> says: it must name
-    /// every exit, every place an item lies and every room of the world, and nothing else. <paramref name="joinedAt"/> says
+    /// every exit, every place an item lies and every room of the world, and nothing else; those of the rooms the game added
+    /// (<see cref="Room.Added"/>) stay as authored. <paramref name="joinedAt"/> says
     /// where each area joined in one map of the world lies on it (<see cref="WorldLayout.JoinedAt"/>): none for a world
     /// whose areas each have a map apart. <paramref name="shapes"/> says which cells the rooms take that take others than
     /// their own (<see cref="WorldLayout.Shapes"/>): with none given, each takes its own. <paramref name="heads"/> says what stands at the exits where it
@@ -112,6 +119,9 @@ public sealed class WorldIndex
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(places);
         ArgumentNullException.ThrowIfNull(joinedAt);
+        leads = WithAdded(leads, _added.Exits, exit => _exits[exit].LeadsTo);
+        items = WithAdded(items, _added.Items, place => _itemTypes[place]);
+        places = WithAdded(places, _added.Rooms, room => _places[room]);
         var mistakes = new List<string>();
         mistakes.AddRange(_exits.Keys.Where(exit => !leads.ContainsKey(exit)).Select(exit => $"It says nothing of the exit {exit}."));
         mistakes.AddRange(leads.Keys.Where(exit => !_exits.ContainsKey(exit)).Select(exit => $"It names {exit}, which the world has not."));
@@ -143,6 +153,16 @@ public sealed class WorldIndex
             [.. objectives],
             escape,
             isAuthored: false);
+    }
+
+    /// <summary>What a layout gives, with what it leaves out of the rooms the game added as authored.</summary>
+    private static Dictionary<TKey, TValue> WithAdded<TKey, TValue>(IReadOnlyDictionary<TKey, TValue> given, IEnumerable<TKey> added, Func<TKey, TValue> authored)
+        where TKey : notnull
+    {
+        var whole = new Dictionary<TKey, TValue>(given);
+        foreach (TKey each in added)
+            whole.TryAdd(each, authored(each));
+        return whole;
     }
 
     /// <summary>
@@ -188,10 +208,17 @@ public sealed class WorldIndex
         var entryRooms = new Dictionary<string, string>(StringComparer.Ordinal);
         var itemsAt = new Dictionary<string, (string Room, string At)>(StringComparer.Ordinal);
         var mistakes = new List<Mistake>();
+        var added = (Exits: new HashSet<ExitRef>(), Items: new HashSet<string>(StringComparer.Ordinal), Rooms: new HashSet<string>(StringComparer.Ordinal));
         foreach (RoomOutline room in rooms)
         {
             places.Add(room.Scene, room.Place);
             shapes.Add(room.Scene, (room.MapCells, room.MapCellSize));
+            if (room.Added)
+            {
+                added.Rooms.Add(room.Scene);
+                added.Items.UnionWith(room.Items.Select(item => item.RememberedAs));
+            }
+
             foreach (AuthoredExit exit in room.Exits)
                 exits.Add(exit.Ref, exit);
             foreach (string entry in room.EntryPoints)
@@ -232,7 +259,8 @@ public sealed class WorldIndex
 
         if (mistakes.Count > 0)
             throw Unfit(mistakes, content);
-        return new WorldIndex(exits, itemTypes, places, shapes, entryRooms);
+        added.Exits.UnionWith(exits.Values.Where(exit => added.Rooms.Contains(exit.Ref.Room) || (exit.LeadsTo is { } to && added.Rooms.Contains(to.Room))).Select(exit => exit.Ref));
+        return new WorldIndex(exits, itemTypes, places, shapes, entryRooms, added);
     }
 
     /// <summary>Where a room's file writes the thing named <paramref name="name"/>.</summary>

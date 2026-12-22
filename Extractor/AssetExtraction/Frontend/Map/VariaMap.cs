@@ -155,8 +155,31 @@ internal static partial class VariaMap
             cells[place] = new VariaMapTile(number, (entry & 0x4000) != 0, (entry & 0x8000) != 0);
         }
 
+        if (area == AreaId.Crateria)
+        {
+            foreach ((Position16<MapTiles> place, VariaMapTile tile) in LongBeamCells)
+                cells.Add(place, tile);
+        }
+
         return cells;
     }
+
+    /// <summary>
+    /// The cells of the rooms of the Long Beam, beside the Climb, which are the game's own and not on VARIA's map, each with
+    /// the tile of VARIA's it shows: the climb, five screens by three; its refill; and the way in to it, on each side of the
+    /// statues' elevator, whose own cell stays the elevator's.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<Position16<MapTiles>, VariaMapTile> LongBeamCells = new Dictionary<Position16<MapTiles>, VariaMapTile>
+    {
+        [new(10, 10)] = new(0x25, false, false), [new(11, 10)] = new(0x62, false, false), [new(12, 10)] = new(0x62, false, false),
+        [new(13, 10)] = new(0x62, false, false), [new(14, 10)] = new(0x25, true, false),
+        [new(10, 11)] = new(0x25, false, true), [new(11, 11)] = new(0x02, false, false), [new(12, 11)] = new(0x02, false, false),
+        [new(13, 11)] = new(0x02, false, false), [new(14, 11)] = new(0x70, true, false),
+        [new(11, 12)] = new(0x25, false, true), [new(12, 12)] = new(0x62, false, true), [new(13, 12)] = new(0x62, false, true),
+        [new(14, 12)] = new(0x25, true, true),
+        [new(15, 11)] = new(0xC6, false, false),
+        [new(16, 11)] = new(0x1D, false, false), [new(18, 10)] = new(0x90, true, false), [new(18, 11)] = new(0x25, true, true),
+    };
 
     /// <summary>How deep into its cell a half of a door on the maps lies: the cell's pixel of wall and one of its room.</summary>
     internal const int DoorHalfDeep = 2;

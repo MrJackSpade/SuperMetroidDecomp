@@ -17,6 +17,7 @@
   "spazer": { "grants": { "spazer_shots": true } },
   "plasma_beam": { "grants": { "plasma_shots": true } },
   "hyper_beam": { "grants": { "hyper_shots": true } },
+  "long_beam": { "grants": { "long_shots": true } },
   "reserve_tank": { "grants": { "auto_reserves": true } }
  }
 }

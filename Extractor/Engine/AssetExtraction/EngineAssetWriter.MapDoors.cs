@@ -112,6 +112,14 @@ public sealed partial class EngineAssetWriter
             }
         }
 
+        // The doors on each side of the Long Beam's refill, which are the game's own rooms' and no level's.
+        foreach (int column in new[] { 15, 16 })
+        {
+            var half = new DoorHalfPlace(AreaId.Crateria, column, 11, AreaCellEdge.Left);
+            blue.Add(half);
+            blue.Add(OtherHalf(half));
+        }
+
         // The X that marks a randomizer game's objectives, as Map Rando draws it (its map_tiles.rs, #5068).
         Marked("areas/objective.png", "objective_cross", new RgbaPixel(248, 248, 248, 255), "the X that marks an objective on the map");
 

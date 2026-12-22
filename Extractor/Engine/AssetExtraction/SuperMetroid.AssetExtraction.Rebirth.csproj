@@ -22,6 +22,8 @@
          mod replaces them as it does any other (#5129); and the shapes it draws in the cartridge's colours, white on
          clear (#5135). -->
     <EmbeddedResource Include="Own/**/*.*" LogicalName="Own/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
+    <!-- The layout of the Long Beam's room, the game's own, whose lamps' glow is drawn from it. -->
+    <EmbeddedResource Include="../../../Game/game/world/rooms/crateria/unknown_beam_in_tourian.json" LogicalName="Rooms.unknown_beam_in_tourian.json" />
     <EmbeddedResource Include="Shapes/*.png" LogicalName="Shapes.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>

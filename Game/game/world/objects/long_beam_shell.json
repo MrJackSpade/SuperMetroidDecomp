@@ -1,0 +1,60 @@
+{
+ "made_from": "objects/item_shell.json",
+ "timelines": {
+  "closed": {
+   "steps": [
+    {
+     "picture": "objects/item_shell/unheated_norfair/chozo_orb_dim.png",
+     "updates": 20
+    },
+    {
+     "picture": "objects/item_shell/unheated_norfair/chozo_orb_glowing.png",
+     "updates": 10
+    },
+    {
+     "picture": "objects/item_shell/unheated_norfair/chozo_orb_bright.png",
+     "updates": 20
+    },
+    {
+     "picture": "objects/item_shell/unheated_norfair/chozo_orb_glowing.png",
+     "updates": 10
+    }
+   ],
+   "loops_to": 0
+  },
+  "opening": {
+   "steps": [
+    {
+     "picture": "",
+     "updates": 3,
+     "cues": [
+      "passable"
+     ]
+    },
+    {
+     "picture": "objects/item_shell/unheated_norfair/chozo_orb_burst.png",
+     "updates": 3,
+     "cues": [
+      "blocking"
+     ]
+    },
+    {
+     "picture": "",
+     "updates": 3,
+     "cues": [
+      "passable"
+     ]
+    }
+   ]
+  },
+  "open": {
+   "steps": [
+    {
+     "picture": "",
+     "updates": 1
+    }
+   ],
+   "loops_to": 0
+  }
+ }
+}

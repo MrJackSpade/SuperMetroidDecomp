@@ -1520,12 +1520,31 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         if (inventory.Capacity(Amounts.ReserveEnergy) > 0)
             return;
         // As in the old game it may start on a beam she has though the hyper beam closes the beams.
-        foreach (string equipment in Data().Equipment.Controls.Keys)
+        foreach ((string equipment, _, _) in ControlsDown())
         {
             if (!inventory.Owns(equipment))
                 continue;
             _chosen = equipment;
             return;
+        }
+    }
+
+    /// <summary>
+    /// The page's controls, column by column and each column from the top down, with how far each is moved down by the
+    /// rows that what she owns has added above it (<see cref="EquipmentControlData.Row"/>).
+    /// </summary>
+    private IEnumerable<(string Equipment, EquipmentControlData Control, int Down)> ControlsDown()
+    {
+        foreach (var column in Data().Equipment.Controls.GroupBy(named => named.Value.Group))
+        {
+            int down = 0;
+            // One that adds a row comes before the one whose place it takes.
+            foreach ((string equipment, EquipmentControlData control) in column.OrderBy(named => named.Value.Selector.Y).ThenBy(named => named.Value.Row is null))
+            {
+                yield return (equipment, control, down);
+                if (control.Row is { } row && Samus.Inventory.Owns(equipment))
+                    down += row.Height;
+            }
         }
     }
 
@@ -1841,6 +1860,12 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         shown.AddChild(equipment);
         Inventory inventory = Samus.Inventory;
         Show(page.Base, parent: equipment);
+        foreach ((string name, EquipmentControlData control) in page.Controls)
+        {
+            if (control.Row is { } row && inventory.Owns(name))
+                Show(row, parent: equipment);
+        }
+
         _controls.Clear();
 
         // Her reserves: with none, their place says so; with some, how they refill and how much they hold.
@@ -1906,7 +1931,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             Show(page.Hyper, parent: equipment);
         _beamsClosed = hyper;
         _columns.Clear();
-        foreach ((string name, EquipmentControlData control) in page.Controls)
+        foreach ((string name, EquipmentControlData control, int down) in ControlsDown())
         {
             string group = control.Group;
             if (!_columns.TryGetValue(group, out List<(string Equipment, bool Had)>? column))
@@ -1919,11 +1944,12 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             if (Has(name, control))
             {
                 bool on = inventory.IsOn(name);
-                Show(control, on ? control.On : control.Off, equipment);
-                ShowWords(equipment, At(control), on ? control.OnWords : control.OffWords);
+                var place = new PlaceData { X = control.X, Y = control.Y + down };
+                Show(place, on ? control.On : control.Off, equipment);
+                ShowWords(equipment, At(place), on ? control.OnWords : control.OffWords);
             }
 
-            _controls.Add(new Line(name, group, control.Selector));
+            _controls.Add(new Line(name, group, new PlaceData { X = control.Selector.X, Y = control.Selector.Y + down }));
         }
 
         string wireframe = (inventory.IsOn(Equipment.VariaSuit), inventory.IsOn(Equipment.HiJumpBoots)) switch

@@ -108,6 +108,9 @@ public partial class StandInPlayer : Player
     }
 
     /// <inheritdoc/>
+    public override ProjectileSettings ShotSettings(WeaponStats weapon, ProjectileSettings own) => own;
+
+    /// <inheritdoc/>
     public override PixelVelocity ShotVelocity(WeaponStats weapon, PixelVelocity own, int across, int down) =>
         across != 0 && !SpeedAcross.IsZero && SpeedAcross.IsNegative == across < 0 ? own.WithX(own.X + SpeedAcross) : own;
 }

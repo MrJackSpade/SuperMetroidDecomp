@@ -44,6 +44,8 @@ public sealed partial class EngineAssetWriter
         IsPictureGlowingInRegions,
         // The gates' lamps.
         IsGateColumnPicture,
+        // The Long Beam's looks and its row of the pause screen.
+        IsLongBeamSource,
         // The shutters' and the elevator platforms' lamps and the glass of Mother Brain's tank, from the rooms' blocks.
         IsRoomBlockPicture,
         // The pause screen's options field and page.
@@ -167,7 +169,12 @@ public sealed partial class EngineAssetWriter
         // The rooms' colour effects read the rooms' pictures as they were cut, and give nothing to anything else.
         ("assets_part_rooms_colour_effects", "the rooms' colour effects", writer => writer.WriteRoomColourEffects()),
         // The hot rooms' glow reads the rooms' blocks as they were cut and their heat effects' colours.
-        ("assets_part_hot_rooms_glow", "the hot rooms' glow", writer => writer.WriteHeatGlows()),
+        // The Long Beam's room glows as they do, by its lamps, and its pictures are drawn from others by then written.
+        ("assets_part_hot_rooms_glow", "the hot rooms' glow", writer =>
+        {
+            writer.WriteHeatGlows();
+            writer.WriteLongBeam();
+        }),
         // The lamps over the growing shutters read the rooms' blocks as they were cut.
         ("assets_part_shutters_lamps", "the shutters' lamps", writer => writer.WriteShutterLampGlows()),
         // The elevator platforms' zaps and lamps read the rooms' blocks as they were cut.

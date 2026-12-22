@@ -37,6 +37,14 @@ public partial class Room : Node2D
     [Export]
     public Godot.Collections.Array<Vector2I> MapCells { get; set; } = [];
 
+    /// <summary>
+    /// Whether the room is no part of the world a layout lays anew (<see cref="WorldIndex.Laid"/>), nor what it holds: a room
+    /// the game has added to the cartridge's, which a world laid out anew knows nothing of. The way into it is a patch that
+    /// is only there in the world as authored (<see cref="RoomVersion.AddedPatches"/>).
+    /// </summary>
+    [Export]
+    public bool Added { get; set; }
+
     /// <summary>The width and height of one map cell, in room pixels, of a room that says nothing of it.</summary>
     internal static readonly Vector2I StandardMapCell = new(256, 256);
 
@@ -440,6 +448,8 @@ public partial class Room : Node2D
         // What stands in the room is drawn with the graphics the room's layout is drawn with.
         _content = Session.Content.DrawnWith(_terrain.Graphics);
         foreach (string patch in Version?.Patches ?? [])
+            _terrain.ApplyPatch(patch);
+        foreach (string patch in Session.Definition.HoldsPlayToItsOwn(Session) || !Session.Layout.IsAuthored ? [] : Version?.AddedPatches ?? [])
             _terrain.ApplyPatch(patch);
         if (asksForMusic)
             Session.Sounds.EnterRoom(this);

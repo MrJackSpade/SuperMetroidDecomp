@@ -18,9 +18,10 @@ namespace Engine.World;
 /// <param name="Exits">Its exits.</param>
 /// <param name="Items">Its items.</param>
 /// <param name="EntryPoints">The names of its entry points.</param>
+/// <param name="Added">Whether it is no part of the world a layout lays anew (<see cref="Room.Added"/>).</param>
 public sealed record RoomOutline(
     string Scene, RoomPlace Place, IReadOnlyList<Vector2I> MapCells, Vector2I MapCellSize, IReadOnlyList<AuthoredExit> Exits,
-    IReadOnlyList<RoomOutline.OutlinedItem> Items, IReadOnlyList<string> EntryPoints)
+    IReadOnlyList<RoomOutline.OutlinedItem> Items, IReadOnlyList<string> EntryPoints, bool Added = false)
 {
     /// <summary>An item in the room.</summary>
     /// <param name="Name">Its name in the room.</param>
@@ -66,7 +67,7 @@ public sealed record RoomOutline(
 
             return new RoomOutline(
                 path, new RoomPlace(room.Text("area"), room.Cell("map_cell", Vector2I.Zero)), room.Cells("map_cells"),
-                room.Cell("map_cell_size", Room.StandardMapCell), [.. exits.Select(exit => exit.Kind.Exit!(exit.Exit, exit.Values, barriers))], items, entryPoints);
+                room.Cell("map_cell_size", Room.StandardMapCell), [.. exits.Select(exit => exit.Kind.Exit!(exit.Exit, exit.Values, barriers))], items, entryPoints, room.Flag("added", missing: false));
 
             // An item may stand on another thing of the room, as a part of it.
             void AddItems(string name, JsonObject thing, string at)

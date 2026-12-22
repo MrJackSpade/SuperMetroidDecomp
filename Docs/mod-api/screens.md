@@ -177,6 +177,17 @@ It has all a [PlaceData](shared.md#placedata) has, and:
 | `off` | text | Its picture switched off. |
 | `off_words` | a list, each a [PlacedWordsData](shared.md#placedwordsdata) | The words written over it switched off, placed from its corner. |
 | `selector` | a [PlaceData](shared.md#placedata) | Where the selector rests on it. |
+| `row` | a [EquipmentRowData](#equipmentrowdata); may be left out | The row it adds to its column once she owns it, for equipment the page has no room for till then: it takes the place of the control that lies where it does, and that one and those beneath it in the column move down. None for a control the page always has room for. |
+
+## EquipmentRowData
+
+A row a control adds to its column of the equipment page: the picture of the column's box made longer, laid over the page's base where the box ended.
+
+It has all a [PlacedPictureData](#placedpicturedata) has, and:
+
+| Value | Written as | What it is |
+| --- | --- | --- |
+| `height` | a whole number | How far down it moves the controls beneath it. |
 
 ## EquipmentSelectorData
 
@@ -723,7 +734,7 @@ The pause screen's equipment page.
 | `hyper_side` | text | The side of the page the beams the hyper beam closes lie on. |
 | `beams_right_enters` | text | The equipment the selector enters on moving right from the beams. |
 | `apart` | a list, each a list, each text | The groups of equipment that are not on together: one of a group switched on from the column its control lies in switches the others of the group off. The cartridge keeps the spazer and the plasma beam apart. |
-| `controls` | an object, each name with a [EquipmentControlData](#equipmentcontroldata) | Its controls, each by the equipment it switches, in the order the selector moves along those of a column. |
+| `controls` | an object, each name with a [EquipmentControlData](#equipmentcontroldata) | Its controls, each by the equipment it switches, the selector moving along those of a column from the top down. |
 | `selector` | a [EquipmentSelectorData](#equipmentselectordata) | Its selector. |
 | `wireframes` | an object, each name with a [PlacedPictureData](#placedpicturedata) | Samus's wireframe for each set of what she wears, by its name. |
 | `reserve` | a [ReserveData](#reservedata) | How it shows her reserves. |

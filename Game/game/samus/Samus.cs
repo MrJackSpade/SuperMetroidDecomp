@@ -2665,6 +2665,33 @@ public partial class Samus : Player, ICanBeSeized, IDrained, IGrapples, IHoldsIt
     }
 
     /// <summary>
+    /// Over how many pixels a missile, and a super missile, that is to burst short of the display's edge flashes first. A
+    /// super missile is there in a third of a second, so it flashes from its launch: the camera's view across, and the margin past it.
+    /// </summary>
+    private const int MissileFlashes = 128, SuperMissileFlashes = 256 + 64;
+
+    /// <summary>
+    /// Until she has the Long Beam on, her shots go no further past the camera's view than the cartridge's, however much
+    /// more of the room the display shows: her beam's are gone there, and her missiles flash on the way and burst. Where
+    /// play is held to the cartridge's her missiles are gone there too, as its are; and a world laid out anew has no Long
+    /// Beam to find.
+    /// </summary>
+    public override ProjectileSettings ShotSettings(WeaponStats weapon, ProjectileSettings own)
+    {
+        ArgumentNullException.ThrowIfNull(weapon);
+        ArgumentNullException.ThrowIfNull(own);
+        if (Inventory.Can(Abilities.LongShots) || CartridgePlay.Holds(Room.Session) || !Room.Session.Layout.IsAuthored)
+            return own;
+        return weapon.Name switch
+        {
+            Arsenal.Beam => own with { KeepsToCamera = true },
+            Arsenal.Missile => own with { KeepsToCamera = true, FlashesBeforeBurst = MissileFlashes },
+            Arsenal.SuperMissile => own with { KeepsToCamera = true, FlashesBeforeBurst = SuperMissileFlashes },
+            _ => own,
+        };
+    }
+
+    /// <summary>
     /// Her step down was stopped over <paramref name="under"/>, the row of pixels beneath her feet: when what stopped
     /// it first is the blocks an elevator rests on, she has stood at its door, which the elevator hears of on its
     /// next turn. Her blocks are tried from the left on an even update and from the right on an odd one.

@@ -757,5 +757,8 @@
   "zebes_time_bomb_subtitle_1": "脱出せよ！",
   "zebes_time_bomb_warning": "BOMBA ATTIVATA!\nFUGGI SUBITO!",
   "pause_objectives": "OBIETTIVI",
-  "pause_objectives_button": "OBJ"
+  "pause_objectives_button": "OBJ",
+  "long_beam_title": "RAGGIO LUNGO",
+  "long_beam_description": "IL RAGGIO LUNGO PERMETTE AI TUOI COLPI DI ARRIVARE MOLTO PIÙ LONTANO.",
+  "pause_long": "LUNGO"
 }

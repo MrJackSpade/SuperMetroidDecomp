@@ -773,9 +773,9 @@ def receipt_body(body, receipt):
     return RECEIPT.sub("", body).rstrip() + "\n\n<!-- discord-release: " + json.dumps(receipt, separators=(",", ":")) + " -->\n"
 
 
-def notification_payload(tag, url):
+def notification_payload(tag, url, notes):
     version(tag)
-    return {"content": f"**Super Metroid {tag} is available**\nDownloads for Windows, Linux{', macOS' if MACOS else ''} and Android:\n{url}",
+    return {"content": f"**Super Metroid {tag} is available**\n\n{notes}\n\nDownloads for Windows, Linux{', macOS' if MACOS else ''} and Android:\n{url}",
             "allowed_mentions": {"parse": []}, "flags": 4}
 
 
@@ -806,7 +806,7 @@ def notify():
         raise ValueError("Only a published release can be announced.")
     match = RECEIPT.search(release["body"] or "")
     receipt = json.loads(match.group(1)) if match else None
-    payload = notification_payload(tag, release["url"])
+    payload = notification_payload(tag, release["url"], release_notes(tag))
     if receipt:
         if receipt.get("status") != "sent":
             raise ValueError("An earlier Discord attempt has uncertain delivery. Reconcile its release-body receipt before retrying; see docs/releases.md.")

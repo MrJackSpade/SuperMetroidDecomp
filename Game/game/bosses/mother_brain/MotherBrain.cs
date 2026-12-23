@@ -38,7 +38,7 @@ namespace Game.Enemies;
 /// not show (<see cref="Engine.Ui.ColourChange"/>); and "colours", her colours as her fight changes them
 /// (<see cref="MotherBrainColours"/>). All her places are in the room's own pixels.</para>
 /// </remarks>
-public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components.IDarkened
+public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components.IDarkened, IGoesOnAfterPause
 {
     /// <inheritdoc/>
     public override MotherBrainValues Values => (MotherBrainValues)base.Values;
@@ -336,9 +336,10 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
                 break;
 
             case "step":
+                // A footfall shakes the room and makes no sound. The cartridge meant her drained steps to crunch, but
+                // stores the sound's number where it should have asked for it ($A9:95B1), so none is ever heard: the
+                // drain is heard as her scream alone (#4661).
                 Room.Shake(1, 4, ShakeWay.Down, ShakeReach.Tiles);
-                if (CurrentForm == Form.Drained)
-                    Sound(Values.FootstepSound);
                 Position += PixelOffset.FromWhole(Number(parts[1]), Number(parts[2]));
                 break;
 

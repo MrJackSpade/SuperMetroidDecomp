@@ -824,7 +824,6 @@ It has all a [EnemyValues](shared.md#enemyvalues) has, and:
 | `samus_stands_energy` | a whole number | With at least this much energy Samus can get up after the beam. |
 | `finish_off_energy` | a whole number | With less than this much energy after the beam, she is finished off rather than fired on again. |
 | `drained_grey_step_updates` | a whole number | How many updates each step of her colours takes as she is drained grey and as she comes back. |
-| `footstep_sound` | text | The sound of her footfall, by name. |
 | `hand_beam_sound` | text | The sound of the beam from her hand. |
 | `laser_sound` | text | The sound of the laser from her eye. |
 | `charge_sound` | text | The sound of her gathering her great beam. |

@@ -491,7 +491,6 @@ public sealed partial class EngineAssetWriter
             .With(v => v.FromGreyStepUpdates = MotherBrainWaitDefinitions.FromGreyStepUpdates)
             .With(v => v.DrainedGreyStepUpdates = MotherBrainFightDefinitions.GreyStepUpdates)
             .With(v => v.AscentDustSound = EngineNames.Sound(MotherBrainSoundDefinitions.AscentDust))
-            .With(v => v.FootstepSound = EngineNames.Sound(RoomSound.MotherBrainFootstep))
             .With(v => v.HandBeamSound = EngineNames.Sound(MotherBrainSoundDefinitions.HandBeam))
             .With(v => v.LaserSound = EngineNames.Sound(EnemySoundEffectDefinitions.PirateMotherBrainLaserSound))
             .With(v => v.ChargeSound = EngineNames.Sound(MotherBrainSoundDefinitions.RainbowBeamCharge))

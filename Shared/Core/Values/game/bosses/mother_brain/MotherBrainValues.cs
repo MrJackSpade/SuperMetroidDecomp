@@ -68,9 +68,6 @@ public sealed partial class MotherBrainValues : EnemyValues
     /// <summary>How many updates each step of her colours takes as she is drained grey and as she comes back.</summary>
     public int DrainedGreyStepUpdates { get; set; } = 17;
 
-    /// <summary>The sound of her footfall, by name.</summary>
-    public string FootstepSound { get; set; } = "";
-
     /// <summary>The sound of the beam from her hand.</summary>
     public string HandBeamSound { get; set; } = "";
 

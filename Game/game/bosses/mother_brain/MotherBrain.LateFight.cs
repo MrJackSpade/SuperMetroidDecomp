@@ -457,6 +457,16 @@ public partial class MotherBrain
         Sound(Values.ExplosionSound);
     }
 
+    /// <summary>
+    /// The pause hushed her great beam's sound, which sounds on while the beam holds Samus and while the Metroid drains
+    /// her: it is asked for again, as her unpause hook asks for it ($A9:8763, #5642).
+    /// </summary>
+    public void GoOnAfterPause()
+    {
+        if (_beamSounding && Values.RainbowBeamSound.Length > 0)
+            Room.Session.Sounds.Request(Values.RainbowBeamSound, channel: "beam", from: this);
+    }
+
     private void StopBeamSound()
     {
         _beamSounding = false;

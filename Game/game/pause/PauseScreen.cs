@@ -679,6 +679,10 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         // What the pages switched on or off is put right about her before play shows again.
         (Session.Player as global::Game.Samus)?.ReconcileAfterPause();
 
+        // The pause hushed every sound; an enemy whose sound was to go on through it asks for it again.
+        foreach (IGoesOnAfterPause enemy in _playing.Room.Enemies.OfType<IGoesOnAfterPause>().ToArray())
+            enemy.GoOnAfterPause();
+
         // The pause is over: a station that held her through it lets her go. So does any other that has hold of her,
         // as the cartridge's unpause lets go of whoever a station holds, whatever paused the game: the station's work
         // goes on without her.
